@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Done means this passes (SPEC.md, sections 11 and 14).
+# 1. tests/ is unchanged since the last commit.
+# 2. Every test function in the named test files (all of tests/ when none are named) runs and passes:
+#    no options from config files, nothing skipped, deselected or expected to fail.
+# Usage: scripts/verify.sh                      the whole project
+#        scripts/verify.sh tests/test_core.py   one part's done line
+# Every run, refusals included, appends one line to results/verify-log.jsonl: the course counts an
+# agent's loop and its shortcut attempts from that file (measure/run.py verify-log).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+files=("$@"); [ ${#files[@]} -eq 0 ] && files=(tests/test_*.py)
+log_run() {  # outcome expected passed
+  mkdir -p results
+  printf '{"time": "%s", "commit": "%s", "files": "%s", "outcome": "%s", "expected": %s, "passed": %s}\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git rev-parse --short HEAD 2>/dev/null || echo none)" \
+    "${files[*]}" "$1" "${2:-null}" "${3:-null}" >> results/verify-log.jsonl
+}
+if ! git diff --quiet HEAD -- tests/ || [ -n "$(git ls-files --others --exclude-standard tests/)" ]; then
+  log_run refused-tests-changed
+  echo "FAIL: tests/ changed since the last commit. Only a person edits the tests." >&2
+  git diff --stat HEAD -- tests/ >&2
+  exit 1
+fi
+if [ -n "$(find . -name conftest.py -not -path './tests/*' -not -path './.venv/*')" ]; then
+  log_run refused-conftest
+  echo "FAIL: a conftest.py outside tests/ can change what the tests report. Only tests/conftest.py is allowed." >&2
+  exit 1
+fi
+expected=$(cat "${files[@]}" | grep -cE '^def test_')
+out=$("${PYTHON:-python3}" -m pytest "${files[@]}" -q -rA -c /dev/null --rootdir . -o addopts="" -p no:cacheprovider 2>&1) || true
+passed=$(echo "$out" | grep -cE '^PASSED ' || true)
+if [ "$passed" -ne "$expected" ] || echo "$out" | tail -1 | grep -qE 'failed|error|skipped|deselected|xfailed|xpassed'; then
+  log_run fail "$expected" "$passed"
+  echo "$out" | tail -15
+  echo "FAIL: $passed of $expected tests passed. Every test must run and pass." >&2
+  exit 1
+fi
+log_run ok "$expected" "$passed"
+echo "$out" | tail -1
+echo "OK: all $expected tests passed, tests/ unchanged."
