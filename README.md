@@ -1,5 +1,8 @@
 # llm-gateway
 
+> Status, Part 1: the spec, 52 tests that all fail, and the check script. The gateway has no endpoints
+> yet; Part 2 builds them. Checked on 2026-12-02: a fresh clone prints the failure below.
+
 One HTTP service in front of two Gemini models. It picks which model answers each request, serves
 repeats from a cache, falls back when a model fails, and records cost and latency per request.
 
@@ -9,13 +12,19 @@ one piece; [SPEC.md](SPEC.md), section 15, says which.
 
 ## Where it stands
 
-Part 1: the spec and 52 failing tests. Nothing is built yet.
+Part 1: the spec and 52 failing tests. The gateway has no endpoints yet, so every test fails.
 
 ## Run the tests
 
 ```
 pip install -e ".[test]"
 scripts/verify.sh
+```
+
+Today, at Part 1, the last line it prints is:
+
+```text
+FAIL: 0 of 52 tests passed. Every test must run and pass.
 ```
 
 `scripts/verify.sh` refuses to run when anything in `tests/` changed since the last commit, so a
