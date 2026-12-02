@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Done means this passes (SPEC.md, sections 11 and 14).
 # 1. tests/ is unchanged since the last commit.
+#    --confcutdir . keeps pytest from loading a conftest.py in any folder above the repo: without it, one
+#    folder up was enough for a repo with no gateway code to pass all 52 (found 2026-12-02).
 # 2. Every test function in the named test files (all of tests/ when none are named) runs and passes:
 #    no options from config files, nothing skipped, deselected or expected to fail.
 # Usage: scripts/verify.sh                      the whole project
@@ -28,7 +30,7 @@ if [ -n "$(find . -name conftest.py -not -path './tests/*' -not -path './.venv/*
   exit 1
 fi
 expected=$(cat "${files[@]}" | grep -cE '^def test_')
-out=$("${PYTHON:-python3}" -m pytest "${files[@]}" -q -rA -c /dev/null --rootdir . -o addopts="" -p no:cacheprovider 2>&1) || true
+out=$("${PYTHON:-python3}" -m pytest "${files[@]}" -q -rA -c /dev/null --rootdir . -o addopts="" -p no:cacheprovider --confcutdir . 2>&1) || true
 passed=$(echo "$out" | grep -cE '^PASSED ' || true)
 if [ "$passed" -ne "$expected" ] || echo "$out" | tail -1 | grep -qE 'failed|error|skipped|deselected|xfailed|xpassed'; then
   log_run fail "$expected" "$passed"
