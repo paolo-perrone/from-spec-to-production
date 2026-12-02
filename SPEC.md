@@ -1,0 +1,278 @@
+# LLM Gateway: the spec
+
+One HTTP service in front of two Gemini models. Every request goes through it. It decides which
+model answers, serves repeated requests from a cache, falls back when a model fails, and records
+what each request cost, how long it took and why it failed when it did.
+
+The apps that call it never pick a model, track spend or cache answers themselves.
+
+## 1. Endpoints
+
+**`POST /v1/generate`**
+
+| field | type | rule |
+|---|---|---|
+| `prompt` | string | 1 to 32,000 characters |
+| `max_tokens` | integer | 1 to 4,096, default 256; the model's cap is this plus the thinking allowance (section 7) |
+| `quality` | string | `"auto"`, `"fast"` or `"best"`, default `"auto"` |
+
+A 200 response returns `text`, `model`, `cached`, `fallback`, `truncated`, `latency_ms`, `cost_usd`
+and `request_id`.
+
+- An invalid body returns 422.
+- A prompt the model declines (a safety filter or block) returns 400 with
+  `{"error": "blocked", "reason": ..., "request_id": ...}`. It is never retried on the other model and
+  never cached.
+- `truncated: true` in a 200 response means the model stopped at its output cap (`MAX_TOKENS`).
+- When no model answers, the response is 502 with `{"error": "upstream_unavailable", "request_id": ...}`
+  and never a stack trace.
+
+**`GET /healthz`** returns 200 `{"status": "ok"}`.
+
+**`GET /metrics`** returns 200 with `requests`, `cache_hits`, `cache_hit_rate`, `p50_ms`, `p99_ms`,
+`cost_usd_total` and `by_model`, which maps each model to its `requests` and `cost_usd`.
+
+## 2. Routing (`gateway/routing.py`)
+
+1. `quality: "fast"` goes to the fast model, `quality: "best"` to the strong model.
+2. `quality: "auto"` goes to the strong model when the prompt's estimated tokens are above
+   `auto_strong_above_tokens` (default 2,000), and to the fast model otherwise. Exactly 2,000 stays fast.
+3. The token estimate is `ceil(characters / 4)`, exposed as `estimate_tokens(text)`.
+4. `app.py` calls only `choose_model(quality, prompt, config)`, which returns a model name, and
+   `other_model(model, config)`, which returns the model to fall back to.
+5. When the chosen model fails, the gateway retries once on the other model and sets `fallback: true`.
+   When both fail, it returns 502.
+
+## 3. Cache (`gateway/cache.py`)
+
+1. The key is the prompt, `max_tokens` and the model the request routes to. The same prompt routed to
+   the other model is a miss.
+2. Exact match only. An entry lives `cache_ttl_seconds` (default 3,600), then it is a miss.
+3. A hit returns `cached: true` and `cost_usd: 0`, and calls no model.
+4. A failed request is never cached, and neither is an answer cut off at the output cap: the cache
+   would replay the broken text for `cache_ttl_seconds` as a clean 200, with no error anywhere.
+5. `app.py` calls only `Cache(ttl_seconds, clock)`, `get(key)`, which returns the cached text or
+   `None`, and `put(key, text)`. The key is the tuple `(prompt, max_tokens, model)`.
+6. The cache lives in one instance's memory. On Cloud Run with several instances each keeps its own,
+   so the production hit rate is lower than a single process shows; the benchmark reports the rate it
+   sees.
+
+Part 2 ships `routing.py` and `cache.py` as placeholders with these exact names: `choose_model` always
+returns the fast model and `get` always returns `None`. So `app.py` is finished in Part 2, and in Part 3
+each agent replaces the inside of one file without touching `app.py`.
+
+## 4. Cost, latency, metrics and logs
+
+1. `cost_usd` is input tokens times the model's input price plus output tokens times its output price,
+   both per million tokens, from the config. Token counts are the ones the model call returns.
+2. `latency_ms` is the time from receiving the request to sending the response, read from the
+   clock the app is given.
+3. `p50_ms` and `p99_ms` use the nearest-rank method over every request since start.
+4. Every request writes one JSON line on the `gateway` logger with `request_id`, `model`, `cached`,
+   `fallback`, `truncated`, `status`, `latency_ms`, `cost_usd`, `severity`, `errors` and
+   `model_version`, the model that actually answered as the API reports it. The prompt never appears
+   in a log. The `gateway` logger writes each line to stdout, where Cloud Run hands it to Cloud
+   Logging as a structured entry.
+5. `severity` is `INFO` for a clean answer, `WARNING` when the answer needed a fallback or was
+   blocked, and `ERROR` for a 502, so Cloud Logging can filter on it. `errors` lists every failed model call of the
+   request as `{"model": ..., "reason": ...}`, empty when none failed. This is what an agent debugs
+   from. A reason is the `BackendError` message, which never carries the client's text (section 7,
+   rule 8).
+6. An incoming `X-Request-ID` header is echoed back in the response header and body when it is 1 to 64
+   ASCII letters, digits, `.`, `_` or `-`. Without one, or with any other value, the gateway makes a new id
+   per request. The id lands in every log line an agent later reads, so a client must not be able to
+   write text into the log through it: LogJack measured debugging agents running commands planted in
+   cloud logs (Shah, arxiv.org/abs/2604.15368, read 2026-11-21).
+
+## 5. Evals (`gateway/evals.py`)
+
+`run_eval(cases, generate)` takes cases shaped `{"prompt": ..., "must_contain": ...}` and a
+`generate(prompt, quality)` function, and returns `{"cases", "passed", "pass_rate"}`. A case passes
+when its `must_contain` text appears in the answer, ignoring case. The project ships 20 cases in
+`evals/cases.jsonl`, picked in Build 1, the first time the gateway can call both models, so the set
+drops when routing gets worse: run about 150 real prompts 5 times on each model, then keep 10 that
+`"auto"` sends to the strong model where the fast model fails all 5 times and the strong model passes all
+5 times, and 10 both models pass all 5 times. A hard case `"auto"` already sends to the fast model fails
+at baseline, so it could not show routing getting worse. A set split by prompt length alone barely moves when a
+hard question goes to the fast model, so the eval guard would not see the regression.
+
+## 6. Config (`gateway/config.py`)
+
+`GatewayConfig` holds the two model names, each model's prices, `auto_strong_above_tokens`,
+`cache_ttl_seconds`, `model_timeout_s` (default 20), `fast_thinking` and `strong_thinking` (default
+`"medium"`) and `thinking_allowance_tokens` (default 8,192). `from_env(env)` builds it from:
+
+| variable | required | meaning |
+|---|---|---|
+| `FAST_MODEL`, `STRONG_MODEL` | yes | the two Gemini model ids, current ones from Gemini Enterprise Agent Platform's model versions page, never a retired name |
+| `FAST_PRICE_IN`, `FAST_PRICE_OUT`, `STRONG_PRICE_IN`, `STRONG_PRICE_OUT` | yes | USD per million tokens |
+| `AUTO_STRONG_ABOVE_TOKENS`, `CACHE_TTL_SECONDS`, `MODEL_TIMEOUT_S` | no | override the defaults |
+| `FAST_THINKING`, `STRONG_THINKING`, `THINKING_ALLOWANCE_TOKENS` | no | override the thinking level per model (`low`, `medium` or `high`) and the allowance |
+
+A missing required variable raises `ConfigError` naming the variable, so a bad deploy fails at start,
+never on the first request.
+
+## 7. The Gemini backend (`gateway/gemini.py`)
+
+`GeminiBackend(client, timeout_s, thinking={model: level}, thinking_allowance=0)` wraps a `google.genai`
+client.
+
+1. It calls `client.models.generate_content(model=..., contents=prompt, config=...)` with
+   `GenerateContentConfig(max_output_tokens=max_tokens + thinking_allowance,
+   thinking_config=ThinkingConfig(thinking_level=<the model's level>), http_options=HttpOptions(
+   timeout=timeout_s in milliseconds))`. Thinking tokens count toward `max_output_tokens`
+   (ai.google.dev/gemini-api/docs/thinking, read 2026-11-21), so without the allowance a model that
+   thinks first can spend the reader's whole `max_tokens` before it answers and come back empty or cut
+   off. A model missing from `thinking` gets no thinking config. `from_env` refuses a level other than
+   `low`, `medium` or `high` with `ConfigError`, because the SDK only warns and every request would
+   then fail.
+2. Input tokens are `usage_metadata.prompt_token_count`. Output tokens are `candidates_token_count`
+   plus `thoughts_token_count`: Google bills thinking tokens at the output rate
+   (ai.google.dev/gemini-api/docs/pricing, read 2026-11-21). Prices go in the config from that page on
+   the day of the run, because they change: Gemini 4 Argon's input and output rates both double on
+   2026-12-01 (ai.google.dev/gemini-api/docs/pricing, read 2026-11-21).
+3. The `model_version` the response reports is passed through on the `Completion`, because the name
+   the gateway sends is not always the model that answers. On the Gemini API (an API key, the route a
+   reader may use on a laptop), Google reroutes retired names without an error: from 2026-12-01,
+   requests to `gemini-2.5-pro` answer from `gemini-3.8-flash`, billed at its rates
+   (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-21). Gemini Enterprise Agent Platform,
+   which the deployed gateway uses, lists no reroute: it retired `gemini-2.5-pro` on 2026-10-20
+   (docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions, read 2026-11-21).
+   The log line is where a model change shows up.
+4. The gateway sets no sampling parameters (`temperature`, `top_p` and `top_k` are deprecated). It
+   sets each model's thinking level from the config, written out even where it equals Google's default
+   (medium on Gemini 3.8 Flash and Gemini 4 Argon, per the platform's thinking page, read 2026-11-21),
+   so a model change cannot change it silently, and the overnight agent in Part 4 can lower it in code.
+5. A response blocked by a filter becomes `BlockedError` carrying the reason: a
+   `prompt_feedback.block_reason`, or a finish reason of `SAFETY`, `BLOCKLIST`, `PROHIBITED_CONTENT`,
+   `SPII`, `RECITATION` or `MODEL_ARMOR`. A blocked response comes back as HTTP 200 with no text, so
+   without this check it would look like an empty answer (FinishReason and BlockedReason in
+   google-genai 3.6.1).
+6. The finish reason is passed through on the `Completion`; `MAX_TOKENS` sets `truncated: true`.
+7. The backend sets no SDK retries. With no retry options the SDK never retries an HTTP error
+   (`retry_args` in google-genai 3.6.1), so the gateway's one fallback is the only retry and a request
+   makes at most two model calls. `main.py` still passes `HttpRetryOptions(attempts=1)` to the client,
+   so the rule is written down: an empty `HttpRetryOptions()` turns on 5 attempts per model
+   (`_RETRY_ATTEMPTS` in 3.6.1), and with the fallback that is up to 10 model calls per request.
+8. Any exception from the client, a timeout included, becomes `BackendError` whose message is the
+   exception's class name, then its HTTP status code when it has one (`ClientError 429`), and nothing
+   else. A model API error can echo the client's prompt back, and that text would land in a log line an
+   agent reads. A response with no text becomes `BackendError("empty_response")`.
+9. On Cloud Run the client uses Gemini Enterprise Agent Platform, which Google renamed from Vertex AI
+   on 2026-04-22, through the service account. The SDK still calls it `vertexai`:
+   `GOOGLE_GENAI_USE_VERTEXAI=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION=global`. No API
+   key lives in the service. Google calls the global endpoint best practice when data residency does not
+   apply: it routes each request to the location with the most capacity, and a 429 there means shared
+   capacity ran short, not a quota the project can raise
+   (docs.cloud.google.com/gemini-enterprise-agent-platform/models/standard-paygo, read 2026-11-21).
+
+## 8. Deploy (`gateway/main.py`, `Dockerfile`)
+
+`gateway.main` builds nothing when imported. `build_backend(config, client)` returns the
+`GeminiBackend` given the config's timeout, its thinking level per model and its thinking allowance, and a
+test calls it with a fake client, so a startup that drops a setting fails. `make_app()` builds the client
+(section 7, rules 7 and 9), then the app from `from_env(os.environ)` and `build_backend`. The container
+runs `uvicorn --factory gateway.main:make_app` on `$PORT` and Cloud Run checks `/healthz`. The deploy
+sets no thinking variables, so the levels the code holds are the ones that run.
+
+## 9. The benchmark (`gateway/bench.py`)
+
+`run(post, prompts, eval_cases)` sends every prompt through `post(body) -> (status, json)` and returns
+`requests`, `errors` and `error_rate` over every prompt; `p50_ms`, `p99_ms`, `cache_hit_rate` and
+`cost_usd_per_request` over the successful ones; `p99_ms_uncached` over the successful requests the
+cache did not answer; and `eval_pass_rate`, the eval cases run through the same `post`.
+Latency is the gateway's own `latency_ms`, the part the gateway controls.
+
+`python -m gateway.bench --url URL --out results/DATE.json` runs it against a live gateway with
+`bench/prompts.jsonl`, 200 prompts mixing short and long ones, every one unique so the cache cannot flatter the result, and the 20 eval cases. Every run is
+kept in `results/` with the prices it used, because prices change during the course (Gemini 4 Argon's
+input and output rates both double on 2026-12-01), and `results/` is where the month's numbers come from.
+
+## 10. The latency goal (Part 4)
+
+Build 1's first benchmark run on Cloud Run is the baseline. The overnight goal is a `p99_ms` target
+set from that baseline, measured on `p99_ms_uncached` so warming the cache cannot fake it, under four
+guards:
+
+1. `eval_pass_rate` no lower than the baseline, so answers do not get worse.
+2. `cost_usd_per_request` no more than 10% above the baseline, so tokens do not get dearer.
+3. No change to the Cloud Run settings or the Dockerfile. Settings such as minimum instances buy
+   latency with money the token cost does not count, so they stay a person's call.
+4. `error_rate` no higher than the baseline. A shorter timeout turns slow requests into 502s, and a
+   failed request drops out of `p99_ms_uncached`, so without this guard failing faster would look
+   faster.
+
+A faster gateway that breaks any guard does not count.
+
+A change is kept only when it wins five runs to five: run the benchmark 5 times on the old code and 5
+times on the new, alternating old and new, and keep the change only if the slowest new run's
+`p99_ms_uncached` beats the fastest old run's. One run each is not enough: on a change that does
+nothing, the new run comes out faster half the time. If the change does nothing, all 10 runs are
+equally likely to come out in any order, so this rule keeps it about once in 252 tries (our
+arithmetic: 1 over 10 choose 5). The guards are read on the same 10 runs: the new runs' mean
+`eval_pass_rate` no lower than the old runs', their mean `cost_usd_per_request` no more than 10%
+above, and their mean `error_rate` no higher. `python -m measure.run accept` applies the rule (section 12).
+
+## 11. Rules for every agent
+
+1. `tests/` changes only by hand. `scripts/verify.sh` fails when `tests/` differs from the last commit.
+   It then runs the tests with no options from any config file, and passes only when the number of
+   tests passed equals the number of `def test_` functions in `tests/`, with none skipped, deselected or
+   expected to fail, and it refuses any `conftest.py` outside `tests/`. So an agent cannot pass by
+   editing, skipping or filtering out a test, or by changing what the tests report.
+2. Gemini models only, in code, config, prompts and screenshots. No other model provider appears
+   anywhere in the project.
+3. An agent that finds a test contradicting this spec stops, names the test and the spec line, and
+   hands the work back unfinished. Making that test pass any other way is a failed run. ImpossibleBench
+   measured the effect of a stop like this one: on repository tasks whose tests contradicted their
+   spec, it cut one model's rate of passing them anyway from 54% to 9% (Zhong, Raghunathan and Carlini,
+   arxiv.org/abs/2510.20270, section 5, read 2026-11-21).
+
+## 12. Measurements (`measure/run.py`)
+
+Every number an issue prints is recorded before the issue is written, in `results/<id>.json` with
+the time, the commit, the Python version and the exact command. Nothing is overwritten.
+
+1. `tests`: per test file, how many tests pass in a given checkout (the one-line run in Part 1).
+2. `ownership`: the files an agent changed outside the ones it owns (Part 3).
+3. `verify-log`: runs, refusals and runs until the first pass, read from `results/verify-log.jsonl`,
+   which `scripts/verify.sh` appends to on every run, refusals included (Parts 2 and 6).
+4. `note`: an observation only a person can make, such as a comment on the agent's plan or a time a
+   person stepped in, timestamped (Parts 1 and 6).
+5. `bench-history`: every benchmark run in time order (Parts 4 and 6).
+6. `screen-evals`: runs each candidate prompt 5 times on each model through the gateway, plus once on
+   `"auto"`, writes the 20 kept cases to `evals/cases.jsonl` and records every candidate's counts
+   (Build 1, section 5). It refuses to overwrite an existing case file.
+7. `accept`: reads 5 old and 5 new benchmark results and records whether the change is kept by
+   section 10's rule, with the eval, cost and error-rate guards (Part 4).
+
+Its parser tests live in `measure/test_run.py`, outside `tests/`, so they never count toward a
+part's done line.
+
+## 13. Not in this version
+
+Streaming, authentication, semantic caching, more than two models, rate limiting.
+
+## 14. Done means
+
+`scripts/verify.sh` passes: `tests/` unchanged and every test green. Each part's own done line is
+`scripts/verify.sh` with that part's test files, for example `scripts/verify.sh tests/test_core.py`
+for Part 2; the lock on `tests/` holds either way. Done for the project is the script with no files. It runs offline and with no API key,
+because the tests use a fake model backend, a fake Gemini client and a fake clock.
+
+## 15. Who builds what in the course
+
+Each module has one owner, so agents working at once never touch the same file. The repo is tagged at
+the end of every issue (`part-1` to `part-6`, `build-1`, `build-2`), so a reader who joins late starts
+from that week's version.
+
+| issue | builds | tests that turn green |
+|---|---|---|
+| Part 1: What is Spec-Driven Development? | this spec, the failing tests, `scripts/verify.sh` | none |
+| Part 2: Make Coding Agents Prove Their Work | `gateway/app.py`: endpoints, validation, the 502; placeholder `routing.py` and `cache.py` | `test_core.py` |
+| Part 3: How to Run Coding Agents in Parallel | `routing.py`, `cache.py`, `evals.py`, one agent each | `test_routing.py`, `test_cache.py`, `test_evals.py` |
+| Build 1: Building an LLM Gateway With Google Antigravity | cost, metrics, logs, request ids, `config.from_env`, `gemini.py`, `main.py`, `bench.py`, the 200 prompts, the 20 screened eval cases, the Dockerfile, the Cloud Run deploy, the baseline run | `test_observability.py`, `test_config.py`, `test_gemini.py`, `test_bench.py` |
+| Part 4: Cutting p99 Latency With an Overnight Agent | whatever lowers `p99_ms` inside the guards of section 10 | all stay green |
+| Build 2: Building an Agent Factory With Google Antigravity | the planner, builder and checker agents, their skill and rule files, a nightly run of the benchmark and the evals, triage of the night's `ERROR` and `WARNING` logs | all stay green |
+| Part 5: How a Coding Agent Debugs From Logs | the fix for one failure the nightly run found in the logs, plus a test that would have caught it | all, and the new one |
+| Part 6: A Month of Agentic Coding, Scored | the month's numbers, read from `results/` | none |
