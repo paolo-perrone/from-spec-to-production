@@ -129,7 +129,7 @@ client.
 2. Input tokens are `usage_metadata.prompt_token_count`. Output tokens are `candidates_token_count`
    plus `thoughts_token_count`: Google bills thinking tokens at the output rate
    (ai.google.dev/gemini-api/docs/pricing, read 2026-11-21). Prices go in the config from that page on
-   the day of the run, because they change: Gemini 4 Argon's input and output rates both double on
+   the day of the run, because they change: Gemini 4's input and output rates both double on
    2026-12-01 (ai.google.dev/gemini-api/docs/pricing, read 2026-11-21).
 3. The `model_version` the response reports is passed through on the `Completion`, because the name
    the gateway sends is not always the model that answers. On the Gemini API (an API key, the route a
@@ -141,7 +141,7 @@ client.
    The log line is where a model change shows up.
 4. The gateway sets no sampling parameters (`temperature`, `top_p` and `top_k` are deprecated). It
    sets each model's thinking level from the config, written out even where it equals Google's default
-   (medium on Gemini 3.8 Flash and Gemini 4 Argon, per the platform's thinking page, read 2026-11-21),
+   (medium on Gemini 3.8 Flash and Gemini 4, per the platform's thinking page, read 2026-11-21),
    so a model change cannot change it silently, and the overnight agent in Part 4 can lower it in code.
 5. A response blocked by a filter becomes `BlockedError` carrying the reason: a
    `prompt_feedback.block_reason`, or a finish reason of `SAFETY`, `BLOCKLIST`, `PROHIBITED_CONTENT`,
@@ -185,7 +185,7 @@ Latency is the gateway's own `latency_ms`, the part the gateway controls.
 
 `python -m gateway.bench --url URL --out results/DATE.json` runs it against a live gateway with
 `bench/prompts.jsonl`, 200 prompts mixing short and long ones, every one unique so the cache cannot flatter the result, and the 20 eval cases. Every run is
-kept in `results/` with the prices it used, because prices change during the course (Gemini 4 Argon's
+kept in `results/` with the prices it used, because prices change during the course (Gemini 4's
 input and output rates both double on 2026-12-01), and `results/` is where the month's numbers come from.
 
 ## 10. The latency goal (Part 4)
