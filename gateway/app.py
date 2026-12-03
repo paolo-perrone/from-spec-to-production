@@ -256,7 +256,7 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
 
         truncated = completion.finish_reason == "MAX_TOKENS"
         if not truncated:
-            cache.put((body.prompt, body.max_tokens, answering_model), completion.text)
+            cache.put(cache_key, completion.text)
 
         cost_usd = _compute_cost_usd(
             answering_model,
