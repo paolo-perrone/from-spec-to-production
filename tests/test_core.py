@@ -47,3 +47,11 @@ def test_no_model_answering_returns_502_without_a_trace(client, backend):
     assert r.status_code == 502
     assert r.json()["error"] == "upstream_unavailable"
     assert "Traceback" not in r.text
+
+
+def test_a_fallback_answer_is_cached_under_the_routed_model(client, backend, monkeypatch):
+    keys = []
+    monkeypatch.setattr("gateway.cache.Cache.put", lambda self, key, text: keys.append(key))
+    backend.failing = {FAST}
+    assert generate(client, "same question", quality="fast").status_code == 200
+    assert keys == [("same question", 256, FAST)]
