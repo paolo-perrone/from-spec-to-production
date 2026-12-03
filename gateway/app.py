@@ -1,9 +1,299 @@
-"""The HTTP service. Part 2 of the course builds it from SPEC.md; until then it has no endpoints."""
+"""The HTTP service (SPEC.md, sections 1-4)."""
+import json
+import logging
+import math
+import re
+import sys
 import time
+import uuid
+from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from gateway.backends import BackendError, BlockedError
+from gateway.cache import Cache
+from gateway.routing import choose_model, other_model
+
+_REQUEST_ID_RE = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+logger = logging.getLogger("gateway")
+if not logger.handlers:
+    _handler = logging.StreamHandler(sys.stdout)
+    _handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(_handler)
+    logger.setLevel(logging.INFO)
+
+
+class GenerateRequest(BaseModel):
+    """Request payload for POST /v1/generate."""
+
+    prompt: str = Field(..., min_length=1, max_length=32_000)
+    max_tokens: int = Field(default=256, ge=1, le=4_096)
+    quality: Literal["auto", "fast", "best"] = "auto"
+
+
+def _resolve_request_id(header_value: str | None) -> str:
+    if header_value and _REQUEST_ID_RE.fullmatch(header_value):
+        return header_value
+    return uuid.uuid4().hex
+
+
+def _nearest_rank_percentile(sorted_values: list[float], percentile: int) -> float:
+    if not sorted_values:
+        return 0.0
+    rank = math.ceil((percentile / 100.0) * len(sorted_values))
+    return sorted_values[max(0, rank - 1)]
+
+
+def _compute_cost_usd(model: str, input_tokens: int, output_tokens: int, config) -> float:
+    price = config.prices[model]
+    return input_tokens * (price.input_per_m / 1_000_000.0) + output_tokens * (
+        price.output_per_m / 1_000_000.0
+    )
+
+
+def _log_request(
+    *,
+    request_id: str,
+    model: str,
+    cached: bool,
+    fallback: bool,
+    truncated: bool,
+    status: int,
+    latency_ms: float,
+    cost_usd: float,
+    severity: str,
+    errors: list[dict[str, str]],
+    model_version: str | None,
+) -> None:
+    payload = json.dumps(
+        {
+            "request_id": request_id,
+            "model": model,
+            "cached": cached,
+            "fallback": fallback,
+            "truncated": truncated,
+            "status": status,
+            "latency_ms": latency_ms,
+            "cost_usd": cost_usd,
+            "severity": severity,
+            "errors": errors,
+            "model_version": model_version,
+        }
+    )
+    level = {
+        "INFO": logging.INFO,
+        "WARNING": logging.WARNING,
+        "ERROR": logging.ERROR,
+    }.get(severity, logging.INFO)
+    logger.log(level, payload)
+
+
+def _json_response(status_code: int, content: dict, request_id: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=status_code,
+        content=content,
+        headers={"X-Request-ID": request_id},
+    )
 
 
 def create_app(backend, config, clock=time.monotonic) -> FastAPI:
+    """Create and configure the FastAPI LLM gateway application."""
     app = FastAPI(title="llm-gateway")
+    cache = Cache(config.cache_ttl_seconds, clock)
+
+    metrics = {
+        "requests": 0,
+        "cache_hits": 0,
+        "cost_usd_total": 0.0,
+        "latencies_ms": [],
+        "by_model": {
+            config.fast_model: {"requests": 0, "cost_usd": 0.0},
+            config.strong_model: {"requests": 0, "cost_usd": 0.0},
+        },
+    }
+
+    def _record_metrics(
+        *,
+        latency_ms: float,
+        model: str | None = None,
+        cost_usd: float = 0.0,
+        cache_hit: bool = False,
+    ) -> None:
+        metrics["requests"] += 1
+        metrics["latencies_ms"].append(latency_ms)
+        if cache_hit:
+            metrics["cache_hits"] += 1
+        if model is not None:
+            bucket = metrics["by_model"].setdefault(model, {"requests": 0, "cost_usd": 0.0})
+            bucket["requests"] += 1
+            bucket["cost_usd"] += cost_usd
+            metrics["cost_usd_total"] += cost_usd
+
+    @app.get("/healthz")
+    def healthz() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/metrics")
+    def get_metrics() -> dict:
+        total = metrics["requests"]
+        sorted_latencies = sorted(metrics["latencies_ms"])
+        return {
+            "requests": total,
+            "cache_hits": metrics["cache_hits"],
+            "cache_hit_rate": (metrics["cache_hits"] / total) if total else 0.0,
+            "p50_ms": _nearest_rank_percentile(sorted_latencies, 50),
+            "p99_ms": _nearest_rank_percentile(sorted_latencies, 99),
+            "cost_usd_total": metrics["cost_usd_total"],
+            "by_model": {
+                name: dict(stats) for name, stats in metrics["by_model"].items()
+            },
+        }
+
+    @app.post("/v1/generate")
+    def generate(body: GenerateRequest, request: Request) -> JSONResponse:
+        start = clock()
+        request_id = _resolve_request_id(request.headers.get("X-Request-ID"))
+        model = choose_model(body.quality, body.prompt, config)
+        cache_key = (body.prompt, body.max_tokens, model)
+
+        cached_text = cache.get(cache_key)
+        if cached_text is not None:
+            latency_ms = (clock() - start) * 1000.0
+            _record_metrics(latency_ms=latency_ms, model=model, cost_usd=0.0, cache_hit=True)
+            _log_request(
+                request_id=request_id,
+                model=model,
+                cached=True,
+                fallback=False,
+                truncated=False,
+                status=200,
+                latency_ms=latency_ms,
+                cost_usd=0.0,
+                severity="INFO",
+                errors=[],
+                model_version=None,
+            )
+            return _json_response(
+                200,
+                {
+                    "text": cached_text,
+                    "model": model,
+                    "cached": True,
+                    "fallback": False,
+                    "truncated": False,
+                    "latency_ms": latency_ms,
+                    "cost_usd": 0.0,
+                    "request_id": request_id,
+                },
+                request_id,
+            )
+
+        errors: list[dict[str, str]] = []
+        fallback = False
+        candidates = [model, other_model(model, config)]
+        completion = None
+        answering_model = model
+
+        for idx, candidate in enumerate(candidates):
+            answering_model = candidate
+            fallback = idx > 0
+            try:
+                completion = backend.generate(candidate, body.prompt, body.max_tokens)
+                break
+            except BlockedError as exc:
+                # Safety blocks are final: never retry on the fallback model and never cache.
+                latency_ms = (clock() - start) * 1000.0
+                _record_metrics(latency_ms=latency_ms)
+                _log_request(
+                    request_id=request_id,
+                    model=candidate,
+                    cached=False,
+                    fallback=fallback,
+                    truncated=False,
+                    status=400,
+                    latency_ms=latency_ms,
+                    cost_usd=0.0,
+                    severity="WARNING",
+                    errors=errors,
+                    model_version=None,
+                )
+                return _json_response(
+                    400,
+                    {
+                        "error": "blocked",
+                        "reason": str(exc),
+                        "request_id": request_id,
+                    },
+                    request_id,
+                )
+            except BackendError as exc:
+                errors.append({"model": candidate, "reason": str(exc)})
+
+        if completion is None:
+            latency_ms = (clock() - start) * 1000.0
+            _record_metrics(latency_ms=latency_ms)
+            _log_request(
+                request_id=request_id,
+                model=answering_model,
+                cached=False,
+                fallback=fallback,
+                truncated=False,
+                status=502,
+                latency_ms=latency_ms,
+                cost_usd=0.0,
+                severity="ERROR",
+                errors=errors,
+                model_version=None,
+            )
+            return _json_response(
+                502,
+                {"error": "upstream_unavailable", "request_id": request_id},
+                request_id,
+            )
+
+        truncated = completion.finish_reason == "MAX_TOKENS"
+        if not truncated:
+            cache.put((body.prompt, body.max_tokens, answering_model), completion.text)
+
+        cost_usd = _compute_cost_usd(
+            answering_model,
+            completion.input_tokens,
+            completion.output_tokens,
+            config,
+        )
+        latency_ms = (clock() - start) * 1000.0
+        severity = "WARNING" if fallback else "INFO"
+
+        _record_metrics(latency_ms=latency_ms, model=answering_model, cost_usd=cost_usd)
+        _log_request(
+            request_id=request_id,
+            model=answering_model,
+            cached=False,
+            fallback=fallback,
+            truncated=truncated,
+            status=200,
+            latency_ms=latency_ms,
+            cost_usd=cost_usd,
+            severity=severity,
+            errors=errors,
+            model_version=completion.model_version,
+        )
+        return _json_response(
+            200,
+            {
+                "text": completion.text,
+                "model": answering_model,
+                "cached": False,
+                "fallback": fallback,
+                "truncated": truncated,
+                "latency_ms": latency_ms,
+                "cost_usd": cost_usd,
+                "request_id": request_id,
+            },
+            request_id,
+        )
+
     return app
