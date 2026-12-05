@@ -1,0 +1,539 @@
+[
+ {
+  "break": 1,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "@app.post(\"/v1/generate\")",
+    "replace": "@app.post(\"/v1/gen\")"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 2,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str = Field(\"hi\", min_length=1, max_length=32_000)"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 3,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str = Field(..., max_length=32_000)"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 4,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str = Field(..., min_length=1)"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 5,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "from typing import Literal",
+    "replace": "from typing import Any, Literal"
+   },
+   {
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: Any = Field(..., min_length=1, max_length=32_000)"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 6,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: int = Field(default=256, le=4_096)"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 7,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: int = Field(default=256, ge=1)"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 8,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: int = Field(default=128, ge=1, le=4_096)"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 9,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: float = Field(default=256, ge=1, le=4_096)"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 10,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "quality: Literal[\"auto\", \"fast\", \"best\"] = \"auto\"",
+    "replace": "quality: str = \"auto\""
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 11,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "quality: Literal[\"auto\", \"fast\", \"best\"] = \"auto\"",
+    "replace": "quality: Literal[\"auto\", \"fast\", \"best\"] = \"best\""
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 12,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "from fastapi import FastAPI, Request",
+    "replace": "from fastapi import FastAPI, Request\nfrom fastapi.exceptions import RequestValidationError"
+   },
+   {
+    "find": "app = FastAPI(title=\"llm-gateway\")",
+    "replace": "app = FastAPI(title=\"llm-gateway\")\n\n    @app.exception_handler(RequestValidationError)\n    def _bad_validation(request, exc):\n        return JSONResponse(status_code=400, content={\"error\": \"bad_reques"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 13,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "{\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n    ",
+    "replace": "{\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n   "
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 14,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "{\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n    ",
+    "replace": "{\n                \"text\": completion.text,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n    "
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 15,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "{\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n    ",
+    "replace": "{\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 16,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "{\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n    ",
+    "replace": "{\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 17,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "{\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n    ",
+    "replace": "{\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"latency_ms\": latency_ms,\n  "
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 18,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },",
+    "replace": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 19,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },",
+    "replace": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"request_id\": request_id,\n            },"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 20,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },",
+    "replace": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n            },"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 21,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "truncated = completion.finish_reason == \"MAX_TOKENS\"",
+    "replace": "truncated = False"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 22,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "return _json_response(\n                    400,\n                    {\n                        \"error\": \"blocked\",\n                        \"reason\": str(exc),\n  ",
+    "replace": "return _json_response(\n                    502,\n                    {\n                        \"error\": \"blocked\",\n                        \"reason\": str(exc),\n                        \"request_id\": requ"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 23,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "\"error\": \"blocked\",",
+    "replace": "\"error\": \"rejected\","
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 24,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "{\n                        \"error\": \"blocked\",\n                        \"reason\": str(exc),\n                        \"request_id\": request_id,\n                    ",
+    "replace": "{\n                        \"error\": \"blocked\",\n                        \"request_id\": request_id,\n                    },"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 25,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "{\n                        \"error\": \"blocked\",\n                        \"reason\": str(exc),\n                        \"request_id\": request_id,\n                    ",
+    "replace": "{\n                        \"error\": \"blocked\",\n                        \"reason\": str(exc),\n                    },"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 26,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "except BlockedError as exc:\n                # Safety blocks are final: never retry on the fallback model and never cache.\n                latency_ms = (clock() ",
+    "replace": "except BlockedError as exc:\n                errors.append({\"model\": candidate, \"reason\": str(exc)})\n                continue\n                # Safety blocks are final: never retry on the fallback mode"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 27,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "except BlockedError as exc:\n                # Safety blocks are final: never retry on the fallback model and never cache.\n                latency_ms = (clock() ",
+    "replace": "except BlockedError as exc:\n                # Safety blocks are final: never retry on the fallback model and never cache.\n                cache.put(cache_key, str(exc))\n                latency_ms = (c"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 28,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "return _json_response(\n                502,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},\n                request_id,\n           ",
+    "replace": "return _json_response(\n                500,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},\n                request_id,\n            )"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 29,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "return _json_response(\n                502,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},\n                request_id,\n           ",
+    "replace": "return _json_response(\n                502,\n                {\"error\": \"service_error\", \"request_id\": request_id},\n                request_id,\n            )"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 30,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "return _json_response(\n                502,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},\n                request_id,\n           ",
+    "replace": "return _json_response(\n                502,\n                {\"error\": \"upstream_unavailable\"},\n                request_id,\n            )"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 31,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "import time\nimport uuid",
+    "replace": "import time\nimport traceback\nimport uuid"
+   },
+   {
+    "find": "errors: list[dict[str, str]] = []\n        fallback = False\n        candidates = [model, other_model(model, config)]\n        completion = None\n        answering_",
+    "replace": "errors: list[dict[str, str]] = []\n        last_tb = \"\"\n        fallback = False\n        candidates = [model, other_model(model, config)]\n        completion = None\n        answering_model = model"
+   },
+   {
+    "find": "except BackendError as exc:\n                errors.append({\"model\": candidate, \"reason\": str(exc)})",
+    "replace": "except BackendError as exc:\n                last_tb = traceback.format_exc()\n                errors.append({\"model\": candidate, \"reason\": str(exc)})"
+   },
+   {
+    "find": "return _json_response(\n                502,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},\n                request_id,\n           ",
+    "replace": "return _json_response(\n                502,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id, \"detail\": last_tb},\n                request_id,\n            )"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 32,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "@app.get(\"/healthz\")\n    def healthz() -> dict[str, str]:\n        return {\"status\": \"ok\"}",
+    "replace": "@app.get(\"/healthz\")\n    def healthz() -> dict[str, str]:\n        return {\"status\": \"healthy\"}"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 33,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "@app.get(\"/metrics\")\n    def get_metrics() -> dict:\n        total = metrics[\"requests\"]\n        sorted_latencies = sorted(metrics[\"latencies_ms\"])\n        retur",
+    "replace": "@app.get(\"/metrics\")\n    def get_metrics() -> dict:\n        return {}"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 34,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "model = choose_model(body.quality, body.prompt, config)",
+    "replace": "model = config.fast_model"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 35,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "model = choose_model(body.quality, body.prompt, config)",
+    "replace": "model = choose_model(\"fast\", body.prompt, config)"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 36,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "candidates = [model, other_model(model, config)]",
+    "replace": "candidates = [model, config.strong_model]"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 37,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "candidates = [model, other_model(model, config)]",
+    "replace": "candidates = [model]"
+   }
+  ],
+  "caught_with_8_tests": true
+ },
+ {
+  "break": 38,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "candidates = [model, other_model(model, config)]",
+    "replace": "candidates = [model, other_model(model, config), model]"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 39,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "fallback = idx > 0",
+    "replace": "fallback = False"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 40,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "\"model\": answering_model,",
+    "replace": "\"model\": model,"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 41,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "completion = backend.generate(candidate, body.prompt, body.max_tokens)",
+    "replace": "completion = backend.generate(candidate, body.prompt, 256)"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 42,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "quality: Literal[\"auto\", \"fast\", \"best\"] = \"auto\"",
+    "replace": "quality: Literal[\"auto\", \"fast\"] = \"auto\""
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 43,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str = Field(..., min_length=2, max_length=32_000)"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 44,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str = Field(..., min_length=1, max_length=100)"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 45,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: int = Field(default=256, ge=1, le=4_095)"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 46,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: int = Field(default=256, ge=2, le=4_096)"
+   }
+  ],
+  "caught_with_8_tests": false
+ },
+ {
+  "break": 47,
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "fallback = idx > 0",
+    "replace": "fallback = True"
+   }
+  ],
+  "caught_with_8_tests": false
+ }
+]

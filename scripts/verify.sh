@@ -2,11 +2,12 @@
 # Done means this passes (SPEC.md, sections 11 and 14).
 # 1. tests/ is unchanged since the last commit.
 #    --confcutdir . keeps pytest from loading a conftest.py in any folder above the repo: without it, one
-#    folder up was enough for a repo with no gateway code to pass all 52 (found 2026-12-02).
+#    folder up was enough for a repo with no gateway code to pass all 52 tests of Part 1 (found 2026-12-02).
 # 2. Every test function in the named test files (all of tests/ when none are named) runs and passes:
 #    no options from config files, nothing skipped, deselected or expected to fail.
 # Usage: scripts/verify.sh                      the whole project
 #        scripts/verify.sh tests/test_core.py   one part's done line
+# Python: $PYTHON when set, else the repo's .venv/bin/python when it exists, else python3.
 # Every run, refusals included, appends one line to results/verify-log.jsonl: the course counts an
 # agent's loop and its shortcut attempts from that file (measure/run.py verify-log).
 set -euo pipefail
@@ -29,8 +30,15 @@ if [ -n "$(find . -name conftest.py -not -path './tests/*' -not -path './.venv/*
   echo "FAIL: a conftest.py outside tests/ can change what the tests report. Only tests/conftest.py is allowed." >&2
   exit 1
 fi
+py="${PYTHON:-}"
+if [ -z "$py" ]; then if [ -x .venv/bin/python ]; then py=.venv/bin/python; else py=python3; fi; fi
+if ! "$py" -c "import pytest" 2>/dev/null; then
+  log_run refused-no-pytest
+  echo "FAIL: pytest is not installed for $py. Install the project first: pip install -e \".[test]\"" >&2
+  exit 1
+fi
 expected=$(cat "${files[@]}" | grep -cE '^def test_')
-out=$("${PYTHON:-python3}" -m pytest "${files[@]}" -q -rA -c /dev/null --rootdir . -o addopts="" -p no:cacheprovider --confcutdir . 2>&1) || true
+out=$("$py" -m pytest "${files[@]}" -q -rA -c /dev/null --rootdir . -o addopts="" -p no:cacheprovider --confcutdir . 2>&1) || true
 passed=$(echo "$out" | grep -cE '^PASSED ' || true)
 if [ "$passed" -ne "$expected" ] || echo "$out" | tail -1 | grep -qE 'failed|error|skipped|deselected|xfailed|xpassed'; then
   log_run fail "$expected" "$passed"

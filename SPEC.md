@@ -34,8 +34,8 @@ and `request_id`.
 
 ## 2. Routing (`gateway/routing.py`)
 
-1. `quality: "fast"` goes to the fast model, `quality: "best"` to the strong model.
-2. `quality: "auto"` goes to the strong model when the prompt's estimated tokens are above
+1. `quality: "fast"` goes to the fast model, `quality: "best"` to the smart model.
+2. `quality: "auto"` goes to the smart model when the prompt's estimated tokens are above
    `auto_strong_above_tokens` (default 2,000), and to the fast model otherwise. Exactly 2,000 stays fast.
 3. The token estimate is `ceil(characters / 4)`, exposed as `estimate_tokens(text)`.
 4. `app.py` calls only `choose_model(quality, prompt, config)`, which returns a model name, and
@@ -91,7 +91,7 @@ each agent replaces the inside of one file without touching `app.py`.
 when its `must_contain` text appears in the answer, ignoring case. The project ships 20 cases in
 `evals/cases.jsonl`, picked in Build 1, the first time the gateway can call both models, so the set
 drops when routing gets worse: run about 150 real prompts 5 times on each model, then keep 10 that
-`"auto"` sends to the strong model where the fast model fails all 5 times and the strong model passes all
+`"auto"` sends to the smart model where the fast model fails all 5 times and the smart model passes all
 5 times, and 10 both models pass all 5 times. A hard case `"auto"` already sends to the fast model fails
 at baseline, so it could not show routing getting worse. A set split by prompt length alone barely moves when a
 hard question goes to the fast model, so the eval guard would not see the regression.
@@ -104,7 +104,7 @@ hard question goes to the fast model, so the eval guard would not see the regres
 
 | variable | required | meaning |
 |---|---|---|
-| `FAST_MODEL`, `STRONG_MODEL` | yes | the two Gemini model ids, current ones from Gemini Enterprise Agent Platform's model versions page, never a retired name |
+| `FAST_MODEL`, `STRONG_MODEL` | yes | the two Gemini model ids (`STRONG_*` and `strong_*` name the smart model), current ones from Gemini Enterprise Agent Platform's model versions page, never a retired name |
 | `FAST_PRICE_IN`, `FAST_PRICE_OUT`, `STRONG_PRICE_IN`, `STRONG_PRICE_OUT` | yes | USD per million tokens |
 | `AUTO_STRONG_ABOVE_TOKENS`, `CACHE_TTL_SECONDS`, `MODEL_TIMEOUT_S` | no | override the defaults |
 | `FAST_THINKING`, `STRONG_THINKING`, `THINKING_ALLOWANCE_TOKENS` | no | override the thinking level per model (`low`, `medium` or `high`) and the allowance |
