@@ -1,0 +1,24 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+    tags: ["part-*"]
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[test]"
+      - name: The core check passes
+        run: scripts/verify.sh tests/test_core.py
+      - name: The check catches every one of the agent's 47 breaks
+        run: python -m measure.sweep | tee sweep.txt && grep -q "caught 47 of 47" sweep.txt
