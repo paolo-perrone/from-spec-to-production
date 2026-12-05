@@ -4,7 +4,7 @@
 
 > Status, Part 2: the gateway's 3 endpoints, and 30 core tests in `tests/test_core.py` that all
 > pass. The routing and the cache are still placeholders; Part 3 builds them. Checked on 2026-12-05
-> from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.10 to 3.13.
+> from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.11 to 3.13. It needs Python 3.11 or later.
 
 One HTTP service in front of two Gemini models. It picks which model answers each request, serves
 repeats from a cache, falls back when a model fails, and records cost and latency per request.
