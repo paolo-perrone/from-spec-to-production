@@ -1,15 +1,26 @@
-"""In-memory TTL cache (SPEC.md, section 3). Part 2 placeholder; Part 3 replaces the inside."""
+"""In-memory TTL cache (SPEC.md, section 3)."""
+from typing import Any
 
 
 class Cache:
-    """Placeholder cache that always misses."""
+    """Per-instance in-memory exact-match TTL cache."""
 
-    def __init__(self, ttl_seconds: int, clock):
+    def __init__(self, ttl_seconds: int | float, clock) -> None:
         self.ttl_seconds = ttl_seconds
         self.clock = clock
+        self._entries: dict[Any, tuple[str, float]] = {}
 
-    def get(self, key):
-        return None
+    def get(self, key: Any) -> str | None:
+        """Return cached text for ``key`` if present and unexpired, else ``None``."""
+        entry = self._entries.get(key)
+        if entry is None:
+            return None
+        text, expires_at = entry
+        if self.clock() >= expires_at:
+            del self._entries[key]
+            return None
+        return text
 
-    def put(self, key, text: str) -> None:
-        return None
+    def put(self, key: Any, text: str) -> None:
+        """Store ``text`` under ``key`` with a fresh TTL measured from now."""
+        self._entries[key] = (text, self.clock() + self.ttl_seconds)
