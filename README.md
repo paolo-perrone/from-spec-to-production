@@ -1,7 +1,8 @@
 # llm-gateway
 
-> Status, Part 1: the spec, 52 tests that all fail, and the check script. The gateway has no endpoints
-> yet; Part 2 builds them. Checked on 2026-12-02: a fresh clone prints the failure below.
+> Status, Part 2: the gateway's 3 endpoints, and 30 core tests in `tests/test_core.py` that all
+> pass. The routing and the cache are still placeholders; Part 3 builds them. Checked on 2026-12-05:
+> a fresh clone prints the lines below.
 
 One HTTP service in front of two Gemini models. It picks which model answers each request, serves
 repeats from a cache, falls back when a model fails, and records cost and latency per request.
@@ -12,7 +13,12 @@ one piece; [SPEC.md](SPEC.md), section 15, says which.
 
 ## Where it stands
 
-Part 1: the spec and 52 failing tests. The gateway has no endpoints yet, so every test fails.
+Part 1: the spec and 52 failing tests.
+
+Part 2: the gateway's endpoints, built by a coding agent. The core check grew from 7 tests to 30: one
+test for cache rule 1, one for the `max_tokens` limit, and 21 the agent wrote for rules the check
+missed, which we read and committed. The other test files cover later parts, so the whole suite
+still fails.
 
 ## Run the tests
 
@@ -21,10 +27,20 @@ pip install -e ".[test]"
 scripts/verify.sh
 ```
 
-Today, at Part 1, the last line it prints is:
+Today, at Part 2, the last line it prints is:
 
 ```text
-FAIL: 0 of 52 tests passed. Every test must run and pass.
+FAIL: 49 of 75 tests passed. Every test must run and pass.
+```
+
+The core check, the one Part 2's agent had to pass:
+
+```
+scripts/verify.sh tests/test_core.py
+```
+
+```text
+OK: all 30 tests passed, tests/ unchanged.
 ```
 
 `scripts/verify.sh` refuses to run when anything in `tests/` changed since the last commit, so a
