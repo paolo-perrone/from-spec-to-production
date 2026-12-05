@@ -60,6 +60,10 @@ def main():
     out.write_text(json.dumps({"commit": commit, "caught": caught, "breaks": len(rows), "rows": rows}, indent=1))
     print(f"the check caught {caught} of {len(rows)} breaks")
     print(f"before Part 2's new tests: {sum(r['caught_with_8_tests'] for r in rows)} of {len(rows)}")
+    for r in rows:
+        if not r["caught"]:
+            b = next(x for x in breaks if x["break"] == r["break"])
+            print(f"missed: break {r['break']}: " + " | ".join(c["replace"].strip()[:80] for c in b["change"]))
     print(f"details: {out.relative_to(ROOT)}")
 
 
