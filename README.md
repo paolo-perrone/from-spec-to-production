@@ -1,8 +1,10 @@
 # llm-gateway
 
+[![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
+
 > Status, Part 2: the gateway's 3 endpoints, and 30 core tests in `tests/test_core.py` that all
-> pass. The routing and the cache are still placeholders; Part 3 builds them. Checked on 2026-12-05:
-> a fresh clone prints the lines below.
+> pass. The routing and the cache are still placeholders; Part 3 builds them. Checked on 2026-12-05
+> from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.10 to 3.13.
 
 One HTTP service in front of two Gemini models. It picks which model answers each request, serves
 repeats from a cache, falls back when a model fails, and records cost and latency per request.
@@ -26,6 +28,7 @@ code is tagged: `git checkout part-1` or `git checkout part-2` gives you the cod
 ## Run the tests
 
 ```
+python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[test]"
 scripts/verify.sh
 ```
@@ -47,7 +50,21 @@ OK: all 30 tests passed, tests/ unchanged.
 ```
 
 `scripts/verify.sh` refuses to run when anything in `tests/` changed since the last commit, so a
-coding agent can't pass by editing a test.
+coding agent can't pass by editing a test. It uses `.venv/bin/python` when the repo has one.
+
+## Replay Part 2's breaks
+
+Part 2's agent broke 47 rules of the spec, one at a time, to find what the check missed. Replay them
+with no agent:
+
+```
+python -m measure.sweep
+```
+
+```text
+the check caught 47 of 47 breaks
+before Part 2's new tests: 18 of 47
+```
 
 They run offline with no API key: a fake model backend and a fake clock stand in for Gemini and time.
 
