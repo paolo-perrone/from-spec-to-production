@@ -20,6 +20,9 @@ test for cache rule 1, one for the `max_tokens` limit, and 21 the agent wrote fo
 missed, which we read and committed. The other test files cover later parts, so the whole suite
 still fails.
 
+The requests we sent the agent in each part are in [prompts/](prompts/), word for word. Each part's
+code is tagged: `git checkout part-1` or `git checkout part-2` gives you the code as that issue left it.
+
 ## Run the tests
 
 ```
