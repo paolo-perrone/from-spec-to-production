@@ -55,3 +55,7 @@ def test_a_fallback_answer_is_cached_under_the_routed_model(client, backend, mon
     backend.failing = {FAST}
     assert generate(client, "same question", quality="fast").status_code == 200
     assert keys == [("same question", 256, FAST)]
+
+
+def test_max_tokens_at_the_limit_is_accepted(client):
+    assert generate(client, max_tokens=4096).status_code == 200
