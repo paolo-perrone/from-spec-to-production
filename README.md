@@ -2,9 +2,9 @@
 
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
-> Status, Part 2: the gateway's 3 endpoints, and 30 core tests in `tests/test_core.py` that all
-> pass. The routing and the cache are still placeholders; Part 3 builds them. Checked on 2026-12-05
-> from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.11 to 3.13. It needs Python 3.11 or later.
+> Status, Part 3: the routing, the cache and the eval runner, built by 3 coding agents at the same
+> time, each in its own worktree, then merged. The 73 tests in the 4 files Part 3 checks all pass.
+> Checked on 2026-12-06 from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.11 to 3.13. It needs Python 3.11 or later.
 
 One HTTP service in front of two Gemini models. It picks which model answers each request, serves
 repeats from a cache, falls back when a model fails, and records cost and latency per request.
@@ -22,8 +22,15 @@ test for cache rule 1, one for the `max_tokens` limit, and 21 the agent wrote fo
 missed, which we read and committed. The other test files cover later parts, so the whole suite
 still fails.
 
+Part 3: the routing, the cache and the eval runner, each built and tested by its own agent, at the
+same time, in its own git worktree. Each agent broke its own file one rule at a time and wrote tests
+for the breaks its check missed, 26 in all, which we read and committed. Merged, the code passes the
+73 tests in `tests/test_core.py`, `tests/test_routing.py`, `tests/test_cache.py` and
+`tests/test_evals.py`.
+
 The requests we sent the agent in each part are in [prompts/](prompts/), word for word. Each part's
-code is tagged: `git checkout part-1` or `git checkout part-2` gives you the code as that issue left it.
+code is tagged: `git checkout part-1`, `git checkout part-2` or `git checkout part-3` gives you the
+code as that issue left it.
 
 ## Run the tests
 
@@ -33,10 +40,20 @@ pip install -e ".[test]"
 scripts/verify.sh
 ```
 
-Today, at Part 2, the last line it prints is:
+Today, at Part 3, the last line it prints is:
 
 ```text
-FAIL: 49 of 75 tests passed. Every test must run and pass.
+FAIL: 87 of 101 tests passed. Every test must run and pass.
+```
+
+Part 3's check, on the 4 test files the 3 agents' merged work had to pass together:
+
+```
+scripts/verify.sh tests/test_core.py tests/test_routing.py tests/test_cache.py tests/test_evals.py
+```
+
+```text
+OK: all 73 tests passed, tests/ unchanged.
 ```
 
 The core check, the one Part 2's agent had to pass:
