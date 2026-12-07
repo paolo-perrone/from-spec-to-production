@@ -3,21 +3,21 @@
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
 > Status, Part 3: the routing, the cache and the eval runner, built by 3 coding agents at the same
-> time, each in its own worktree, then merged. The 73 tests in the 4 files Part 3 checks all pass.
+> time, each in its own worktree, then merged. `scripts/verify.sh` passes all 73 tests in the 4 files Part 3 checks.
 > Checked on 2026-12-06 from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.11 to 3.13. It needs Python 3.11 or later.
 
 One HTTP service in front of two Gemini models. It picks which model answers each request, serves
 repeats from a cache, falls back when a model fails, and records cost and latency per request.
 
-The project built across "From Spec to Production: A Crash Course in Agentic Coding with Google
-Antigravity", [The AI Engineer](https://theaiengineer.substack.com), December 2026. Each issue adds
+The project built across [From Spec to Production: A Crash Course in Agentic Coding with Google
+Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The AI Engineer](https://theaiengineer.substack.com), December 2026. Each issue adds
 one piece; [SPEC.md](SPEC.md), section 15, says which.
 
 ## Where it stands
 
-Part 1: the spec and 52 failing tests.
+Part 1, [What is Spec-Driven Development?](https://theaiengineer.substack.com/p/what-is-spec-driven-development): the spec and 52 failing tests.
 
-Part 2: the gateway's endpoints, built by a coding agent. The core check grew from 7 tests to 30: one
+Part 2, [Make Coding Agents Prove Their Work](https://theaiengineer.substack.com/p/make-coding-agents-prove-their-work): the gateway's endpoints, built by a coding agent. The core check grew from 7 tests to 30: one
 test for cache rule 1, one for the `max_tokens` limit, and 21 the agent wrote for rules the check
 missed, which we read and committed. The other test files cover later parts, so the whole suite
 still fails.
@@ -31,6 +31,20 @@ for the breaks its check missed, 26 in all, which we read and committed. Merged,
 The requests we sent the agent in each part are in [prompts/](prompts/), word for word. Each part's
 code is tagged: `git checkout part-1`, `git checkout part-2` or `git checkout part-3` gives you the
 code as that issue left it.
+
+## Follow along in Google Antigravity
+
+The course is built in [Google Antigravity](https://antigravity.google/), with Gemini models. To run
+a part's step yourself:
+
+1. Clone this repo, check out the tag the part starts from (`git checkout part-2` for Part 3), and
+   open the folder as a project in Antigravity.
+2. Start a conversation with a Gemini model. To run agents side by side, as in Part 3, pick New
+   worktree mode for each one, so every agent gets its own copy of the repo.
+3. Type `/plan`, then paste a request from [prompts/](prompts/). Read the plan the agent writes,
+   comment on any line you'd change, then tell it to go.
+4. When the agent reports done, run the check it was given yourself, for example
+   `scripts/verify.sh tests/test_cache.py`. Trust the work only when that check prints OK.
 
 ## Run the tests
 
