@@ -15,6 +15,9 @@ Its one project, `llm-gateway`, is an HTTP service in front of two Gemini models
 answers each request, serves repeats from a cache, falls back when a model fails, and records cost and
 latency per request. Each issue adds one piece; [SPEC.md](SPEC.md), section 15, says which.
 
+Each part's code ships as a [release](https://github.com/paolo-perrone/from-spec-to-production/releases) the day its issue goes out.
+To get it then, watch this repo: **Watch**, **Custom**, **Releases**.
+
 ![The gateway the course builds, one request from start to finish: the app sends POST /v1/generate, the gateway validates it, routes it to the fast or the smart model, checks the cache, calls the chosen Gemini model with one retry on the other, then records cost and latency, writes one JSON log line and replies.](docs/images/gateway.png)
 
 ## Run the tests
