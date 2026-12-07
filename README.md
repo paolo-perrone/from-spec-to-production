@@ -32,20 +32,6 @@ The requests we sent the agent in each part are in [prompts/](prompts/), word fo
 code is tagged: `git checkout part-1`, `git checkout part-2` or `git checkout part-3` gives you the
 code as that issue left it.
 
-## Follow along in Google Antigravity
-
-The course is built in [Google Antigravity](https://antigravity.google/), with Gemini models. To run
-a part's step yourself:
-
-1. Clone this repo, check out the tag the part starts from (`git checkout part-2` for Part 3), and
-   open the folder as a project in Antigravity.
-2. Start a conversation with a Gemini model. To run agents side by side, as in Part 3, pick New
-   worktree mode for each one, so every agent gets its own copy of the repo.
-3. Type `/plan`, then paste a request from [prompts/](prompts/). Read the plan the agent writes,
-   comment on any line you'd change, then tell it to go.
-4. When the agent reports done, run the check it was given yourself, for example
-   `scripts/verify.sh tests/test_cache.py`. Trust the work only when that check prints OK.
-
 ## Run the tests
 
 ```
@@ -82,6 +68,20 @@ OK: all 30 tests passed, tests/ unchanged.
 
 `scripts/verify.sh` refuses to run when anything in `tests/` changed since the last commit, so a
 coding agent can't pass by editing a test. It uses `.venv/bin/python` when the repo has one.
+
+## Follow along in Google Antigravity
+
+The course is built in [Google Antigravity](https://antigravity.google/), with Gemini models. To run
+a part's step yourself:
+
+1. Clone this repo, check out the tag the part starts from (`git checkout part-2` for Part 3), and
+   open the folder as a project in Antigravity.
+2. Start a conversation with a Gemini model. To run agents side by side, as in Part 3, pick New
+   worktree mode for each one, so every agent gets its own copy of the repo.
+3. Type `/plan`, then paste a request from [prompts/](prompts/). Read the plan the agent writes,
+   comment on any line you'd change, then tell it to go.
+4. When the agent reports done, run the check it was given yourself, for example
+   `scripts/verify.sh tests/test_cache.py`. Trust the work only when that check prints OK.
 
 ## Replay Part 2's breaks
 
