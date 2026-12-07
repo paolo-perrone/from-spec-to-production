@@ -1,4 +1,6 @@
-# llm-gateway
+![From Spec to Production, a free course from The AI Engineer, with Google Antigravity: from a written spec to a live service, in 8 issues.](docs/images/banner.png)
+
+# From Spec to Production
 
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
@@ -6,31 +8,14 @@
 > time, each in its own worktree, then merged. `scripts/verify.sh` passes all 73 tests in the 4 files Part 3 checks.
 > Checked on 2026-12-06 from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.11 to 3.13. It needs Python 3.11 or later.
 
-One HTTP service in front of two Gemini models. It picks which model answers each request, serves
-repeats from a cache, falls back when a model fails, and records cost and latency per request.
+The repo of [From Spec to Production: A Crash Course in Agentic Coding with Google
+Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The AI Engineer](https://theaiengineer.substack.com), December 2026.
 
-The project built across [From Spec to Production: A Crash Course in Agentic Coding with Google
-Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The AI Engineer](https://theaiengineer.substack.com), December 2026. Each issue adds
-one piece; [SPEC.md](SPEC.md), section 15, says which.
+Its one project, `llm-gateway`, is an HTTP service in front of two Gemini models. It picks which model
+answers each request, serves repeats from a cache, falls back when a model fails, and records cost and
+latency per request. Each issue adds one piece; [SPEC.md](SPEC.md), section 15, says which.
 
-## Where it stands
-
-Part 1, [What is Spec-Driven Development?](https://theaiengineer.substack.com/p/what-is-spec-driven-development): the spec and 52 failing tests.
-
-Part 2, [Make Coding Agents Prove Their Work](https://theaiengineer.substack.com/p/make-coding-agents-prove-their-work): the gateway's endpoints, built by a coding agent. The core check grew from 7 tests to 30: one
-test for cache rule 1, one for the `max_tokens` limit, and 21 the agent wrote for rules the check
-missed, which we read and committed. The other test files cover later parts, so the whole suite
-still fails.
-
-Part 3: the routing, the cache and the eval runner, each built and tested by its own agent, at the
-same time, in its own git worktree. Each agent broke its own file one rule at a time and wrote tests
-for the breaks its check missed, 26 in all, which we read and committed. Merged, the code passes the
-73 tests in `tests/test_core.py`, `tests/test_routing.py`, `tests/test_cache.py` and
-`tests/test_evals.py`.
-
-The requests we sent the agent in each part are in [prompts/](prompts/), word for word. Each part's
-code is tagged: `git checkout part-1`, `git checkout part-2` or `git checkout part-3` gives you the
-code as that issue left it.
+![The gateway the course builds, one request from start to finish: the app sends POST /v1/generate, the gateway validates it, routes it to the fast or the smart model, checks the cache, calls the chosen Gemini model with one retry on the other, then records cost and latency, writes one JSON log line and replies.](docs/images/gateway.png)
 
 ## Run the tests
 
@@ -69,6 +54,31 @@ OK: all 30 tests passed, tests/ unchanged.
 `scripts/verify.sh` refuses to run when anything in `tests/` changed since the last commit, so a
 coding agent can't pass by editing a test. It uses `.venv/bin/python` when the repo has one.
 
+## Where it stands
+
+Part 1, [What is Spec-Driven Development?](https://theaiengineer.substack.com/p/what-is-spec-driven-development): the spec and 52 failing tests.
+
+![4 lines of the spec, each beside the test that checks it, and each test failing before any gateway code exists.](docs/images/part-1-spec-lines-and-tests.png)
+
+Part 2, [Make Coding Agents Prove Their Work](https://theaiengineer.substack.com/p/make-coding-agents-prove-their-work): the gateway's endpoints, built by a coding agent. The core check grew from 7 tests to 30: one
+test for cache rule 1, one for the `max_tokens` limit, and 21 the agent wrote for rules the check
+missed, which we read and committed. The other test files cover later parts, so the whole suite
+still fails.
+
+![One request's path through Part 2's gateway: the endpoint and the model call built, the routing and the cache still placeholders until Part 3, and the line where Part 2's agent filed answers under the model that answered, against cache rule 1.](docs/images/part-2-request-path.png)
+
+Part 3: the routing, the cache and the eval runner, each built and tested by its own agent, at the
+same time, in its own git worktree. Each agent broke its own file one rule at a time and wrote tests
+for the breaks its check missed, 26 in all, which we read and committed. Merged, the code passes the
+73 tests in `tests/test_core.py`, `tests/test_routing.py`, `tests/test_cache.py` and
+`tests/test_evals.py`.
+
+![Who owns what in Part 3: 3 agents, each in its own copy of the repo, each owning one file and its test file. gateway/app.py has no owner.](docs/images/part-3-who-owns-what.png)
+
+The requests we sent the agent in each part are in [prompts/](prompts/), word for word. Each part's
+code is tagged: `git checkout part-1`, `git checkout part-2` or `git checkout part-3` gives you the
+code as that issue left it.
+
 ## Follow along in Google Antigravity
 
 The course is built in [Google Antigravity](https://antigravity.google/), with Gemini models. To run
@@ -80,6 +90,9 @@ a part's step yourself:
    worktree mode for each one, so every agent gets its own copy of the repo.
 3. Type `/plan`, then paste a request from [prompts/](prompts/). Read the plan the agent writes,
    comment on any line you'd change, then tell it to go.
+
+   ![Antigravity's review pane on Part 1's plan, with a comment on the cache key: key the entry by the routed model.](docs/images/antigravity-plan-comment.png)
+
 4. When the agent reports done, run the check it was given yourself, for example
    `scripts/verify.sh tests/test_cache.py`. Trust the work only when that check prints OK.
 
