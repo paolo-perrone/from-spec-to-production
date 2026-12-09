@@ -134,14 +134,14 @@ client.
 3. The `model_version` the response reports is passed through on the `Completion`, because the name
    the gateway sends is not always the model that answers. On the Gemini API (an API key, the route a
    reader may use on a laptop), Google reroutes retired names without an error: from 2026-12-01,
-   requests to `gemini-2.5-pro` answer from `gemini-3.8-flash`, billed at its rates
+   requests to `gemini-2.5-pro` answer from a newer model, billed at that model's rates
    (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-21). Gemini Enterprise Agent Platform,
    which the deployed gateway uses, lists no reroute: it retired `gemini-2.5-pro` on 2026-10-20
    (docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions, read 2026-11-21).
    The log line is where a model change shows up.
 4. The gateway sets no sampling parameters (`temperature`, `top_p` and `top_k` are deprecated). It
    sets each model's thinking level from the config, written out even where it equals Google's default
-   (medium on Gemini 3.8 Flash and Gemini 4, per the platform's thinking page, read 2026-11-21),
+   (medium on current Gemini models, per the platform's thinking page, read 2026-11-21),
    so a model change cannot change it silently, and the overnight agent in Part 4 can lower it in code.
 5. A response blocked by a filter becomes `BlockedError` carrying the reason: a
    `prompt_feedback.block_reason`, or a finish reason of `SAFETY`, `BLOCKLIST`, `PROHIBITED_CONTENT`,
