@@ -9,7 +9,7 @@ Python version and the exact command. Prose is written from these files, never f
   python -m measure.run note --id part1-plan-comments --text "comment 1: ..."
   python -m measure.run bench-history --id part6-month
   python -m measure.run screen-evals --id build1-eval-screen --url URL --candidates evals/candidates.jsonl
-  python -m measure.run accept --id part4-change-3 --old results/bench-o*.json --new results/bench-n*.json
+  python -m measure.run accept --id part5-change-3 --old results/bench-o*.json --new results/bench-n*.json
 
 Add --dry-run to print what would be recorded without running or writing anything.
 """
@@ -103,7 +103,7 @@ def select_cases(screened, runs, hard=10, easy=10):
 
 
 def accept_rule(old_runs, new_runs, cost_ceiling=1.10):
-    """Part 4's rule (SPEC.md, section 10): keep a change only when the slowest new run's p99 beats the
+    """Part 5's rule (SPEC.md, section 10): keep a change only when the slowest new run's p99 beats the
     fastest old run's, and neither guard breaks."""
     if len(old_runs) < 5 or len(old_runs) != len(new_runs):
         raise ValueError("needs at least 5 old runs and the same number of new runs")
