@@ -4,9 +4,11 @@
 
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
-> Status, Part 3: the routing, the cache and the eval runner, built by 3 coding agents at the same
-> time, each in its own worktree, then merged. `scripts/verify.sh` passes all 73 tests in the 4 files Part 3 checks.
-> Checked on 2026-12-06 from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.11 to 3.13. It needs Python 3.11 or later.
+> Status, Part 4: the settings, the Gemini calls and the benchmark, built by 3 coding agents at the
+> same time, then deployed to Cloud Run and measured. `scripts/verify.sh` passes all 101 tests, and
+> [results/bench-baseline-1.json](results/bench-baseline-1.json) holds the gateway's first baseline.
+> Checked on 2026-12-10 from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.11 to 3.13. It needs Python 3.11 or later.
+> The benchmark itself needs a deployed gateway and Gemini access, so CI runs only its tests.
 
 The repo of [From Spec to Production: A Crash Course in Agentic Coding with Google
 Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The AI Engineer](https://theaiengineer.substack.com), December 2026.
@@ -24,14 +26,14 @@ To get it then, watch this repo: **Watch**, **Custom**, **Releases**.
 
 ```
 python3 -m venv .venv && . .venv/bin/activate
-pip install -e ".[test]"
+python3 -m pip install -e ".[test]"
 scripts/verify.sh
 ```
 
-Today, at Part 3, the last line it prints is:
+Today, at Part 4, the last line it prints is:
 
 ```text
-FAIL: 87 of 101 tests passed. Every test must run and pass.
+OK: all 101 tests passed, tests/ unchanged.
 ```
 
 Part 3's check, on the 4 test files the 3 agents' merged work had to pass together:
@@ -78,9 +80,20 @@ for the breaks its check missed, 26 in all, which we read and committed. Merged,
 
 ![Who owns what in Part 3: 3 agents, each in its own copy of the repo, each owning one file and its test file. gateway/app.py has no owner.](docs/images/part-3-who-owns-what.png)
 
+Part 4: the settings, the Gemini calls and the benchmark, each built by its own agent in its own
+worktree, and the Dockerfile by a fourth. Merged, the code passes all 101 tests. The gateway then ran
+privately on Cloud Run, on Gemini 4 Hydrogen and Gemini 4 Neon. The eval screening kept 20 cases both
+models pass, in [evals/cases.jsonl](evals/cases.jsonl), and the benchmark recorded the first baseline,
+in [results/bench-baseline-1.json](results/bench-baseline-1.json):
+
+```text
+requests 200   errors 23   p50 28.6 s   p99 172.0 s   uncached p99 172.0 s
+cost per request $0.0300   eval pass rate 0.95 (19 of 20)
+```
+
 The requests we sent the agent in each part are in [prompts/](prompts/), word for word. Each part's
-code is tagged: `git checkout part-1`, `git checkout part-2` or `git checkout part-3` gives you the
-code as that issue left it.
+code is tagged: `git checkout part-1`, `git checkout part-2`, `git checkout part-3` or
+`git checkout build-1` gives you the code as that issue left it.
 
 ## Follow along in Google Antigravity
 
@@ -114,6 +127,23 @@ before Part 2's new tests: 18 of 47
 ```
 
 They run offline with no API key: a fake model backend and a fake clock stand in for Gemini and time.
+
+## Record the baseline
+
+The benchmark sends the 200 prompts in [bench/prompts.jsonl](bench/prompts.jsonl), then the 20 eval
+cases, to a running gateway, and writes 6 numbers with the prices it used. To run it against your own
+deploy of the gateway on Cloud Run, reach the private service through a local proxy that signs each
+request, then point the benchmark at it:
+
+```
+gcloud run services proxy llm-gateway --region=us-central1 --port=8090
+python -m gateway.bench --url http://localhost:8090 --out results/bench-baseline-2.json \
+  --workers 5 --fast-price-in 1.5 --fast-price-out 7.5 --strong-price-in 3 --strong-price-out 15
+```
+
+A later run compares with ours only when it sends as many prompts at once, `--workers 5`. Our
+`gcloud run services proxy` stopped answering about an hour into the first run, so our baseline went
+through a small local proxy that renewed the sign-in every 30 minutes.
 
 ## Measurements
 

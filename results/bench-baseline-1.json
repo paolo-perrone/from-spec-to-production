@@ -1,0 +1,28 @@
+{
+  "log": {
+    "time": "2026-12-10T14:55:30Z",
+    "url": "http://localhost:8090",
+    "prompts": "bench/prompts.jsonl",
+    "evals": "evals/cases.jsonl",
+    "workers": 5
+  },
+  "prices": {
+    "fast_input_per_m": 1.5,
+    "fast_output_per_m": 7.5,
+    "strong_input_per_m": 3.0,
+    "strong_output_per_m": 15.0,
+    "fast_model": "gemini-4-hydrogen",
+    "strong_model": "gemini-4-neon"
+  },
+  "result": {
+    "requests": 200,
+    "errors": 23,
+    "error_rate": 0.115,
+    "p50_ms": 28605.769147000046,
+    "p99_ms": 171994.63421500014,
+    "p99_ms_uncached": 171994.63421500014,
+    "cache_hit_rate": 0.0,
+    "cost_usd_per_request": 0.030000161016949155,
+    "eval_pass_rate": 0.95
+  }
+}
