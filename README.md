@@ -128,6 +128,21 @@ before Part 2's new tests: 18 of 47
 
 They run offline with no API key: a fake model backend and a fake clock stand in for Gemini and time.
 
+## Deploy it to Cloud Run
+
+[deploy/cloud-run.sh](deploy/cloud-run.sh) holds every setting Part 4's baseline ran on, read from the
+live service: the region, the service account and its 2 roles, `--no-allow-unauthenticated`,
+`MODEL_TIMEOUT_S=90` and the 3 Google settings. The project needs a billing account, even inside
+Cloud Run's free tier.
+
+```
+deploy/cloud-run.sh setup YOUR_PROJECT_ID     # once: the APIs, the service account, its 2 roles
+deploy/cloud-run.sh deploy YOUR_PROJECT_ID
+```
+
+`DRY_RUN=1` in front of either prints the commands and runs none. The code's default model deadline
+is 20 seconds. The deploy sets 90, because at 20 the first eval screening lost 588 of 1,222 requests.
+
 ## Record the baseline
 
 The benchmark sends the 200 prompts in [bench/prompts.jsonl](bench/prompts.jsonl), then the 20 eval
