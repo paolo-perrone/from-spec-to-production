@@ -213,6 +213,19 @@ reports no cost, the cost per request is left empty. A missing or empty answer c
 the gateway's 502 does. [prompts/record-a-baseline-on-your-own-service.md](prompts/record-a-baseline-on-your-own-service.md)
 is the same step as a request for a coding agent.
 
+## Compare a new run with the baseline
+
+```
+python -m measure.compare results/bench-baseline-1.json results/bench-baseline-2.json
+```
+
+It prints the 2 runs' numbers side by side. It refuses 2 runs made with a different number of prompts
+at once, different prices, a different prompt or eval file, or each request's time read in a different
+place. It exits 1 when the share of failed requests rose, the eval pass rate fell or the cost per
+request rose more than 10%, so it can run as a CI step. On the p99 it prints both values and no verdict:
+one run against one is a difference, not a verdict (SPEC.md, section 10). Run against itself, our
+baseline holds and the command exits 0.
+
 ## Measurements
 
 The numbers the course prints come from files in `results/`, each written by a command in this repo

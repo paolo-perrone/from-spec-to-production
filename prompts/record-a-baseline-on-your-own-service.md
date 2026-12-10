@@ -16,3 +16,5 @@ End with the 2 lines the benchmark prints, the number of prompts it sent at once
 ```
 
 Those 4 numbers are your baseline: the uncached p99, the share of requests that fail, the eval pass rate and the cost per request.
+
+Measure every later run against it: `python -m measure.compare results/<your service>-baseline-1.json results/<the new run>.json`. It refuses a run made under other conditions and exits 1 when errors, the eval pass rate or the cost got worse.

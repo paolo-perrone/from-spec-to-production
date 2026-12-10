@@ -1,6 +1,7 @@
 """The benchmark runner and summary (SPEC.md, section 9)."""
 import argparse
 import datetime as dt
+import hashlib
 import json
 import math
 import os
@@ -360,6 +361,8 @@ def main(argv=None, env=None) -> None:
             "url": args.url,
             "prompts": str(prompts_path),
             "evals": str(evals_path),
+            "prompts_sha256": hashlib.sha256(prompts_path.read_bytes()).hexdigest(),
+            "evals_sha256": hashlib.sha256(evals_path.read_bytes()).hexdigest(),
             "workers": args.workers,
             **({} if adapter is None else {
                 "adapter": str(args.adapter),

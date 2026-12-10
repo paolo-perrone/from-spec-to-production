@@ -207,6 +207,9 @@ is timed on the client and the result says so (`latency_from`); one that reports
 `bench/prompts.jsonl`, 200 prompts mixing short and long ones, every one unique so the cache cannot flatter the result, and the 20 eval cases. Every run is
 kept in `results/` with the prices it used, because prices change during the course (Gemini 4's
 input and output rates both double on 2026-12-01), and `results/` is where the month's numbers come from.
+A run also records its commit, its Python version and a SHA-256 hash of the prompt and eval files,
+refuses an `--out` that exists, and ends on 2 summary lines: requests, errors, p50, p99 and uncached p99,
+then the cost per request and the eval pass rate.
 
 ## 10. The latency goal (Part 5)
 
@@ -266,8 +269,14 @@ the time, the commit, the Python version and the exact command. Nothing is overw
 7. `accept`: reads 5 old and 5 new benchmark results and records whether the change is kept by
    section 10's rule, with the eval, cost and error-rate guards (Part 5).
 
-Its parser tests live in `measure/test_run.py`, outside `tests/`, so they never count toward a
-part's done line.
+`python -m measure.compare BASELINE NEW` reads 2 benchmark results and prints their numbers side by
+side. It refuses, with exit code 2, 2 runs with a different `workers`, prices, prompt or eval file (by
+hash when both runs recorded one), or `latency_from`. It exits 1 when `error_rate` rose,
+`eval_pass_rate` fell or `cost_usd_per_request` rose more than 10%, the guards of section 10 on one run
+each. It gives no verdict on the p99: one run against one is a difference, never a verdict.
+
+The measuring code's tests live in `measure/`, outside `tests/`, so they never count toward a part's
+done line. CI runs them.
 
 ## 13. Not in this version
 
