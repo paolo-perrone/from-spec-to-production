@@ -160,8 +160,13 @@ def screen(url, candidates, runs, post, max_tokens=256, workers=1):
 
 def _post(url, prompt, quality, max_tokens):
     import httpx
-    r = httpx.post(url.rstrip("/") + "/v1/generate", json={"prompt": prompt, "quality": quality,
-                   "max_tokens": max_tokens}, timeout=120)
+    try:
+        # Longer than two model calls at the gateway's 90-second limit, so the gateway answers first.
+        r = httpx.post(url.rstrip("/") + "/v1/generate", json={"prompt": prompt, "quality": quality,
+                       "max_tokens": max_tokens}, timeout=240)
+    except httpx.HTTPError as exc:
+        # One lost request marks its candidate unstable; it never stops the whole screening.
+        return 0, {"error": type(exc).__name__}
     try:
         return r.status_code, r.json()
     except ValueError:
