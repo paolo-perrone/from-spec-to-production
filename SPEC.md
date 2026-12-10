@@ -88,13 +88,23 @@ each agent replaces the inside of one file without touching `app.py`.
 
 `run_eval(cases, generate)` takes cases shaped `{"prompt": ..., "must_contain": ...}` and a
 `generate(prompt, quality)` function, and returns `{"cases", "passed", "pass_rate"}`. A case passes
-when its `must_contain` text appears in the answer, ignoring case. The project ships 20 cases in
-`evals/cases.jsonl`, picked in Build 1, the first time the gateway can call both models, so the set
-drops when routing gets worse: run about 150 real prompts 5 times on each model, then keep 10 that
-`"auto"` sends to the smart model where the fast model fails all 5 times and the smart model passes all
-5 times, and 10 both models pass all 5 times. A hard case `"auto"` already sends to the fast model fails
-at baseline, so it could not show routing getting worse. A set split by prompt length alone barely moves when a
-hard question goes to the fast model, so the eval guard would not see the regression.
+when its `must_contain` text appears in the answer, ignoring case.
+
+The screening rule, written before the first real run so the set drops when routing gets worse: run
+about 150 real prompts 5 times on each model, then keep 10 that `"auto"` sends to the smart model where
+the fast model fails all 5 times and the smart model passes all 5 times, and 10 both models pass all 5
+times. A hard case `"auto"` already sends to the fast model fails at baseline, so it could not show
+routing getting worse. A set split by prompt length alone barely moves when a hard question goes to the
+fast model, so the eval guard would not see the regression.
+
+What the screening found, in Build 1, the first time the gateway could call both models
+(`results/build1-eval-screen-4.json`): of 150 candidates, 135 came back with no error on every run, both
+models passed 133 of those all 5 times, and not one was hard (`hard_found` 0, `easy_found` 133).
+`screen-evals` writes no case file when it is short of cases, so the 20 cases in `evals/cases.jsonl` were
+picked outside it, by this rule: the first 20 easy candidates in `evals/candidates.jsonl`'s order, which
+are its lines 1 to 20. `"auto"` sends 10 of them to the smart model and 10 to the fast one. Both models
+pass all 20, so on this set a routing change leaves the eval score where it is, and a change that makes
+both models answer worse, such as less thinking, drops it.
 
 ## 6. Config (`gateway/config.py`)
 
@@ -172,8 +182,12 @@ client.
 `GeminiBackend` given the config's timeout, its thinking level per model and its thinking allowance, and a
 test calls it with a fake client, so a startup that drops a setting fails. `make_app()` builds the client
 (section 7, rules 7 and 9), then the app from `from_env(os.environ)` and `build_backend`. The container
-runs `uvicorn --factory gateway.main:make_app` on `$PORT` and Cloud Run checks `/healthz`. The deploy
-sets no thinking variables, so the levels the code holds are the ones that run.
+runs `uvicorn --factory gateway.main:make_app` on `$PORT`. Cloud Run's default startup check opens a TCP
+connection to that port and never calls `/healthz`. On Cloud Run, `GET /healthz` gets a 404 from Google's
+front end before the request reaches the code (seen on the live service, 2026-12-10), because Cloud Run
+reserves some paths that end in `z`; it answers 200 on a laptop and in the tests. A health path that
+works on Cloud Run is later work. `deploy/cloud-run.sh` holds the deploy's settings. The deploy sets no
+thinking variables, so the levels the code holds are the ones that run.
 
 ## 9. The benchmark (`gateway/bench.py`)
 
