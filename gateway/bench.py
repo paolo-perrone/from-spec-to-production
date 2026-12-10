@@ -4,6 +4,8 @@ import datetime as dt
 import json
 import math
 import os
+import platform
+import subprocess
 import sys
 from pathlib import Path
 
@@ -92,6 +94,28 @@ def run(post, prompts, eval_cases, workers=1):
         "cost_usd_per_request": cost_usd_per_request,
         "eval_pass_rate": eval_summary["pass_rate"],
     }
+
+
+def summary_lines(result: dict, eval_cases: int) -> list[str]:
+    """The 2 lines a run ends on, the ones the issue and the README print."""
+    passed = round(result["eval_pass_rate"] * eval_cases)
+    cost = result.get("cost_usd_per_request")
+    return [
+        f"requests {result['requests']}   errors {result['errors']}   "
+        f"p50 {result['p50_ms'] / 1000:.1f} s   p99 {result['p99_ms'] / 1000:.1f} s   "
+        f"uncached p99 {result['p99_ms_uncached'] / 1000:.1f} s",
+        ("cost per request not recorded" if cost is None else f"cost per request ${cost:.4f}")
+        + f"   eval pass rate {result['eval_pass_rate']:.2f} ({passed} of {eval_cases})",
+    ]
+
+
+def _commit() -> str | None:
+    """The commit the benchmark runs from, so a result names its code (SPEC.md, section 12)."""
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+    except FileNotFoundError:
+        return None
+    return out.stdout.strip() or None
 
 
 def _resolve_prices(args, env) -> dict[str, float | str]:
@@ -228,6 +252,10 @@ def main(argv=None, env=None) -> None:
     except ValueError as exc:
         parser.error(str(exc))
 
+    out_path = Path(args.out)
+    if out_path.exists():
+        parser.error(f"{out_path} exists; a result is never overwritten, pick a new --out")
+
     prompts_path = Path(args.prompts)
     evals_path = Path(args.evals)
     if not prompts_path.is_file():
@@ -245,6 +273,8 @@ def main(argv=None, env=None) -> None:
     payload = {
         "log": {
             "time": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "commit": _commit(),
+            "python": platform.python_version(),
             "url": args.url,
             "prompts": str(prompts_path),
             "evals": str(evals_path),
@@ -254,10 +284,11 @@ def main(argv=None, env=None) -> None:
         "result": result,
     }
 
-    out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {out_path}")
+    for line in summary_lines(result, len(eval_cases)):
+        print(line)
 
 
 if __name__ == "__main__":

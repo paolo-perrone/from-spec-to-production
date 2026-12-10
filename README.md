@@ -91,6 +91,11 @@ requests 200   errors 23   p50 28.6 s   p99 172.0 s   uncached p99 172.0 s
 cost per request $0.0300   eval pass rate 0.95 (19 of 20)
 ```
 
+The baseline file names no commit; every result the benchmark writes from here on records its commit
+and Python version. The baseline ran the benchmark as of commit `2a91a26`, the last commit before the
+run, against a service built from commit `5455cfa`: the deployed container's code matches that commit
+file for file.
+
 The requests we sent the agent in each part are in [prompts/](prompts/), word for word. Each part's
 code is tagged: `git checkout part-1`, `git checkout part-2`, `git checkout part-3` or
 `git checkout part-4` gives you the code as that issue left it. Part 4's commit also carries the tag
