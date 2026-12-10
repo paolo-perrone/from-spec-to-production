@@ -8,3 +8,4 @@ Each one names the issue it comes from.
 - [your-own-repo.md](your-own-repo.md): Part 2, the same sweep for your repo, with your names in the angle brackets.
 - [run-3-agents-in-parallel.md](run-3-agents-in-parallel.md): Part 3, the 3 requests we sent at once: the routing, the cache and the eval runner, one agent each.
 - [split-one-job-between-2-agents.md](split-one-job-between-2-agents.md): Part 3, the same split for your repo, 2 agents, with your names in the angle brackets.
+- [build-a-gateway-with-4-agents.md](build-a-gateway-with-4-agents.md): Part 4, the settings, the Gemini calls and the benchmark, one agent each at once, then the container and the deploy.

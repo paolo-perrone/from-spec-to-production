@@ -164,6 +164,14 @@ A later run compares with ours only when it sends as many prompts at once, `--wo
 
 ## Measurements
 
-Every number the course prints is recorded first by `python -m measure.run`, into `results/`, with
-the time, the commit and the exact command. `scripts/verify.sh` logs each of its own runs there too,
-refusals included. See SPEC.md, section 12.
+The numbers the course prints come from files in `results/`, each written by a command in this repo
+with the time and the exact command: `python -m measure.run` (SPEC.md, section 12),
+`python -m gateway.bench`, and Part 4's 2 scripts, `python -m measure.thinking_probe` (the first real
+call to Gemini) and `python -m measure.real_traffic` (the first request after a quiet spell, and the
+cache). `scripts/verify.sh` logs each of its own runs there too, refusals included. Part 4's 2 script
+runs used earlier copies of those scripts, and their files leave out the service's address and the
+project's name.
+
+Part 4 also prints numbers read from Cloud Run's logs, which have no file here: the 588 of 1,222
+screening requests that failed while the model deadline was 20 seconds, and the baseline's 44 failed model calls
+and 24 answers the fallback saved.
