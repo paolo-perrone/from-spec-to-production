@@ -7,6 +7,7 @@ import os
 import platform
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -201,6 +202,67 @@ def _make_post(url: str, client: httpx.Client):
     return _post
 
 
+def _load_adapter(path: Path):
+    """Load a reader's adapter file (bench/adapter_template.py shows its shape)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("bench_adapter", path)
+    if spec is None or spec.loader is None:
+        raise ValueError(f"cannot load adapter {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    for name in ("request_body", "answer"):
+        if not callable(getattr(module, name, None)):
+            raise ValueError(f"adapter {path} has no {name}() function")
+    return module
+
+
+def _make_adapter_post(url: str, client: httpx.Client, adapter, timing: dict):
+    """Build a ``post(body)`` that speaks the reader's service through ``adapter``.
+
+    It returns what ``run`` reads from the gateway: the answer text, ``latency_ms`` (the service's own when
+    the adapter reads one, else this machine's clock, counted in ``timing``), ``cost_usd`` and ``cached``.
+    A reply that is not a 200, or whose answer is missing or empty, counts as an error, as the gateway's
+    own 502 does.
+    """
+    endpoint = url.rstrip("/") + getattr(adapter, "PATH", "")
+    headers = dict(getattr(adapter, "HEADERS", None) or {})
+    read_latency = getattr(adapter, "latency_ms", None)
+    read_cost = getattr(adapter, "cost_usd", None)
+    read_cached = getattr(adapter, "cached", None)
+    import threading
+
+    lock = threading.Lock()  # --workers sends from several threads at once
+
+    def _post(body: dict):
+        started = time.perf_counter()
+        try:
+            response = client.post(endpoint, json=adapter.request_body(body["prompt"], body["max_tokens"]),
+                                   headers=headers)
+        except httpx.HTTPError as exc:
+            return 0, {"error": type(exc).__name__}
+        client_ms = (time.perf_counter() - started) * 1000.0
+        if response.status_code != 200:
+            return response.status_code, None
+        try:
+            data = response.json()
+            text = adapter.answer(data)
+            latency = read_latency(data) if read_latency else None
+            cost = read_cost(data) if read_cost else None
+            cached = bool(read_cached(data)) if read_cached else False
+        except Exception:  # the reply is not the shape the adapter reads
+            return response.status_code, None
+        if not text:
+            return response.status_code, None
+        with lock:
+            timing["client" if latency is None else "service"] += 1
+            timing["no_cost"] += cost is None
+        return 200, {"text": text, "latency_ms": client_ms if latency is None else float(latency),
+                     "cost_usd": 0.0 if cost is None else float(cost), "cached": cached}
+
+    return _post
+
+
 def main(argv=None, env=None) -> None:
     """CLI entrypoint: ``python -m gateway.bench --url URL --out results/DATE.json``."""
     argv = sys.argv[1:] if argv is None else argv
@@ -244,13 +306,29 @@ def main(argv=None, env=None) -> None:
     parser.add_argument("--workers", type=int, default=1, help="Prompts sent at once; later runs must match it")
     parser.add_argument("--fast-model", default=None, help="Optional fast model id to record")
     parser.add_argument("--strong-model", default=None, help="Optional strong model id to record")
+    parser.add_argument(
+        "--adapter",
+        default=None,
+        help="Your own service: a copy of bench/adapter_template.py, filled in (default: the gateway)",
+    )
 
     args = parser.parse_args(argv)
 
-    try:
-        prices = _resolve_prices(args, env)
-    except ValueError as exc:
-        parser.error(str(exc))
+    adapter = None
+    if args.adapter:
+        try:
+            adapter = _load_adapter(Path(args.adapter))
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+    price_given = any(getattr(args, flag.lstrip("-").replace("-", "_")) is not None or env.get(name)
+                      for _, flag, name in _PRICE_SPECS)
+    if adapter is not None and not price_given:
+        prices = {}  # your service's prices are its own; the gateway's do not apply
+    else:
+        try:
+            prices = _resolve_prices(args, env)
+        except ValueError as exc:
+            parser.error(str(exc))
 
     out_path = Path(args.out)
     if out_path.exists():
@@ -267,8 +345,12 @@ def main(argv=None, env=None) -> None:
     eval_cases = _load_eval_cases(evals_path)
 
     # Longer than two model calls at the gateway's 90-second limit, so the gateway answers first.
+    timing = {"service": 0, "client": 0, "no_cost": 0}
     with httpx.Client(timeout=240.0) as client:
-        result = run(_make_post(args.url, client), prompts, eval_cases, workers=args.workers)
+        post = _make_post(args.url, client) if adapter is None else _make_adapter_post(args.url, client, adapter, timing)
+        result = run(post, prompts, eval_cases, workers=args.workers)
+    if adapter is not None and timing["no_cost"]:
+        result["cost_usd_per_request"] = None  # some answer carried no cost, so no cost is recorded
 
     payload = {
         "log": {
@@ -279,6 +361,12 @@ def main(argv=None, env=None) -> None:
             "prompts": str(prompts_path),
             "evals": str(evals_path),
             "workers": args.workers,
+            **({} if adapter is None else {
+                "adapter": str(args.adapter),
+                "latency_from": "no answer came back" if not timing["service"] + timing["client"]
+                else "service" if not timing["client"] else "client" if not timing["service"]
+                else f"service for {timing['service']} answers, this machine's clock for {timing['client']}",
+            }),
         },
         "prices": prices,
         "result": result,

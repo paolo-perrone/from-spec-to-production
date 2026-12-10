@@ -194,6 +194,25 @@ A later run compares with ours only when it sends as many prompts at once, `--wo
 Prompt 151 of `bench/prompts.jsonl` differs by one word from the prompt our baseline sent: the name of
 one password-hashing function.
 
+## Record the same baseline on your own service
+
+The benchmark runs on your own service through one adapter file. Copy the template, write how a prompt
+becomes your service's request and where the answer text sits in its reply, then pass the copy with
+`--adapter`. Without it, the benchmark speaks the gateway, as above.
+
+```
+cp bench/adapter_template.py my_adapter.py
+python -m gateway.bench --adapter my_adapter.py --url https://your-service --workers 5 \
+  --prompts my_prompts.jsonl --evals my_cases.jsonl --out results/my-baseline-1.json
+```
+
+Write your 200 prompts and 20 eval cases in the shape of ours, one JSON object per line. When your
+service reports no time of its own, the benchmark times each request on your machine and says so in
+the result (`latency_from`); that time includes the network and any wait for a new instance. When it
+reports no cost, the cost per request is left empty. A missing or empty answer counts as an error, as
+the gateway's 502 does. [prompts/record-a-baseline-on-your-own-service.md](prompts/record-a-baseline-on-your-own-service.md)
+is the same step as a request for a coding agent.
+
 ## Measurements
 
 The numbers the course prints come from files in `results/`, each written by a command in this repo

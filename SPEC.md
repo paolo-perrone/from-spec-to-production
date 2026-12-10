@@ -197,6 +197,12 @@ thinking variables, so the levels the code holds are the ones that run.
 cache did not answer; and `eval_pass_rate`, the eval cases run through the same `post`.
 Latency is the gateway's own `latency_ms`, the part the gateway controls.
 
+`--adapter FILE` runs the same benchmark on another service: the file, a copy of
+`bench/adapter_template.py`, says how a prompt becomes that service's request and where the answer sits
+in its reply. Without it the benchmark speaks this gateway. A service that reports no time of its own
+is timed on the client and the result says so (`latency_from`); one that reports no cost leaves
+`cost_usd_per_request` empty; a missing or empty answer counts as an error.
+
 `python -m gateway.bench --url URL --out results/DATE.json` runs it against a live gateway with
 `bench/prompts.jsonl`, 200 prompts mixing short and long ones, every one unique so the cache cannot flatter the result, and the 20 eval cases. Every run is
 kept in `results/` with the prices it used, because prices change during the course (Gemini 4's
