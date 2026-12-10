@@ -93,7 +93,8 @@ cost per request $0.0300   eval pass rate 0.95 (19 of 20)
 
 The requests we sent the agent in each part are in [prompts/](prompts/), word for word. Each part's
 code is tagged: `git checkout part-1`, `git checkout part-2`, `git checkout part-3` or
-`git checkout build-1` gives you the code as that issue left it.
+`git checkout part-4` gives you the code as that issue left it. Part 4's commit also carries the tag
+`build-1`, the name Part 4's issue gives it, so `git checkout build-1` gives you the same code.
 
 ## Follow along in Google Antigravity
 

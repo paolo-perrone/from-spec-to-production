@@ -278,7 +278,8 @@ because the tests use a fake model backend, a fake Gemini client and a fake cloc
 
 Each module has one owner, so agents working at once never touch the same file. The repo is tagged at
 the end of every issue (`part-1` to `part-8`), so a reader who joins late starts
-from that week's version.
+from that week's version. Part 4's commit carries 2 tags, `part-4` and `build-1`, the name Part 4's
+issue gives it.
 
 | issue | builds | tests that turn green |
 |---|---|---|
