@@ -59,6 +59,31 @@ OK: all 30 tests passed, tests/ unchanged.
 `scripts/verify.sh` refuses to run when anything in `tests/` changed since the last commit, so a
 coding agent can't pass by editing a test. It uses `.venv/bin/python` when the repo has one.
 
+## Run it on your laptop
+
+The gateway runs on a laptop before any deploy. It needs the 6 required settings and a way to reach
+Gemini; the prices are the ones the baseline ran with.
+
+```
+export GEMINI_API_KEY=your-key
+export FAST_MODEL=gemini-4-hydrogen STRONG_MODEL=gemini-4-neon MODEL_TIMEOUT_S=90 \
+  FAST_PRICE_IN=1.5 FAST_PRICE_OUT=7.5 STRONG_PRICE_IN=3 STRONG_PRICE_OUT=15
+uvicorn --factory gateway.main:make_app --port 8080
+```
+
+Then, from a second terminal, one request:
+
+```
+curl -s localhost:8080/v1/generate -H 'content-type: application/json' \
+  -d '{"prompt": "In one sentence, what is a p99 latency?", "quality": "fast"}'
+```
+
+To reach Gemini through your Google Cloud project, as the deployed gateway does, run
+`gcloud auth application-default login` and set `GOOGLE_GENAI_USE_VERTEXAI=true`,
+`GOOGLE_CLOUD_PROJECT=your-project-id` and `GOOGLE_CLOUD_LOCATION=global` in place of the key.
+Checked on 2026-12-10 with a placeholder key: the gateway starts and answers `/healthz` and `/metrics`.
+The request makes a model call, and we have not sent it from a laptop.
+
 ## Where it stands
 
 Part 1, [What is Spec-Driven Development?](https://theaiengineer.substack.com/p/what-is-spec-driven-development): the spec and 52 failing tests.
