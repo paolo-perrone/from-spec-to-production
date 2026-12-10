@@ -7,7 +7,7 @@
 > Status, Part 4: the settings, the Gemini calls and the benchmark, built by 3 coding agents at the
 > same time, then deployed to Cloud Run and measured. `scripts/verify.sh` passes all 101 tests, and
 > [results/bench-baseline-1.json](results/bench-baseline-1.json) holds the gateway's first baseline.
-> Checked on 2026-12-10 from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.11 to 3.13. It needs Python 3.11 or later.
+> Checked on 2026-12-10 from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.11 to 3.13, with the versions the baseline ran on (constraints.txt). It needs Python 3.11 or later.
 > The benchmark itself needs a deployed gateway and Gemini access, so CI runs only its tests.
 
 The repo of [From Spec to Production: A Crash Course in Agentic Coding with Google

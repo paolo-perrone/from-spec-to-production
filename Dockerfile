@@ -1,4 +1,5 @@
-FROM python:3.13-slim
+# The Python and package versions Part 4's baseline ran on (constraints.txt).
+FROM python:3.13.18-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -6,11 +7,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY pyproject.toml ./
+COPY pyproject.toml constraints.txt ./
 COPY gateway/ gateway/
 COPY measure/ measure/
 
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir -c constraints.txt .
 
 RUN useradd --create-home --shell /usr/sbin/nologin appuser
 USER appuser
