@@ -166,6 +166,8 @@ python -m gateway.bench --url http://localhost:8090 --out results/bench-baseline
 ```
 
 A later run compares with ours only when it sends as many prompts at once, `--workers 5`.
+Prompt 151 of `bench/prompts.jsonl` differs by one word from the prompt our baseline sent: the name of
+one password-hashing function.
 
 ## Measurements
 
