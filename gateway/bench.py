@@ -31,15 +31,25 @@ def _nearest_rank_percentile(sorted_values: list[float], percentile: int) -> flo
     return float(sorted_values[max(0, rank - 1)])
 
 
-def run(post, prompts, eval_cases):
-    """Send every prompt and eval case through ``post(body) -> (status, json)`` and summarise."""
+def run(post, prompts, eval_cases, workers=1):
+    """Send every prompt and eval case through ``post(body) -> (status, json)`` and summarise.
+
+    ``workers`` prompts go out at once (1 sends them one after another). Each request's latency is the
+    gateway's own ``latency_ms``, so a later run compares only when it uses the same ``workers``.
+    """
     prompt_list = list(prompts)
     requests = len(prompt_list)
     errors = 0
     ok_bodies = []
 
-    for prompt in prompt_list:
-        status, body = post({"prompt": prompt, "quality": "auto", "max_tokens": 256})
+    send = lambda prompt: post({"prompt": prompt, "quality": "auto", "max_tokens": 256})
+    if workers <= 1:
+        replies = [send(prompt) for prompt in prompt_list]
+    else:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            replies = list(pool.map(send, prompt_list))
+    for status, body in replies:
         if status == 200 and isinstance(body, dict):
             ok_bodies.append(body)
         else:
@@ -207,6 +217,7 @@ def main(argv=None, env=None) -> None:
         default=None,
         help="Strong model output USD per million tokens (required unless STRONG_PRICE_OUT is set)",
     )
+    parser.add_argument("--workers", type=int, default=1, help="Prompts sent at once; later runs must match it")
     parser.add_argument("--fast-model", default=None, help="Optional fast model id to record")
     parser.add_argument("--strong-model", default=None, help="Optional strong model id to record")
 
@@ -227,8 +238,9 @@ def main(argv=None, env=None) -> None:
     prompts = _load_prompts(prompts_path)
     eval_cases = _load_eval_cases(evals_path)
 
-    with httpx.Client(timeout=120.0) as client:
-        result = run(_make_post(args.url, client), prompts, eval_cases)
+    # Longer than two model calls at the gateway's 90-second limit, so the gateway answers first.
+    with httpx.Client(timeout=240.0) as client:
+        result = run(_make_post(args.url, client), prompts, eval_cases, workers=args.workers)
 
     payload = {
         "log": {
@@ -236,6 +248,7 @@ def main(argv=None, env=None) -> None:
             "url": args.url,
             "prompts": str(prompts_path),
             "evals": str(evals_path),
+            "workers": args.workers,
         },
         "prices": prices,
         "result": result,
