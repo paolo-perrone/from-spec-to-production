@@ -126,7 +126,7 @@ def _bench_rows(paths):
     return rows
 
 
-def screen(url, candidates, runs, post, max_tokens=256):
+def screen(url, candidates, runs, post, max_tokens=256, workers=1):
     """Ask the gateway for each candidate on each model, `runs` times, plus once on "auto".
 
     Only a clean answer counts: HTTP 200 with no fallback, so an answer the other model gave never
@@ -134,8 +134,7 @@ def screen(url, candidates, runs, post, max_tokens=256):
     Each run uses a different max_tokens just below the bench's, so every run misses the cache
     (SPEC.md, section 3) and calls the model.
     """
-    screened = []
-    for c in candidates:
+    def one(c):
         counts, clean, models = {}, True, {}
         for quality in ("fast", "best"):
             counts[quality] = 0
@@ -149,10 +148,14 @@ def screen(url, candidates, runs, post, max_tokens=256):
         status, body = post(url, c["prompt"], "auto", max_tokens - runs)
         if status != 200 or body.get("fallback"):
             clean = False
-        screened.append({"prompt": c["prompt"], "must_contain": c["must_contain"], "fast_passes": counts["fast"],
-                         "strong_passes": counts["best"], "stable": clean and "best" in models,
-                         "auto_to_strong": clean and body.get("model") == models.get("best")})
-    return screened
+        return {"prompt": c["prompt"], "must_contain": c["must_contain"], "fast_passes": counts["fast"],
+                "strong_passes": counts["best"], "stable": clean and "best" in models,
+                "auto_to_strong": clean and body.get("model") == models.get("best")}
+    if workers <= 1:
+        return [one(c) for c in candidates]
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(one, candidates))  # keeps the candidates' order
 
 
 def _post(url, prompt, quality, max_tokens):
@@ -197,6 +200,7 @@ def main(argv=None):
             s.add_argument("--url", required=True)
             s.add_argument("--candidates", required=True)
             s.add_argument("--runs", type=int, default=5)
+            s.add_argument("--workers", type=int, default=1, help="candidates screened at once")
             s.add_argument("--cases-out", default=str(ROOT / "evals" / "cases.jsonl"))
         if name == "accept":
             s.add_argument("--old", nargs="+", required=True)
@@ -232,7 +236,7 @@ def main(argv=None):
         out = Path(a.cases_out)
         if out.exists():
             sys.exit(f"{out} exists; the eval set is picked once, move it aside to screen again")
-        screened = screen(a.url, candidates, a.runs, _post)
+        screened = screen(a.url, candidates, a.runs, _post, workers=a.workers)
         chosen = select_cases(screened, a.runs)
         if chosen["short_by"] == 0:
             out.parent.mkdir(exist_ok=True)
