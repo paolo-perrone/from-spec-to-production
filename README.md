@@ -147,18 +147,19 @@ is 20 seconds. The deploy sets 90, because at 20 the first eval screening lost 5
 
 The benchmark sends the 200 prompts in [bench/prompts.jsonl](bench/prompts.jsonl), then the 20 eval
 cases, to a running gateway, and writes 6 numbers with the prices it used. To run it against your own
-deploy of the gateway on Cloud Run, reach the private service through a local proxy that signs each
-request, then point the benchmark at it:
+deploy of the gateway on Cloud Run, reach the private service through
+[scripts/auth_proxy.py](scripts/auth_proxy.py), the local proxy our baseline ran through. It adds your
+gcloud sign-in to every request and renews it every 30 minutes. `gcloud run services proxy` stopped
+answering about an hour into our first run, and that run lost 139 of its 200 prompts.
 
 ```
-gcloud run services proxy llm-gateway --region=us-central1 --port=8090
+URL=$(gcloud run services describe llm-gateway --region=us-central1 --format='value(status.url)')
+python scripts/auth_proxy.py 8090 "$URL" &
 python -m gateway.bench --url http://localhost:8090 --out results/bench-baseline-2.json \
   --workers 5 --fast-price-in 1.5 --fast-price-out 7.5 --strong-price-in 3 --strong-price-out 15
 ```
 
-A later run compares with ours only when it sends as many prompts at once, `--workers 5`. Our
-`gcloud run services proxy` stopped answering about an hour into the first run, so our baseline went
-through a small local proxy that renewed the sign-in every 30 minutes.
+A later run compares with ours only when it sends as many prompts at once, `--workers 5`.
 
 ## Measurements
 
