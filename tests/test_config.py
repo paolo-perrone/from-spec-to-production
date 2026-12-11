@@ -1,4 +1,4 @@
-"""Build 1: config from environment variables (SPEC.md, section 6)."""
+"""Part 4: config from environment variables (SPEC.md, section 6)."""
 import pytest
 
 ENV = {
