@@ -1,4 +1,4 @@
-"""Build 1: the Gemini backend, against a fake client (SPEC.md, section 7)."""
+"""Part 4: the Gemini backend, against a fake client (SPEC.md, section 7)."""
 from types import SimpleNamespace
 
 import pytest

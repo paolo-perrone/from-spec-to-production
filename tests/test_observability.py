@@ -1,4 +1,4 @@
-"""Build 1: cost, latency, metrics, logs and request ids (SPEC.md, section 4)."""
+"""Part 4: cost, latency, metrics, logs and request ids (SPEC.md, section 4)."""
 import json
 import logging
 

@@ -1,4 +1,4 @@
-"""Build 1: the benchmark summary (SPEC.md, section 9)."""
+"""Part 4: the benchmark summary (SPEC.md, section 9)."""
 import pytest
 
 

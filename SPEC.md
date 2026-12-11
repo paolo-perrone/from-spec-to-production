@@ -88,13 +88,23 @@ each agent replaces the inside of one file without touching `app.py`.
 
 `run_eval(cases, generate)` takes cases shaped `{"prompt": ..., "must_contain": ...}` and a
 `generate(prompt, quality)` function, and returns `{"cases", "passed", "pass_rate"}`. A case passes
-when its `must_contain` text appears in the answer, ignoring case. The project ships 20 cases in
-`evals/cases.jsonl`, picked in Build 1, the first time the gateway can call both models, so the set
-drops when routing gets worse: run about 150 real prompts 5 times on each model, then keep 10 that
-`"auto"` sends to the smart model where the fast model fails all 5 times and the smart model passes all
-5 times, and 10 both models pass all 5 times. A hard case `"auto"` already sends to the fast model fails
-at baseline, so it could not show routing getting worse. A set split by prompt length alone barely moves when a
-hard question goes to the fast model, so the eval guard would not see the regression.
+when its `must_contain` text appears in the answer, ignoring case.
+
+The screening rule, written before the first real run so the set drops when routing gets worse: run
+about 150 real prompts 5 times on each model, then keep 10 that `"auto"` sends to the smart model where
+the fast model fails all 5 times and the smart model passes all 5 times, and 10 both models pass all 5
+times. A hard case `"auto"` already sends to the fast model fails at baseline, so it could not show
+routing getting worse. A set split by prompt length alone barely moves when a hard question goes to the
+fast model, so the eval guard would not see the regression.
+
+What the screening found, in Part 4, the first time the gateway could call both models
+(`results/build1-eval-screen-4.json`): of 150 candidates, 135 came back with no error on every run, both
+models passed 133 of those all 5 times, and not one was hard (`hard_found` 0, `easy_found` 133).
+`screen-evals` writes no case file when it is short of cases, so the 20 cases in `evals/cases.jsonl` were
+picked outside it, by this rule: the first 20 easy candidates in `evals/candidates.jsonl`'s order, which
+are its lines 1 to 20. `"auto"` sends 10 of them to the smart model and 10 to the fast one. Both models
+pass all 20, so on this set a routing change leaves the eval score where it is, and a change that makes
+both models answer worse, such as less thinking, drops it.
 
 ## 6. Config (`gateway/config.py`)
 
@@ -142,7 +152,7 @@ client.
 4. The gateway sets no sampling parameters (`temperature`, `top_p` and `top_k` are deprecated). It
    sets each model's thinking level from the config, written out even where it equals Google's default
    (medium on current Gemini models, per the platform's thinking page, read 2026-11-21),
-   so a model change cannot change it silently, and the overnight agent in Part 4 can lower it in code.
+   so a model change cannot change it silently, and the overnight agent in Part 5 can lower it in code.
 5. A response blocked by a filter becomes `BlockedError` carrying the reason: a
    `prompt_feedback.block_reason`, or a finish reason of `SAFETY`, `BLOCKLIST`, `PROHIBITED_CONTENT`,
    `SPII`, `RECITATION` or `MODEL_ARMOR`. A blocked response comes back as HTTP 200 with no text, so
@@ -172,8 +182,12 @@ client.
 `GeminiBackend` given the config's timeout, its thinking level per model and its thinking allowance, and a
 test calls it with a fake client, so a startup that drops a setting fails. `make_app()` builds the client
 (section 7, rules 7 and 9), then the app from `from_env(os.environ)` and `build_backend`. The container
-runs `uvicorn --factory gateway.main:make_app` on `$PORT` and Cloud Run checks `/healthz`. The deploy
-sets no thinking variables, so the levels the code holds are the ones that run.
+runs `uvicorn --factory gateway.main:make_app` on `$PORT`. Cloud Run's default startup check opens a TCP
+connection to that port and never calls `/healthz`. On Cloud Run, `GET /healthz` gets a 404 from Google's
+front end before the request reaches the code (seen on the live service, 2026-12-10), because Cloud Run
+reserves some paths that end in `z`; it answers 200 on a laptop and in the tests. A health path that
+works on Cloud Run is later work. `deploy/cloud-run.sh` holds the deploy's settings. The deploy sets no
+thinking variables, so the levels the code holds are the ones that run.
 
 ## 9. The benchmark (`gateway/bench.py`)
 
@@ -183,14 +197,23 @@ sets no thinking variables, so the levels the code holds are the ones that run.
 cache did not answer; and `eval_pass_rate`, the eval cases run through the same `post`.
 Latency is the gateway's own `latency_ms`, the part the gateway controls.
 
+`--adapter FILE` runs the same benchmark on another service: the file, a copy of
+`bench/adapter_template.py`, says how a prompt becomes that service's request and where the answer sits
+in its reply. Without it the benchmark speaks this gateway. A service that reports no time of its own
+is timed on the client and the result says so (`latency_from`); one that reports no cost leaves
+`cost_usd_per_request` empty; a missing or empty answer counts as an error.
+
 `python -m gateway.bench --url URL --out results/DATE.json` runs it against a live gateway with
 `bench/prompts.jsonl`, 200 prompts mixing short and long ones, every one unique so the cache cannot flatter the result, and the 20 eval cases. Every run is
 kept in `results/` with the prices it used, because prices change during the course (Gemini 4's
 input and output rates both double on 2026-12-01), and `results/` is where the month's numbers come from.
+A run also records its commit, its Python version and a SHA-256 hash of the prompt and eval files,
+refuses an `--out` that exists, and ends on 2 summary lines: requests, errors, p50, p99 and uncached p99,
+then the cost per request and the eval pass rate.
 
-## 10. The latency goal (Part 4)
+## 10. The latency goal (Part 5)
 
-Build 1's first benchmark run on Cloud Run is the baseline. The overnight goal is a `p99_ms` target
+Part 4's first benchmark run on Cloud Run is the baseline. The overnight goal is a `p99_ms` target
 set from that baseline, measured on `p99_ms_uncached` so warming the cache cannot fake it, under four
 guards:
 
@@ -236,18 +259,24 @@ the time, the commit, the Python version and the exact command. Nothing is overw
 1. `tests`: per test file, how many tests pass in a given checkout (the one-line run in Part 1).
 2. `ownership`: the files an agent changed outside the ones it owns (Part 3).
 3. `verify-log`: runs, refusals and runs until the first pass, read from `results/verify-log.jsonl`,
-   which `scripts/verify.sh` appends to on every run, refusals included (Parts 2 and 6).
+   which `scripts/verify.sh` appends to on every run, refusals included (Parts 2 and 8).
 4. `note`: an observation only a person can make, such as a comment on the agent's plan or a time a
-   person stepped in, timestamped (Parts 1 and 6).
-5. `bench-history`: every benchmark run in time order (Parts 4 and 6).
+   person stepped in, timestamped (Parts 1 and 8).
+5. `bench-history`: every benchmark run in time order (Parts 5 and 8).
 6. `screen-evals`: runs each candidate prompt 5 times on each model through the gateway, plus once on
    `"auto"`, writes the 20 kept cases to `evals/cases.jsonl` and records every candidate's counts
-   (Build 1, section 5). It refuses to overwrite an existing case file.
+   (Part 4, section 5). It refuses to overwrite an existing case file.
 7. `accept`: reads 5 old and 5 new benchmark results and records whether the change is kept by
-   section 10's rule, with the eval, cost and error-rate guards (Part 4).
+   section 10's rule, with the eval, cost and error-rate guards (Part 5).
 
-Its parser tests live in `measure/test_run.py`, outside `tests/`, so they never count toward a
-part's done line.
+`python -m measure.compare BASELINE NEW` reads 2 benchmark results and prints their numbers side by
+side. It refuses, with exit code 2, 2 runs with a different `workers`, prices, prompt or eval file (by
+hash when both runs recorded one), or `latency_from`. It exits 1 when `error_rate` rose,
+`eval_pass_rate` fell or `cost_usd_per_request` rose more than 10%, the guards of section 10 on one run
+each. It gives no verdict on the p99: one run against one is a difference, never a verdict.
+
+The measuring code's tests live in `measure/`, outside `tests/`, so they never count toward a part's
+done line. CI runs them.
 
 ## 13. Not in this version
 
@@ -263,16 +292,17 @@ because the tests use a fake model backend, a fake Gemini client and a fake cloc
 ## 15. Who builds what in the course
 
 Each module has one owner, so agents working at once never touch the same file. The repo is tagged at
-the end of every issue (`part-1` to `part-6`, `build-1`, `build-2`), so a reader who joins late starts
-from that week's version.
+the end of every issue (`part-1` to `part-8`), so a reader who joins late starts
+from that week's version. Part 4's commit carries 2 tags, `part-4` and `build-1`, the name Part 4's
+issue gives it.
 
 | issue | builds | tests that turn green |
 |---|---|---|
 | Part 1: What is Spec-Driven Development? | this spec, the failing tests, `scripts/verify.sh` | none |
 | Part 2: Make Coding Agents Prove Their Work | `gateway/app.py`: endpoints, validation, the 502; placeholder `routing.py` and `cache.py` | `test_core.py` |
 | Part 3: How to Run Coding Agents in Parallel | `routing.py`, `cache.py`, `evals.py`, one agent each | `test_routing.py`, `test_cache.py`, `test_evals.py` |
-| Build 1: Building an LLM Gateway With Google Antigravity | cost, metrics, logs, request ids, `config.from_env`, `gemini.py`, `main.py`, `bench.py`, the 200 prompts, the 20 screened eval cases, the Dockerfile, the Cloud Run deploy, the baseline run | `test_observability.py`, `test_config.py`, `test_gemini.py`, `test_bench.py` |
-| Part 4: Cutting p99 Latency With an Overnight Agent | whatever lowers `p99_ms` inside the guards of section 10 | all stay green |
-| Build 2: Building an Agent Factory With Google Antigravity | the planner, builder and checker agents, their skill and rule files, a nightly run of the benchmark and the evals, triage of the night's `ERROR` and `WARNING` logs | all stay green |
-| Part 5: How a Coding Agent Debugs From Logs | the fix for one failure the nightly run found in the logs, plus a test that would have caught it | all, and the new one |
-| Part 6: A Month of Agentic Coding, Scored | the month's numbers, read from `results/` | none |
+| Part 4: Building an LLM Gateway With Google Antigravity | cost, metrics, logs, request ids, `config.from_env`, `gemini.py`, `main.py`, `bench.py`, the 200 prompts, the 20 screened eval cases, the Dockerfile, the Cloud Run deploy, the baseline run | `test_observability.py`, `test_config.py`, `test_gemini.py`, `test_bench.py` |
+| Part 5: Cutting p99 Latency With an Overnight Agent | whatever lowers `p99_ms` inside the guards of section 10 | all stay green |
+| Part 6: Building an Agent Factory With Google Antigravity | the planner, builder and checker agents, their skill and rule files, a nightly run of the benchmark and the evals, triage of the night's `ERROR` and `WARNING` logs | all stay green |
+| Part 7: How a Coding Agent Debugs From Logs | the fix for one failure the nightly run found in the logs, plus a test that would have caught it | all, and the new one |
+| Part 8: A Month of Agentic Coding, Scored | the month's numbers, read from `results/` | none |

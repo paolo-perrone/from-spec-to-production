@@ -4,9 +4,11 @@
 
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
-> Status, Part 3: the routing, the cache and the eval runner, built by 3 coding agents at the same
-> time, each in its own worktree, then merged. `scripts/verify.sh` passes all 73 tests in the 4 files Part 3 checks.
-> Checked on 2026-12-06 from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.11 to 3.13. It needs Python 3.11 or later.
+> Status, Part 4: the settings, the Gemini calls and the benchmark, built by 3 coding agents at the
+> same time, then deployed to Cloud Run and measured. `scripts/verify.sh` passes all 101 tests, and
+> [results/bench-baseline-1.json](results/bench-baseline-1.json) holds the gateway's first baseline.
+> Checked on 2026-12-10 from a fresh clone, Python 3.14: it prints the lines below. CI runs the same check on 3.11 to 3.13, with the versions the baseline ran on (constraints.txt). It needs Python 3.11 or later.
+> The benchmark itself needs a deployed gateway and Gemini access, so CI runs only its tests.
 
 The repo of [From Spec to Production: A Crash Course in Agentic Coding with Google
 Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The AI Engineer](https://theaiengineer.substack.com), December 2026.
@@ -24,14 +26,14 @@ To get it then, watch this repo: **Watch**, **Custom**, **Releases**.
 
 ```
 python3 -m venv .venv && . .venv/bin/activate
-pip install -e ".[test]"
+python3 -m pip install -e ".[test]"
 scripts/verify.sh
 ```
 
-Today, at Part 3, the last line it prints is:
+Today, at Part 4, the last line it prints is:
 
 ```text
-FAIL: 87 of 101 tests passed. Every test must run and pass.
+OK: all 101 tests passed, tests/ unchanged.
 ```
 
 Part 3's check, on the 4 test files the 3 agents' merged work had to pass together:
@@ -57,6 +59,31 @@ OK: all 30 tests passed, tests/ unchanged.
 `scripts/verify.sh` refuses to run when anything in `tests/` changed since the last commit, so a
 coding agent can't pass by editing a test. It uses `.venv/bin/python` when the repo has one.
 
+## Run it on your laptop
+
+The gateway runs on a laptop before any deploy. It needs the 6 required settings and a way to reach
+Gemini; the prices are the ones the baseline ran with.
+
+```
+export GEMINI_API_KEY=your-key
+export FAST_MODEL=gemini-4-hydrogen STRONG_MODEL=gemini-4-neon MODEL_TIMEOUT_S=90 \
+  FAST_PRICE_IN=1.5 FAST_PRICE_OUT=7.5 STRONG_PRICE_IN=3 STRONG_PRICE_OUT=15
+uvicorn --factory gateway.main:make_app --port 8080
+```
+
+Then, from a second terminal, one request:
+
+```
+curl -s localhost:8080/v1/generate -H 'content-type: application/json' \
+  -d '{"prompt": "In one sentence, what is a p99 latency?", "quality": "fast"}'
+```
+
+To reach Gemini through your Google Cloud project, as the deployed gateway does, run
+`gcloud auth application-default login` and set `GOOGLE_GENAI_USE_VERTEXAI=true`,
+`GOOGLE_CLOUD_PROJECT=your-project-id` and `GOOGLE_CLOUD_LOCATION=global` in place of the key.
+Checked on 2026-12-10 with a placeholder key: the gateway starts and answers `/healthz` and `/metrics`.
+The request makes a model call, and we have not sent it from a laptop.
+
 ## Where it stands
 
 Part 1, [What is Spec-Driven Development?](https://theaiengineer.substack.com/p/what-is-spec-driven-development): the spec and 52 failing tests.
@@ -78,9 +105,26 @@ for the breaks its check missed, 26 in all, which we read and committed. Merged,
 
 ![Who owns what in Part 3: 3 agents, each in its own copy of the repo, each owning one file and its test file. gateway/app.py has no owner.](docs/images/part-3-who-owns-what.png)
 
+Part 4: the settings, the Gemini calls and the benchmark, each built by its own agent in its own
+worktree, and the Dockerfile by a fourth. Merged, the code passes all 101 tests. The gateway then ran
+privately on Cloud Run, on Gemini 4 Hydrogen and Gemini 4 Neon. The eval screening kept 20 cases both
+models pass, in [evals/cases.jsonl](evals/cases.jsonl), and the benchmark recorded the first baseline,
+in [results/bench-baseline-1.json](results/bench-baseline-1.json):
+
+```text
+requests 200   errors 23   p50 28.6 s   p99 172.0 s   uncached p99 172.0 s
+cost per request $0.0300   eval pass rate 0.95 (19 of 20)
+```
+
+The baseline file names no commit; every result the benchmark writes from here on records its commit
+and Python version. The baseline ran the benchmark as of commit `2a91a26`, the last commit before the
+run, against a service built from commit `5455cfa`: the deployed container's code matches that commit
+file for file.
+
 The requests we sent the agent in each part are in [prompts/](prompts/), word for word. Each part's
-code is tagged: `git checkout part-1`, `git checkout part-2` or `git checkout part-3` gives you the
-code as that issue left it.
+code is tagged: `git checkout part-1`, `git checkout part-2`, `git checkout part-3` or
+`git checkout part-4` gives you the code as that issue left it. Part 4's commit also carries the tag
+`build-1`, the name Part 4's issue gives it, so `git checkout build-1` gives you the same code.
 
 ## Follow along in Google Antigravity
 
@@ -115,8 +159,86 @@ before Part 2's new tests: 18 of 47
 
 They run offline with no API key: a fake model backend and a fake clock stand in for Gemini and time.
 
+## Deploy it to Cloud Run
+
+[deploy/cloud-run.sh](deploy/cloud-run.sh) holds every setting Part 4's baseline ran on, read from the
+live service: the region, the service account and its 2 roles, `--no-allow-unauthenticated`,
+`MODEL_TIMEOUT_S=90` and the 3 Google settings. The project needs a billing account, even inside
+Cloud Run's free tier.
+
+```
+deploy/cloud-run.sh setup YOUR_PROJECT_ID     # once: the APIs, the service account, its 2 roles
+deploy/cloud-run.sh deploy YOUR_PROJECT_ID
+```
+
+`DRY_RUN=1` in front of either prints the commands and runs none. The code's default model deadline
+is 20 seconds. The deploy sets 90, because at 20 the first eval screening lost 588 of 1,222 requests.
+
+## Record the baseline
+
+The benchmark sends the 200 prompts in [bench/prompts.jsonl](bench/prompts.jsonl), then the 20 eval
+cases, to a running gateway, and writes 6 numbers with the prices it used. To run it against your own
+deploy of the gateway on Cloud Run, reach the private service through
+[scripts/auth_proxy.py](scripts/auth_proxy.py), the local proxy our baseline ran through. It adds your
+gcloud sign-in to every request and renews it every 30 minutes. `gcloud run services proxy` stopped
+answering about an hour into our first run, and that run lost 139 of its 200 prompts.
+
+```
+URL=$(gcloud run services describe llm-gateway --region=us-central1 --format='value(status.url)')
+python scripts/auth_proxy.py 8090 "$URL" &
+python -m gateway.bench --url http://localhost:8090 --out results/bench-baseline-2.json \
+  --workers 5 --fast-price-in 1.5 --fast-price-out 7.5 --strong-price-in 3 --strong-price-out 15
+```
+
+A later run compares with ours only when it sends as many prompts at once, `--workers 5`.
+Prompt 151 of `bench/prompts.jsonl` differs by one word from the prompt our baseline sent: the name of
+one password-hashing function.
+
+## Record the same baseline on your own service
+
+The benchmark runs on your own service through one adapter file. Copy the template, write how a prompt
+becomes your service's request and where the answer text sits in its reply, then pass the copy with
+`--adapter`. Without it, the benchmark speaks the gateway, as above.
+
+```
+cp bench/adapter_template.py my_adapter.py
+python -m gateway.bench --adapter my_adapter.py --url https://your-service --workers 5 \
+  --prompts my_prompts.jsonl --evals my_cases.jsonl --out results/my-baseline-1.json
+```
+
+Write your 200 prompts and 20 eval cases in the shape of ours, one JSON object per line. When your
+service reports no time of its own, the benchmark times each request on your machine and says so in
+the result (`latency_from`); that time includes the network and any wait for a new instance. When it
+reports no cost, the cost per request is left empty. A missing or empty answer counts as an error, as
+the gateway's 502 does. [prompts/record-a-baseline-on-your-own-service.md](prompts/record-a-baseline-on-your-own-service.md)
+is the same step as a request for a coding agent.
+
+## Compare a new run with the baseline
+
+```
+python -m measure.compare results/bench-baseline-1.json results/bench-baseline-2.json
+```
+
+It prints the 2 runs' numbers side by side. It refuses 2 runs made with a different number of prompts
+at once, different prices, a different prompt or eval file, or each request's time read in a different
+place. It exits 1 when the share of failed requests rose, the eval pass rate fell or the cost per
+request rose more than 10%, so it can run as a CI step. On the p99 it prints both values and no verdict:
+one run against one is a difference, not a verdict (SPEC.md, section 10). Run against itself, our
+baseline holds and the command exits 0.
+
 ## Measurements
 
-Every number the course prints is recorded first by `python -m measure.run`, into `results/`, with
-the time, the commit and the exact command. `scripts/verify.sh` logs each of its own runs there too,
-refusals included. See SPEC.md, section 12.
+The numbers the course prints come from files in `results/`, written by commands in this repo.
+`python -m measure.run` (SPEC.md, section 12) records the time, the commit and the exact command.
+`python -m gateway.bench` records the time and its settings, and from this version on the commit and
+the Python version; the baseline file is older and names neither. Part 4's 2 scripts,
+`python -m measure.thinking_probe` (the first real call to Gemini) and `python -m measure.real_traffic`
+(the first request after a quiet spell, and the cache), ran as earlier copies: their 2 files leave out
+the service's address and the project's name, and the real-traffic file records no command.
+`scripts/verify.sh` logs each of its own runs there too, refusals included.
+
+Part 4 also prints numbers read from Cloud Run's logs, which have no file here: the 588 of 1,222
+screening requests that failed while the model deadline was 20 seconds, and the 545 of 594 failed model
+calls, in 300 of those requests, that Gemini stopped at the deadline; the baseline's 44 failed model
+calls, the 24 answers the fallback saved, and the one failed prompt that never reached Cloud Run; and
+the one instance that served all 140 requests of the cache test.

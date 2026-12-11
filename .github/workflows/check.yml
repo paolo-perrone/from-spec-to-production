@@ -3,7 +3,7 @@ name: check
 on:
   push:
     branches: [main]
-    tags: ["part-*"]
+    tags: ["part-*", "build-*"]
   pull_request:
 
 jobs:
@@ -18,10 +18,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e ".[test]"
+      - run: python -m pip install -c constraints.txt -e ".[test]"
       - name: The core check passes
         run: scripts/verify.sh tests/test_core.py
       - name: Part 3's check passes on the 3 agents' merged work
         run: scripts/verify.sh tests/test_core.py tests/test_routing.py tests/test_cache.py tests/test_evals.py
+      - name: Every test passes, Part 4's settings, Gemini and benchmark tests included
+        run: scripts/verify.sh
       - name: The check catches every one of the agent's 47 breaks
         run: python -m measure.sweep | tee sweep.txt && grep -q "caught 47 of 47" sweep.txt
+      - name: The measuring code's own tests pass, outside tests/
+        run: python -m pytest measure -q -p no:cacheprovider

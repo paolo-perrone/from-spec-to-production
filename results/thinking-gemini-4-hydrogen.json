@@ -1,0 +1,236 @@
+{
+ "log": {
+  "time": "2026-12-09T16:49:37Z",
+  "python": "3.14.6",
+  "command": "python thinking_probe.py gemini-4-hydrogen",
+  "model": "gemini-4-hydrogen",
+  "max_tokens": 256,
+  "thinking_level": "medium",
+  "route": "Gemini Enterprise Agent Platform, location global",
+  "kind": "first look, not measure.run",
+  "left_out": "copied into the repo on 2026-12-10 with the project's name left out; nothing else changed",
+  "script": "an earlier copy of measure/thinking_probe.py, run by hand"
+ },
+ "rows": [
+  {
+   "allowance": 0,
+   "prompt": "In one paragraph, explain what a p99 latency is and why it m",
+   "finish": "FinishReason.MAX_TOKENS",
+   "text_chars": 0,
+   "thoughts": 256,
+   "answer_tokens": null,
+   "input": 54,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 2496
+  },
+  {
+   "allowance": 0,
+   "prompt": "A Python service leaks memory slowly under load. List the fi",
+   "finish": "FinishReason.MAX_TOKENS",
+   "text_chars": 0,
+   "thoughts": 256,
+   "answer_tokens": null,
+   "input": 56,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 2827
+  },
+  {
+   "allowance": 0,
+   "prompt": "Write a SQL query that returns the 3 customers with the high",
+   "finish": "FinishReason.MAX_TOKENS",
+   "text_chars": 0,
+   "thoughts": 256,
+   "answer_tokens": null,
+   "input": 79,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 5914
+  },
+  {
+   "allowance": 0,
+   "prompt": "Explain the difference between a mutex and a semaphore with ",
+   "finish": "FinishReason.MAX_TOKENS",
+   "text_chars": 0,
+   "thoughts": 256,
+   "answer_tokens": null,
+   "input": 49,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 2594
+  },
+  {
+   "allowance": 0,
+   "prompt": "Our Kubernetes pod restarts every 20 minutes with exit code ",
+   "finish": "FinishReason.MAX_TOKENS",
+   "text_chars": 0,
+   "thoughts": 256,
+   "answer_tokens": null,
+   "input": 64,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 4359
+  },
+  {
+   "allowance": 0,
+   "prompt": "Summarize the CAP theorem for a new backend engineer in unde",
+   "finish": "FinishReason.MAX_TOKENS",
+   "text_chars": 0,
+   "thoughts": 256,
+   "answer_tokens": null,
+   "input": 51,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 2200
+  },
+  {
+   "allowance": 0,
+   "prompt": "Given a sorted array rotated at an unknown pivot, describe a",
+   "finish": "FinishReason.MAX_TOKENS",
+   "text_chars": 0,
+   "thoughts": 256,
+   "answer_tokens": null,
+   "input": 57,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 2170
+  },
+  {
+   "allowance": 0,
+   "prompt": "Review this function and name its bug: def avg(xs): return s",
+   "finish": "FinishReason.MAX_TOKENS",
+   "text_chars": 0,
+   "thoughts": 256,
+   "answer_tokens": null,
+   "input": 69,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 4050
+  },
+  {
+   "allowance": 0,
+   "prompt": "A cache has a hit rate of 30% on one instance and 8% on Clou",
+   "finish": "FinishReason.MAX_TOKENS",
+   "text_chars": 0,
+   "thoughts": 256,
+   "answer_tokens": null,
+   "input": 63,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 4100
+  },
+  {
+   "allowance": 0,
+   "prompt": "Design the retry policy for a client calling a rate-limited ",
+   "finish": "FinishReason.MAX_TOKENS",
+   "text_chars": 0,
+   "thoughts": 256,
+   "answer_tokens": null,
+   "input": 59,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 4075
+  },
+  {
+   "allowance": 8192,
+   "prompt": "In one paragraph, explain what a p99 latency is and why it m",
+   "finish": "FinishReason.STOP",
+   "text_chars": 797,
+   "thoughts": 555,
+   "answer_tokens": 157,
+   "input": 54,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 4752
+  },
+  {
+   "allowance": 8192,
+   "prompt": "A Python service leaks memory slowly under load. List the fi",
+   "finish": "FinishReason.STOP",
+   "text_chars": 912,
+   "thoughts": 541,
+   "answer_tokens": 212,
+   "input": 56,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 7368
+  },
+  {
+   "allowance": 8192,
+   "prompt": "Write a SQL query that returns the 3 customers with the high",
+   "finish": "FinishReason.STOP",
+   "text_chars": 845,
+   "thoughts": 850,
+   "answer_tokens": 291,
+   "input": 79,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 9312
+  },
+  {
+   "allowance": 8192,
+   "prompt": "Explain the difference between a mutex and a semaphore with ",
+   "finish": "FinishReason.STOP",
+   "text_chars": 3466,
+   "thoughts": 680,
+   "answer_tokens": 854,
+   "input": 49,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 10213
+  },
+  {
+   "allowance": 8192,
+   "prompt": "Our Kubernetes pod restarts every 20 minutes with exit code ",
+   "finish": "FinishReason.STOP",
+   "text_chars": 2663,
+   "thoughts": 761,
+   "answer_tokens": 717,
+   "input": 64,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 12001
+  },
+  {
+   "allowance": 8192,
+   "prompt": "Summarize the CAP theorem for a new backend engineer in unde",
+   "finish": "FinishReason.STOP",
+   "text_chars": 699,
+   "thoughts": 1341,
+   "answer_tokens": 139,
+   "input": 51,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 10008
+  },
+  {
+   "allowance": 8192,
+   "prompt": "Given a sorted array rotated at an unknown pivot, describe a",
+   "finish": "FinishReason.STOP",
+   "text_chars": 3850,
+   "thoughts": 899,
+   "answer_tokens": 1122,
+   "input": 57,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 13327
+  },
+  {
+   "allowance": 8192,
+   "prompt": "Review this function and name its bug: def avg(xs): return s",
+   "finish": "FinishReason.STOP",
+   "text_chars": 691,
+   "thoughts": 399,
+   "answer_tokens": 217,
+   "input": 69,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 5280
+  },
+  {
+   "allowance": 8192,
+   "prompt": "A cache has a hit rate of 30% on one instance and 8% on Clou",
+   "finish": "FinishReason.STOP",
+   "text_chars": 1907,
+   "thoughts": 623,
+   "answer_tokens": 452,
+   "input": 63,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 7816
+  },
+  {
+   "allowance": 8192,
+   "prompt": "Design the retry policy for a client calling a rate-limited ",
+   "finish": "FinishReason.STOP",
+   "text_chars": 6565,
+   "thoughts": 1200,
+   "answer_tokens": 1930,
+   "input": 59,
+   "model_version": "gemini-4-hydrogen",
+   "ms": 19691
+  }
+ ]
+}
