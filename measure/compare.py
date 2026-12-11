@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PRICE_KEYS = ("fast_input_per_m", "fast_output_per_m", "strong_input_per_m", "strong_output_per_m")
+MODEL_KEYS = ("fast_model", "strong_model")
 COST_CEILING = 1.10
 P99_NOTE = "p99: one run each is a difference, not a verdict."
 
@@ -37,7 +39,7 @@ def conditions(data):
     log, result = data.get("log", {}), data.get("result", data)
     return {
         "prompts at once (--workers)": log.get("workers", 1),
-        "prices": data.get("prices", {}),
+        "prices": {k: v for k, v in data.get("prices", {}).items() if k in PRICE_KEYS},
         "prompt file": log.get("prompts_sha256") or _file_name(log.get("prompts")),
         "eval file": log.get("evals_sha256") or _file_name(log.get("evals")),
         "where each request's time was read": log.get("latency_from", "service"),
@@ -48,6 +50,11 @@ def conditions(data):
 def mismatches(base, new):
     """The conditions on which 2 runs differ. A file is compared by its hash when both runs recorded one."""
     a, b = conditions(base), conditions(new)
+    # The 4 prices always count; a model id only when both runs recorded it (--fast-model is optional).
+    for key in MODEL_KEYS:
+        x, y = base.get("prices", {}).get(key), new.get("prices", {}).get(key)
+        if x is not None and y is not None:
+            a[key], b[key] = x, y
     for key, log_key in (("prompt file", "prompts"), ("eval file", "evals")):
         if not (base.get("log", {}).get(f"{log_key}_sha256") and new.get("log", {}).get(f"{log_key}_sha256")):
             a[key] = _file_name(base.get("log", {}).get(log_key))
@@ -90,7 +97,11 @@ def main(argv=None):
     p.add_argument("baseline", help="the result file every later run is measured against")
     p.add_argument("new", help="the new result file")
     a = p.parse_args(argv)
-    base, new = (json.loads(Path(f).read_text()) for f in (a.baseline, a.new))
+    try:
+        base, new = (json.loads(Path(f).read_text()) for f in (a.baseline, a.new))
+    except (OSError, ValueError) as exc:
+        print(f"REFUSED: cannot read a result file: {exc}", file=sys.stderr)
+        return 2
 
     differ = mismatches(base, new)
     if differ:

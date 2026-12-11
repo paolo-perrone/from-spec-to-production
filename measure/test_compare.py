@@ -76,3 +76,22 @@ def test_a_run_with_no_cost_is_compared_on_the_rest(tmp_path, capsys):
     assert compare.main([str(base), str(_run(tmp_path, no_cost))]) == 0
     out = capsys.readouterr().out
     assert "Cost not compared" in out and "Held: errors, eval pass rate." in out
+
+
+def test_the_readme_pair_compares_a_run_with_the_same_prices_and_no_model_ids(tmp_path):
+    # The README's benchmark command passes no --fast-model, so its result records no model ids.
+    def no_models(d):
+        d["prices"].pop("fast_model")
+        d["prices"].pop("strong_model")
+    assert compare.main([str(BASELINE), str(_run(tmp_path, no_models))]) == 0
+
+
+def test_a_different_model_id_recorded_by_both_runs_is_refused(tmp_path, capsys):
+    assert compare.main([str(BASELINE), str(_run(tmp_path, lambda d: d["prices"].update(fast_model="other")))]) == 2
+    assert "fast_model" in capsys.readouterr().err
+
+
+def test_a_missing_file_is_refused_in_a_sentence(tmp_path, capsys):
+    assert compare.main([str(BASELINE), str(tmp_path / "nowhere.json")]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("REFUSED: cannot read a result file") and "Traceback" not in err

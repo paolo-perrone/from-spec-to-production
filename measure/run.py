@@ -7,7 +7,7 @@ Python version and the exact command. Prose is written from these files, never f
   python -m measure.run ownership --id part3-routing --base part-2 --head routing-agent --owns gateway/routing.py
   python -m measure.run verify-log --id part2-loop
   python -m measure.run note --id part1-plan-comments --text "comment 1: ..."
-  python -m measure.run bench-history --id part6-month
+  python -m measure.run bench-history --id part8-month
   python -m measure.run screen-evals --id build1-eval-screen --url URL --candidates evals/candidates.jsonl
   python -m measure.run accept --id part5-change-3 --old results/bench-o*.json --new results/bench-n*.json
 
