@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.12", "3.13"]
+        python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,3 +29,5 @@ jobs:
         run: python -m measure.sweep | tee sweep.txt && grep -q "caught 47 of 47" sweep.txt
       - name: The measuring code's own tests pass, outside tests/
         run: python -m pytest measure -q -p no:cacheprovider
+      - name: The deploy script runs, printing every command it would send to Google Cloud
+        run: DRY_RUN=1 deploy/cloud-run.sh setup ci-project && DRY_RUN=1 deploy/cloud-run.sh deploy ci-project

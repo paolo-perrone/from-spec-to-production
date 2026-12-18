@@ -36,8 +36,13 @@ case "$cmd" in
     run gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
       artifactregistry.googleapis.com aiplatform.googleapis.com iam.googleapis.com \
       --project="$PROJECT"
-    run gcloud iam service-accounts create llm-gateway --project="$PROJECT" \
-      --display-name="llm-gateway on Cloud Run"
+    # A setup that stopped halfway can run again: an account that exists is kept, and the roles still get granted.
+    if [ -z "${DRY_RUN:-}" ] && gcloud iam service-accounts describe "$SA" --project="$PROJECT" >/dev/null 2>&1; then
+      echo "service account $SA exists; not creating it again"
+    else
+      run gcloud iam service-accounts create llm-gateway --project="$PROJECT" \
+        --display-name="llm-gateway on Cloud Run"
+    fi
     # Role 1: the service's own account may call Gemini on Gemini Enterprise Agent Platform.
     run gcloud projects add-iam-policy-binding "$PROJECT" \
       --member="serviceAccount:${SA}" --role=roles/aiplatform.user

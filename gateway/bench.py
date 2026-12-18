@@ -35,25 +35,43 @@ def _nearest_rank_percentile(sorted_values: list[float], percentile: int) -> flo
     return float(sorted_values[max(0, rank - 1)])
 
 
-def run(post, prompts, eval_cases, workers=1):
+_ROW_FIELDS = ("latency_ms", "model", "fallback", "cached", "truncated", "cost_usd", "request_id", "error")
+
+
+def _row(kind, index, status, body, wall_ms):
+    """One request as the result file keeps it: what the gateway answered and how long this machine waited."""
+    body = body if isinstance(body, dict) else {}
+    return {"kind": kind, "index": index, "status": status, "wall_ms": round(wall_ms, 1),
+            **{key: body.get(key) for key in _ROW_FIELDS}}
+
+
+def run(post, prompts, eval_cases, workers=1, rows=None):
     """Send every prompt and eval case through ``post(body) -> (status, json)`` and summarise.
 
-    ``workers`` prompts go out at once (1 sends them one after another). Each request's latency is the
-    gateway's own ``latency_ms``, so a later run compares only when it uses the same ``workers``.
+    ``workers`` prompts go out at once (1 sends them one after another), and a new one goes out only when
+    one of them has its answer. Each request's latency is the gateway's own ``latency_ms``, so a later run
+    compares only when it uses the same ``workers``. ``rows``, a list, receives one row per request, the
+    prompts in their order and then the eval cases, with ``wall_ms``, the time this machine waited.
     """
     prompt_list = list(prompts)
     requests = len(prompt_list)
     errors = 0
     ok_bodies = []
 
-    send = lambda prompt: post({"prompt": prompt, "quality": "auto", "max_tokens": 256})
+    def send(prompt):
+        started = time.perf_counter()
+        status, body = post({"prompt": prompt, "quality": "auto", "max_tokens": 256})
+        return status, body, (time.perf_counter() - started) * 1000.0
+
     if workers <= 1:
         replies = [send(prompt) for prompt in prompt_list]
     else:
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=workers) as pool:
             replies = list(pool.map(send, prompt_list))
-    for status, body in replies:
+    for index, (status, body, wall_ms) in enumerate(replies):
+        if rows is not None:
+            rows.append(_row("prompt", index, status, body, wall_ms))
         if status == 200 and isinstance(body, dict):
             ok_bodies.append(body)
         else:
@@ -78,7 +96,13 @@ def run(post, prompts, eval_cases, workers=1):
     )
 
     def _eval_generate(prompt: str, quality: str) -> str | None:
+        started = time.perf_counter()
         status, body = post({"prompt": prompt, "quality": quality, "max_tokens": 256})
+        if rows is not None:
+            row = _row("eval", sum(r["kind"] == "eval" for r in rows), status, body,
+                       (time.perf_counter() - started) * 1000.0)
+            row["text"] = body.get("text") if isinstance(body, dict) else None
+            rows.append(row)
         if status != 200 or not isinstance(body, dict):
             return None
         return body.get("text")
@@ -151,6 +175,14 @@ def _resolve_prices(args, env) -> dict[str, float | str]:
     if strong_model:
         prices["strong_model"] = strong_model
     return prices
+
+
+def _recorded_path(path: Path) -> str:
+    """A file as the repo names it (bench/prompts.jsonl), so runs from 2 checkouts compare by name."""
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
 
 
 def _load_prompts(path: Path) -> list[str]:
@@ -349,7 +381,8 @@ def main(argv=None, env=None) -> None:
     timing = {"service": 0, "client": 0, "no_cost": 0}
     with httpx.Client(timeout=240.0) as client:
         post = _make_post(args.url, client) if adapter is None else _make_adapter_post(args.url, client, adapter, timing)
-        result = run(post, prompts, eval_cases, workers=args.workers)
+        rows = []
+        result = run(post, prompts, eval_cases, workers=args.workers, rows=rows)
     if adapter is not None and timing["no_cost"]:
         result["cost_usd_per_request"] = None  # some answer carried no cost, so no cost is recorded
 
@@ -359,8 +392,8 @@ def main(argv=None, env=None) -> None:
             "commit": _commit(),
             "python": platform.python_version(),
             "url": args.url,
-            "prompts": str(prompts_path),
-            "evals": str(evals_path),
+            "prompts": _recorded_path(prompts_path),
+            "evals": _recorded_path(evals_path),
             "prompts_sha256": hashlib.sha256(prompts_path.read_bytes()).hexdigest(),
             "evals_sha256": hashlib.sha256(evals_path.read_bytes()).hexdigest(),
             "workers": args.workers,
@@ -373,6 +406,7 @@ def main(argv=None, env=None) -> None:
         },
         "prices": prices,
         "result": result,
+        "rows": rows,
     }
 
     out_path.parent.mkdir(parents=True, exist_ok=True)

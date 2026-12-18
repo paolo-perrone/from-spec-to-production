@@ -8,8 +8,10 @@ code back. No agent and no API key: the same fake backend the tests use.
 
 At tag part-2 it prints "the check caught 47 of 47 breaks". With the 8 tests the agent's build had
 before Part 2's new tests, the same breaks were caught 18 times (the `caught_with_8_tests` field).
-The results go to results/sweep-<commit>.json.
+The results go to a new file, results/sweep-<commit>-<time>.json, and the check's 48 runs are logged in
+results/sweep-verify-log.jsonl, apart from the agents' runs in results/verify-log.jsonl.
 """
+import datetime as dt
 import json
 import os
 import subprocess
@@ -25,7 +27,8 @@ def git(*args):
 
 
 def check():
-    r = subprocess.run(["scripts/verify.sh", "tests/test_core.py"], cwd=ROOT, capture_output=True, text=True)
+    env = {**os.environ, "VERIFY_LOG": "results/sweep-verify-log.jsonl"}  # replays, not an agent's runs
+    r = subprocess.run(["scripts/verify.sh", "tests/test_core.py"], cwd=ROOT, capture_output=True, text=True, env=env)
     lines = (r.stdout + r.stderr).strip().splitlines()
     return lines[-1] if lines else ""
 
@@ -55,7 +58,7 @@ def main():
                      "caught_with_8_tests": b["caught_with_8_tests"]})
     caught = sum(r["caught"] for r in rows)
     commit = git("rev-parse", "--short", "HEAD")
-    out = ROOT / "results" / f"sweep-{commit}.json"
+    out = ROOT / "results" / f"sweep-{commit}-{dt.datetime.now(dt.timezone.utc):%Y%m%dT%H%M%SZ}.json"  # never overwritten
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"commit": commit, "caught": caught, "breaks": len(rows), "rows": rows}, indent=1))
     print(f"the check caught {caught} of {len(rows)} breaks")

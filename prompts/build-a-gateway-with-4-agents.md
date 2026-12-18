@@ -1,8 +1,8 @@
 # Build the gateway with 4 agents
 
-Part 4, "Building an LLM Gateway With Google Antigravity". The 4 requests as the plan for Part 4 wrote them before the build. Each conversation started in Antigravity with `/plan` in front of its request, in its own worktree of the repo at `part-3`. The 3 build agents ran at once; the deploy agent started on their merged code. We read each plan before the go and corrected one: the benchmark's prices became required inputs.
+Part 4, "Building an LLM Gateway With Google Antigravity". The 4 requests as the plan for Part 4 wrote them before the build. Each conversation started in Antigravity with `/plan` in front of its request, in its own worktree of the repo at `part-3`. The 3 build agents ran at once; the deploy agent started on their merged code. We read each plan before the go and corrected 2: the benchmark's prices became required inputs, and the deploy agent's plan, which made the gateway public, became a private deploy with `--no-allow-unauthenticated`.
 
-The deploy agent wrote the Dockerfile and planned the deploy, then stopped: `gcloud` failed to load in its sandbox, so we ran the deploy from a terminal. [deploy/cloud-run.sh](../deploy/cloud-run.sh) holds that deploy.
+The deploy agent wrote the Dockerfile and planned the deploy, then stopped: `gcloud` failed to load in its sandbox, so we ran the deploy from a terminal. [deploy/cloud-run.sh](../deploy/cloud-run.sh) holds that deploy. Agent 4's request below still holds the plan's angle brackets in place of the model ids and prices; the values the deploy ran with are in that file.
 
 ## Agent 1, the settings
 
