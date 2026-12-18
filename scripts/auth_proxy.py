@@ -1,7 +1,8 @@
 """Local connector to the private Cloud Run gateway: adds a fresh Google identity token to every request.
 
 gcloud run services proxy stops answering about an hour after it starts (its token is never renewed), so
-this connector asks gcloud for a new identity token every 30 minutes. Usage: python auth_proxy.py PORT URL
+this connector asks gcloud for a new identity token every 30 minutes. It passes the X-Request-ID header both ways,
+so an id a script sends is the one Cloud Run's logs record. Usage: python auth_proxy.py PORT URL
 """
 import subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,14 +27,19 @@ client = httpx.Client(timeout=300.0)
 class Handler(BaseHTTPRequestHandler):
     def _forward(self, method):
         body = self.rfile.read(int(self.headers.get("content-length") or 0)) if method == "POST" else None
+        request_id = self.headers.get("X-Request-ID")
         try:
-            r = client.request(method, TARGET + self.path, content=body,
-                               headers={"Authorization": "Bearer " + token(), "content-type": "application/json"})
-            status, data = r.status_code, r.content
+            headers = {"Authorization": "Bearer " + token(), "content-type": "application/json"}
+            if request_id:
+                headers["X-Request-ID"] = request_id
+            r = client.request(method, TARGET + self.path, content=body, headers=headers)
+            status, data, request_id = r.status_code, r.content, r.headers.get("X-Request-ID")
         except Exception as exc:  # a lost request answers 599 to the benchmark, which counts it as an error
             status, data = 599, ('{"error": "%s"}' % type(exc).__name__).encode()
         self.send_response(status)
         self.send_header("content-type", "application/json")
+        if request_id:
+            self.send_header("X-Request-ID", request_id)
         self.send_header("content-length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

@@ -93,13 +93,17 @@ def select_cases(screened, runs, hard=10, easy=10):
 
     A hard case is one "auto" sends to the strong model, the fast model fails every run and the strong
     model passes every run. An easy case is one both models pass every run. Everything else is dropped.
+    A candidate both models fail on every run is listed as suspect: its expected text is more likely
+    wrong than both models.
     """
     stable = [c for c in screened if c.get("stable", True)]
     hard_cases = [c for c in stable if c["auto_to_strong"] and c["fast_passes"] == 0 and c["strong_passes"] == runs]
     easy_cases = [c for c in stable if c["fast_passes"] == runs and c["strong_passes"] == runs]
-    keep = [{"prompt": c["prompt"], "must_contain": c["must_contain"]} for c in hard_cases[:hard] + easy_cases[:easy]]
+    pick = lambda c: {"prompt": c["prompt"], "must_contain": c["must_contain"]}
+    keep = [pick(c) for c in hard_cases[:hard] + easy_cases[:easy]]
+    suspect = [pick(c) for c in stable if c["fast_passes"] == 0 and c["strong_passes"] == 0]
     return {"cases": keep, "hard_found": len(hard_cases), "easy_found": len(easy_cases),
-            "short_by": max(0, hard - len(hard_cases)) + max(0, easy - len(easy_cases))}
+            "short_by": max(0, hard - len(hard_cases)) + max(0, easy - len(easy_cases)), "suspect": suspect}
 
 
 def accept_rule(old_runs, new_runs, cost_ceiling=1.10):
@@ -126,36 +130,73 @@ def _bench_rows(paths):
     return rows
 
 
-def screen(url, candidates, runs, post, max_tokens=256, workers=1):
+def accept_refusals(old_runs, new_runs):
+    """Why old and new runs cannot be judged together (SPEC.md, section 10), as sentences; none when they can.
+
+    Each run is a (name, data) pair, data as gateway.bench writes it. Every run must be made under the conditions
+    measure.compare checks, the same as the first old run's, and in time order the runs must alternate old and new.
+    """
+    from measure.compare import mismatches
+
+    runs = [("old", name, data) for name, data in old_runs] + [("new", name, data) for name, data in new_runs]
+    reasons = []
+    first_name, first = runs[0][1], runs[0][2]
+    for group, name, data in runs[1:]:
+        for key, x, y in mismatches(first, data):
+            reasons.append(f"{name} ({group}) differs from {first_name} in {key}: {json.dumps(y)} against {json.dumps(x)}")
+    times = [data.get("log", {}).get("time") for _, _, data in runs]
+    if None in times:
+        missing = [name for (_, name, _), t in zip(runs, times) if t is None]
+        reasons.append("no time recorded in " + ", ".join(missing) + ", so the order of old and new runs is unknown")
+    else:
+        order = [group for _, (group, _, _) in sorted(zip(times, runs), key=lambda pair: pair[0])]
+        if any(a == b for a, b in zip(order, order[1:])):
+            reasons.append("old and new runs do not alternate in time: " + " ".join(order))
+    return reasons
+
+
+def screen(url, candidates, runs, post, max_tokens=256, workers=1, on_row=None):
     """Ask the gateway for each candidate on each model, `runs` times, plus once on "auto".
 
     Only a clean answer counts: HTTP 200 with no fallback, so an answer the other model gave never
     counts for the model asked. A candidate with any other run is marked unstable and never kept.
     Each run uses a different max_tokens just below the bench's, so every run misses the cache
-    (SPEC.md, section 3) and calls the model.
+    (SPEC.md, section 3) and calls the model. `on_row(index, row)` is called as each candidate
+    finishes, so a stopped screening still leaves the candidates it finished. Every answer is kept
+    in the row, so the screening can be graded again without asking the models again.
     """
-    def one(c):
-        counts, clean, models = {}, True, {}
+    def one(index, c):
+        counts, clean, models, answers = {}, True, {}, []
+
+        def ask(quality, tokens):
+            status, body = post(url, c["prompt"], quality, tokens)
+            answers.append({"quality": quality, "status": status, "model": body.get("model"),
+                            "fallback": body.get("fallback"), "text": body.get("text")})
+            return status, body
+
         for quality in ("fast", "best"):
             counts[quality] = 0
             for i in range(runs):
-                status, body = post(url, c["prompt"], quality, max_tokens - i)
+                status, body = ask(quality, max_tokens - i)
                 if status != 200 or body.get("fallback"):
                     clean = False
                     continue
                 models[quality] = body.get("model")
                 counts[quality] += passes(body.get("text"), c["must_contain"])
-        status, body = post(url, c["prompt"], "auto", max_tokens - runs)
+        status, body = ask("auto", max_tokens - runs)
         if status != 200 or body.get("fallback"):
             clean = False
-        return {"prompt": c["prompt"], "must_contain": c["must_contain"], "fast_passes": counts["fast"],
-                "strong_passes": counts["best"], "stable": clean and "best" in models,
-                "auto_to_strong": clean and body.get("model") == models.get("best")}
+        row = {"prompt": c["prompt"], "must_contain": c["must_contain"], "fast_passes": counts["fast"],
+               "strong_passes": counts["best"], "stable": clean and "best" in models,
+               "auto_to_strong": clean and body.get("model") == models.get("best"), "answers": answers}
+        if on_row is not None:
+            on_row(index, row)
+        return row
     if workers <= 1:
-        return [one(c) for c in candidates]
+        return [one(i, c) for i, c in enumerate(candidates)]
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(one, candidates))  # keeps the candidates' order
+        return list(pool.map(one, range(len(candidates)), candidates))  # keeps the candidates' order
 
 
 def _post(url, prompt, quality, max_tokens):
@@ -206,6 +247,8 @@ def main(argv=None):
             s.add_argument("--candidates", required=True)
             s.add_argument("--runs", type=int, default=5)
             s.add_argument("--workers", type=int, default=1, help="candidates screened at once")
+            s.add_argument("--hard", type=int, default=10, help="hard cases to keep (SPEC.md, section 5)")
+            s.add_argument("--easy", type=int, default=10, help="easy cases to keep; --hard 0 --easy 20 picks Part 4's set")
             s.add_argument("--cases-out", default=str(ROOT / "evals" / "cases.jsonl"))
         if name == "accept":
             s.add_argument("--old", nargs="+", required=True)
@@ -241,8 +284,22 @@ def main(argv=None):
         out = Path(a.cases_out)
         if out.exists():
             sys.exit(f"{out} exists; the eval set is picked once, move it aside to screen again")
-        screened = screen(a.url, candidates, a.runs, _post, workers=a.workers)
-        chosen = select_cases(screened, a.runs)
+        result_path, rows_path = RESULTS / f"{a.id}.json", RESULTS / f"{a.id}.rows.jsonl"
+        for path in (result_path, rows_path):
+            if path.exists():
+                sys.exit(f"{path} exists; measurements are never overwritten, pick a new --id")
+        RESULTS.mkdir(exist_ok=True)
+        import threading
+        lock = threading.Lock()
+
+        def keep(index, row):  # one line per finished candidate, written at once
+            with lock, rows_path.open("a") as f:
+                f.write(json.dumps({"index": index, **row}) + "\n")
+
+        screened = screen(a.url, candidates, a.runs, _post, workers=a.workers, on_row=keep)
+        chosen = select_cases(screened, a.runs, hard=a.hard, easy=a.easy)
+        for c in chosen["suspect"]:
+            print(f"suspect: both models failed every run, check its expected text {c['must_contain']!r}: {c['prompt'][:80]}")
         if chosen["short_by"] == 0:
             out.parent.mkdir(exist_ok=True)
             out.write_text("".join(json.dumps(c) + "\n" for c in chosen["cases"]))
@@ -250,6 +307,10 @@ def main(argv=None):
             print(f"short by {chosen['short_by']} cases: nothing written to {out}; add candidates and screen again")
         return write(a.id, {"log": log, "result": {**chosen, "screened": screened}}, False)
     if a.cmd == "accept":
+        load = lambda paths: [(f, json.loads(Path(f).read_text())) for f in paths]
+        refused = accept_refusals(load(a.old), load(a.new))
+        if refused:
+            sys.exit("REFUSED: these runs cannot be judged together:\n  " + "\n  ".join(refused))
         return write(a.id, {"log": log, "old": a.old, "new": a.new,
                             "result": accept_rule(_bench_rows(a.old), _bench_rows(a.new))}, a.dry_run)
 
