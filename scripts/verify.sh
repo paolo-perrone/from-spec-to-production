@@ -24,10 +24,10 @@ log_run() {  # outcome expected passed
     "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git rev-parse --short HEAD 2>/dev/null || echo none)" \
     "${files[*]}" "$1" "${2:-null}" "${3:-null}" >> "$log_file"
 }
-if [ "$(git rev-parse --show-toplevel 2>/dev/null)" != "$(pwd -P)" ]; then
+if [ "$(git rev-parse --show-toplevel 2>/dev/null)" != "$(pwd -P)" ] || ! git rev-parse --verify -q HEAD >/dev/null; then
   log_run refused-not-a-git-checkout
-  echo "FAIL: this folder is not a git checkout, so the check cannot tell whether tests/ changed since the last commit." >&2
-  echo "A release's source archive has no git history: clone the repo and check out the part's tag (git checkout part-4)." >&2
+  echo "FAIL: this folder is not a git checkout with a commit, so the check cannot tell whether tests/ changed since the last commit." >&2
+  echo "A release's source archive has no git history: clone the repo and check out the part's tag (git checkout part-5)." >&2
   exit 1
 fi
 if ! git diff --quiet HEAD -- tests/ || [ -n "$(git ls-files --others --exclude-standard tests/)" ]; then

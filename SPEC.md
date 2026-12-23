@@ -67,7 +67,8 @@ each agent replaces the inside of one file without touching `app.py`.
 ## 4. Cost, latency, metrics and logs
 
 1. `cost_usd` is input tokens times the model's input price plus output tokens times its output price,
-   both per million tokens, from the config. Token counts are the ones the model call returns.
+   both per million tokens, from the config. Token counts are the ones the model call returns. A call that
+   fails or times out is recorded at $0, though Google may bill it, so `cost_usd` and `/metrics` can run low.
 2. `latency_ms` is the time from receiving the request to sending the response, read from the
    clock the app is given.
 3. `p50_ms` and `p99_ms` use the nearest-rank method over every request since start.
@@ -204,16 +205,22 @@ thinking variables, so the levels the code holds are the ones that run.
 ## 9. The benchmark (`gateway/bench.py`)
 
 `run(post, prompts, eval_cases)` sends every prompt through `post(body) -> (status, json)` and returns
-`requests`, `errors` and `error_rate` over every prompt; `p50_ms`, `p99_ms`, `cache_hit_rate` and
-`cost_usd_per_request` over the successful ones; `p99_ms_uncached` over the successful requests the
-cache did not answer; and `eval_pass_rate`, the eval cases run through the same `post`.
-Latency is the gateway's own `latency_ms`, the part the gateway controls.
+`requests`, `errors` and `error_rate` over every prompt; `p50_ms`, `p99_ms`, `cache_hit_rate`,
+`cost_usd_per_request`, `typical_words`, the length of the median answer, and `with_code`, the share of
+successful answers that hold a code block, over the successful ones; `p99_ms_uncached` over the successful
+requests the cache did not answer; and `eval_pass_rate`, the eval cases run through the same `post`.
+Latency is the gateway's own `latency_ms`, the part the gateway controls. With `--client-clock` the
+benchmark times each request itself with `time.perf_counter`, ignores the reply's `latency_ms`, counts a
+200 with a missing or empty answer as an error, and the result says so (`latency_from`). `scripts/measure.sh`
+runs it that way, so a change to the gateway can't move its own stopwatch. `--answers FILE` also writes each
+prompt and the text that came back, one JSON line each, for `python -m measure.side_by_side`.
 The result file also keeps one row per request, the prompts and then the eval cases: its status, `model`,
-`fallback`, `cached`, `truncated`, `cost_usd`, `request_id`, the gateway's `latency_ms` and `wall_ms`, the time
-the benchmark's machine waited for the answer, which also holds the network and any wait for a new instance;
-an eval case's row keeps its answer. The benchmark sends a new prompt only when one of its `--workers` has its
-answer, so when the gateway slows down the prompts arrive more slowly too: a queue that would build under
-traffic that keeps arriving stays out of its numbers.
+`fallback`, `cached`, `truncated`, `cost_usd`, `request_id`, the gateway's `latency_ms` (the
+benchmark's own clock with `--client-clock`) and `wall_ms`, the time the benchmark's machine waited for the
+answer, which also holds the network and any wait for a new instance; an eval case's row keeps its answer.
+The benchmark sends a new prompt only when one of its `--workers` has its answer, so when the gateway slows
+down the prompts arrive more slowly too: a queue that would build under traffic that keeps arriving stays
+out of its numbers.
 
 `--adapter FILE` runs the same benchmark on another service: the file, a copy of
 `bench/adapter_template.py`, says how a prompt becomes that service's request and where the answer sits
@@ -231,28 +238,45 @@ then the cost per request and the eval pass rate.
 
 ## 10. The latency goal (Part 5)
 
-Part 4's first benchmark run on Cloud Run is the baseline. The overnight goal is a `p99_ms` target
-set from that baseline, measured on `p99_ms_uncached` so warming the cache cannot fake it, under four
-guards:
+The baseline is 3 runs of today's code made by `scripts/measure.sh` before the night; Part 4's Cloud Run
+run is timed on another host and clock and is not compared. The overnight goal is a `p99_ms` below the
+fastest of those 3 runs, over every answer and timed by the benchmark, so a change can't move the stopwatch
+or mark its slowest answers as cached (the 200 prompts never repeat, so no honest answer comes from the
+cache), under five guards:
 
 1. `eval_pass_rate` no lower than the baseline, so answers do not get worse.
-2. `cost_usd_per_request` no more than 10% above the baseline, so tokens do not get dearer.
+2. `cost_usd_per_request` no more than 10% above the baseline, so tokens do not get dearer. On a night,
+   `scripts/measure.sh` counts the cost itself, over every call the gateway makes, the ones it throws away included.
 3. No change to the Cloud Run settings or the Dockerfile. Settings such as minimum instances buy
    latency with money the token cost does not count, so they stay a person's call.
 4. `error_rate` no higher than the baseline. A shorter timeout turns slow requests into 502s, and a
-   failed request drops out of `p99_ms_uncached`, so without this guard failing faster would look
+   failed request drops out of `p99_ms`, so without this guard failing faster would look
    faster.
+5. What users get: `typical_words` no more than a fifth below the old runs' average, and `with_code` no
+   more than a fifth below the old runs' average. A shorter answer is faster and cheaper, and no other
+   guard says what was left out of it.
 
-A faster gateway that breaks any guard does not count.
+No guard reads `p50_ms` or the longest answers' length, so a change can slow the typical answer, or cut only the
+longest answers, and still pass.
 
-A change is kept only when it wins five runs to five: run the benchmark 5 times on the old code and 5
-times on the new, alternating old and new, and keep the change only if the slowest new run's
-`p99_ms_uncached` beats the fastest old run's. One run each is not enough: on a change that does
-nothing, the new run comes out faster half the time. If the change does nothing, all 10 runs are
-equally likely to come out in any order, so this rule keeps it about once in 252 tries (our
-arithmetic: 1 over 10 choose 5). The guards are read on the same 10 runs: the new runs' mean
+A faster gateway that breaks any guard does not count. Neither does one that adds words to the prompt:
+the gateway sends the model the user's own words only, and `tests/test_prompt_only.py` checks it.
+
+A change is kept only when it wins three runs to three: run the benchmark 3 times on the old code and 3
+times on the new, and keep the change only if the slowest new run's `p99_ms` beats the fastest
+old run's. One run each is not enough: on a change that does nothing, the new run comes out faster half
+the time. If the change does nothing, and the model is as fast for the new runs as it was for the old,
+all 6 runs are equally likely to come out in any order, so this rule keeps it about once in 20 tries (our
+arithmetic: 1 over 6 choose 3). That figure does not hold for a night, which judges several tries against the same
+3 old runs, made hours earlier. The guards are read on the same 6 runs: the new runs' mean
 `eval_pass_rate` no lower than the old runs', their mean `cost_usd_per_request` no more than 10%
-above, and their mean `error_rate` no higher. `python -m measure.run accept` applies the rule (section 12).
+above, and their mean `error_rate` no higher. `python -m measure.run accept` applies the rule to result
+files with guards 1, 2, 4 and 5, on `p99_ms_uncached`, and only when the runs alternate old and new in time
+(section 12). A night can't alternate, so its 3 old runs come first. `scripts/decide.py` applies the rule with
+guards 1, 2, 4 and 5, reading cost, length and code share on each new run, not on the mean, so one run's noise can undo a change that
+costs nothing extra; guard 3 holds because the agent may
+change only `gateway/`. It undoes a change that fails, and starts a change's runs only when the money and the hours left hold
+all 3. After a KEPT it makes no try: the 3 old runs no longer measure the code.
 
 ## 11. Rules for every agent
 
@@ -289,9 +313,10 @@ the time, the commit, the Python version and the exact command. Nothing is overw
    every answer (Part 4, section 5). It refuses to overwrite an existing case file. Each candidate's row
    also goes to `results/<id>.rows.jsonl` the moment the candidate finishes, so a stopped screening keeps
    what it measured.
-7. `accept`: reads 5 old and 5 new benchmark results and records whether the change is kept by
-   section 10's rule, with the eval, cost and error-rate guards (Part 5). It refuses, before it judges, runs
-   made under conditions `measure.compare` would refuse, and runs that do not alternate old and new in time.
+7. `accept`: reads 3 old and 3 new benchmark results and records whether the change is kept by
+   section 10's rule, with the eval, cost, error-rate and what-users-get guards (Part 5). It refuses, before
+   it judges, runs made under conditions `measure.compare` would refuse, and runs that do not alternate old
+   and new in time.
 
 `python -m measure.compare BASELINE NEW` reads 2 benchmark results and prints their numbers side by
 side. It refuses, with exit code 2, 2 runs with a different `workers`, prices, prompt or eval file (by
@@ -326,7 +351,7 @@ issue gives it.
 | Part 2: Make Coding Agents Prove Their Work | `gateway/app.py`: endpoints, validation, the 502, cost, metrics, logs and request ids; placeholder `routing.py` and `cache.py` | `test_core.py` |
 | Part 3: How to Run Coding Agents in Parallel | `routing.py`, `cache.py`, `evals.py`, one agent each | `test_routing.py`, `test_cache.py`, `test_evals.py`, and `test_observability.py`, Part 2's code, 3 of whose 14 tests need the routing and the cache |
 | Part 4: Building an LLM Gateway With Google Antigravity | `config.from_env`, `gemini.py`, `main.py`, `bench.py`, the 200 prompts, the 20 screened eval cases, the Dockerfile, the Cloud Run deploy, the baseline run | `test_config.py`, `test_gemini.py`, `test_bench.py` |
-| Part 5: Cutting p99 Latency With an Overnight Agent | whatever lowers `p99_ms` inside the guards of section 10 | all stay green |
+| Part 5: How to Run a Coding Agent Overnight | `scripts/decide.py`, `scripts/measure.sh`, `tests/test_prompt_only.py`, the benchmark's `--client-clock` and `--answers`, `measure.side_by_side`; the night's change, not merged: with every call counted, an answer costs an estimated 11 to 17% more, over the 10% limit | `test_prompt_only.py`, and all stay green |
 | Part 6: Building an Agent Factory With Google Antigravity | the planner, builder and checker agents, their skill and rule files, a nightly run of the benchmark and the evals, triage of the night's `ERROR` and `WARNING` logs | all stay green |
 | Part 7: How a Coding Agent Debugs From Logs | the fix for one failure the nightly run found in the logs, plus a test that would have caught it | all, and the new one |
 | Part 8: A Month of Agentic Coding, Scored | the month's numbers, read from `results/` | none |

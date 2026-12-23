@@ -6,5 +6,6 @@ __pycache__/
 # The 2 logs of scripts/verify.sh stay local: each checkout appends its own runs.
 results/verify-log.jsonl
 results/sweep-verify-log.jsonl
+results/sweep-*.json
 build/
 *.egg-info/

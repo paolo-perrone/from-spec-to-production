@@ -93,10 +93,10 @@ def test_a_fallback_or_an_error_makes_a_candidate_unstable_and_it_is_never_kept(
 
 
 def test_accept_keeps_a_change_only_when_the_slowest_new_run_beats_the_fastest_old_one():
-    old = [{"p99_ms_uncached": p, "eval_pass_rate": 0.9, "cost_usd_per_request": 0.010, "error_rate": 0.0}
-           for p in (1000, 1100, 1050, 990, 1200)]
-    faster = [{"p99_ms_uncached": p, "eval_pass_rate": 0.9, "cost_usd_per_request": 0.010, "error_rate": 0.0}
-              for p in (800, 850, 900, 820, 980)]
+    old = [{"p99_ms_uncached": p, "eval_pass_rate": 0.9, "cost_usd_per_request": 0.010, "error_rate": 0.0,
+            "typical_words": 520, "with_code": 0.39} for p in (1000, 1100, 1050, 990, 1200)]
+    faster = [{"p99_ms_uncached": p, "eval_pass_rate": 0.9, "cost_usd_per_request": 0.010, "error_rate": 0.0,
+               "typical_words": 520, "with_code": 0.39} for p in (800, 850, 900, 820, 980)]
     overlap = [dict(r, p99_ms_uncached=p) for r, p in zip(faster, (800, 850, 900, 820, 995))]
     pricier = [dict(r, cost_usd_per_request=0.012) for r in faster]
     assert accept_rule(old, faster)["kept"] is True
@@ -105,6 +105,12 @@ def test_accept_keeps_a_change_only_when_the_slowest_new_run_beats_the_fastest_o
     fails_faster = [dict(r, error_rate=0.05) for r in faster]  # a shorter timeout: slow requests became 502s
     assert accept_rule(old, fails_faster)["kept"] is False
     assert accept_rule(old, fails_faster)["error_guard_held"] is False
+    shorter = [dict(r, typical_words=341) for r in faster]       # the trial's change: faster, and users lost a third
+    fewer_with_code = [dict(r, with_code=0.25) for r in faster]
+    assert accept_rule(old, shorter)["users_guard_held"] is False and accept_rule(old, shorter)["kept"] is False
+    assert accept_rule(old, fewer_with_code)["kept"] is False
+    with pytest.raises(ValueError):                                # a run from before Part 5 can't show what users got
+        accept_rule([{k: v for k, v in r.items() if k != "with_code"} for r in old], faster)
 
 
 
@@ -114,7 +120,7 @@ def _bench_run(hour, **log):
             "prices": {"fast_input_per_m": 1.5, "fast_output_per_m": 7.5, "strong_input_per_m": 3.0,
                        "strong_output_per_m": 15.0},
             "result": {"requests": 200, "p99_ms_uncached": 1000.0, "eval_pass_rate": 1.0,
-                       "cost_usd_per_request": 0.03, "error_rate": 0.0}}
+                       "cost_usd_per_request": 0.03, "error_rate": 0.0, "typical_words": 520, "with_code": 0.39}}
 
 
 def test_accept_judges_alternating_runs_made_under_the_same_conditions():

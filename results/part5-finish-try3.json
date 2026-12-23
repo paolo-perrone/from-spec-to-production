@@ -1,0 +1,48 @@
+{
+  "try": 3,
+  "third_run_by": "us, after the night's money ran out",
+  "at": "2026-12-17T00:49",
+  "verdict": "kept",
+  "reason": "3 runs of 3 beat the old code, every guard held",
+  "runs": [
+    {
+      "p50_ms": 24882.37625011243,
+      "p99_ms_uncached": 110415.61679192819,
+      "errors": 15,
+      "cost_usd_per_request": 0.025331164864864867,
+      "eval_pass_rate": 0.85,
+      "typical_words": 527,
+      "with_code": 0.3783783783783784,
+      "error_rate": 0.075
+    },
+    {
+      "p50_ms": 22141.260290984064,
+      "p99_ms_uncached": 84656.54979203828,
+      "errors": 5,
+      "cost_usd_per_request": 0.029826076923076924,
+      "eval_pass_rate": 1.0,
+      "typical_words": 522,
+      "with_code": 0.3641025641025641,
+      "error_rate": 0.025
+    },
+    {
+      "p50_ms": 22073.416457977146,
+      "p99_ms_uncached": 91604.82516698539,
+      "errors": 12,
+      "cost_usd_per_request": 0.029672521276595747,
+      "eval_pass_rate": 1.0,
+      "typical_words": 540.5,
+      "with_code": 0.3617021276595745,
+      "error_rate": 0.06
+    }
+  ],
+  "rule": {
+    "kept": true,
+    "slowest_new_p99_ms": 110415.61679192819,
+    "fastest_old_p99_ms": 138839.5160411019,
+    "eval_guard_held": true,
+    "cost_guard_held": true,
+    "error_guard_held": true
+  },
+  "spent_usd": 6.23
+}

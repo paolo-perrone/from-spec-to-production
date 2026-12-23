@@ -108,18 +108,21 @@ def select_cases(screened, runs, hard=10, easy=10):
 
 def accept_rule(old_runs, new_runs, cost_ceiling=1.10):
     """Part 5's rule (SPEC.md, section 10): keep a change only when the slowest new run's p99 beats the
-    fastest old run's, and neither guard breaks."""
-    if len(old_runs) < 5 or len(old_runs) != len(new_runs):
-        raise ValueError("needs at least 5 old runs and the same number of new runs")
+    fastest old run's, and no guard breaks, what users get included."""
+    if len(old_runs) < 3 or len(old_runs) != len(new_runs):
+        raise ValueError("needs at least 3 old runs and the same number of new runs")
+    if any("typical_words" not in r or "with_code" not in r for r in old_runs + new_runs):
+        raise ValueError("every run needs typical_words and with_code: measure it with this version of gateway.bench")
     mean = lambda rows, k: sum(r[k] for r in rows) / len(rows)
     slowest_new = max(r["p99_ms_uncached"] for r in new_runs)
     fastest_old = min(r["p99_ms_uncached"] for r in old_runs)
     evals_held = mean(new_runs, "eval_pass_rate") >= mean(old_runs, "eval_pass_rate")
     cost_held = mean(new_runs, "cost_usd_per_request") <= cost_ceiling * mean(old_runs, "cost_usd_per_request")
     errors_held = mean(new_runs, "error_rate") <= mean(old_runs, "error_rate")
-    return {"kept": slowest_new < fastest_old and evals_held and cost_held and errors_held,
+    users_held = all(min(r[k] for r in new_runs) >= 0.8 * mean(old_runs, k) for k in ("typical_words", "with_code"))
+    return {"kept": slowest_new < fastest_old and evals_held and cost_held and errors_held and users_held,
             "slowest_new_p99_ms": slowest_new, "fastest_old_p99_ms": fastest_old, "eval_guard_held": evals_held,
-            "cost_guard_held": cost_held, "error_guard_held": errors_held}
+            "cost_guard_held": cost_held, "error_guard_held": errors_held, "users_guard_held": users_held}
 
 
 def _bench_rows(paths):

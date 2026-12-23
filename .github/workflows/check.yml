@@ -12,10 +12,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.12", "3.13", "3.14"]
+        python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -c constraints.txt -e ".[test]"
@@ -25,9 +25,35 @@ jobs:
         run: scripts/verify.sh tests/test_core.py tests/test_routing.py tests/test_cache.py tests/test_evals.py
       - name: Every test passes, Part 4's settings, Gemini and benchmark tests included
         run: scripts/verify.sh
+      - name: Part 5's judge undoes the Dec 11 change before any benchmark run, and leaves the repo clean
+        run: |
+          git config user.email ci@example.com && git config user.name ci
+          mkdir ../demo && cp scripts/decide.py scripts/measure.sh ../demo/
+          printf '{"repo": "%s"}\n' "$PWD" > ../demo/judge.json
+          git apply examples/dec-11-change.patch
+          python3 ../demo/decide.py "less thinking, shorter answers" | tee ../demo/out.txt || true
+          grep -q "^UNDONE: the check failed: FAILED tests/test_prompt_only.py" ../demo/out.txt
+          git diff --quiet && test -z "$(git status --porcelain)"
       - name: The check catches every one of the agent's 47 breaks
-        run: python -m measure.sweep | tee sweep.txt && grep -q "caught 47 of 47" sweep.txt
+        run: python -m measure.sweep | tee ../sweep.txt && grep -q "caught 47 of 47" ../sweep.txt && rm results/sweep-*.json  # a new file here would stop the night below
       - name: The measuring code's own tests pass, outside tests/
         run: python -m pytest measure -q -p no:cacheprovider
       - name: The deploy script runs, printing every command it would send to Google Cloud
         run: DRY_RUN=1 deploy/cloud-run.sh setup ci-project && DRY_RUN=1 deploy/cloud-run.sh deploy ci-project
+      - name: A whole night on a stand-in for Gemini, with no model called, keeps the night's change for its real reason
+        run: |
+          python examples/fake_gemini.py 8399 & fake=$!
+          for _ in $(seq 20); do curl -s http://127.0.0.1:8399 >/dev/null && break; sleep 0.5; done
+          mkdir ../rehearsal && cp scripts/decide.py scripts/measure.sh ../rehearsal/
+          printf '%s\n' GEMINI_API_KEY=fake GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8399 > ../rehearsal/env
+          printf '{"repo": "%s", "run_usd": 0, "last_start": "00:00", "night_starts": "00:00"}\n' "$PWD" > ../rehearsal/judge.json
+          for run in 1 2 3; do ../rehearsal/measure.sh old >> ../rehearsal/old.jsonl; done
+          test "$(wc -l < ../rehearsal/old.jsonl)" -eq 3
+          git apply examples/night-change.patch
+          python3 ../rehearsal/decide.py "ask the second model when the first is slow" | tee ../rehearsal/out.txt || true
+          kill "$fake"
+          grep -q "^KEPT: 3 runs of 3" ../rehearsal/out.txt
+          test "$(ls ../rehearsal/runs/*.answers.jsonl | wc -l)" -eq 3
+          test "$(cat ../rehearsal/runs/*.log | grep -c hedged_slow)" -eq 12
+          test "$(cat ../rehearsal/old/*.calls.jsonl | wc -l)" -eq 660
+          test "$(cat ../rehearsal/runs/*.calls.jsonl | wc -l)" -eq 672  # the 12 calls the gateway threw away, counted

@@ -17,7 +17,7 @@ class Cache:
             return None
         text, expires_at = entry
         if self.clock() >= expires_at:
-            del self._entries[key]
+            self._entries.pop(key, None)  # another thread may have dropped it first
             return None
         return text
 

@@ -1,0 +1,12 @@
+/goal Make <the number you want better> better than in all 3 runs of today's code in <full path of your judge's folder>/old.jsonl.
+
+What may not get worse: <what your users get, first, such as: the typical answer may not be more than a fifth shorter>, and <your other guards, such as the failures and the cost of an answer>.
+
+What you may change: the files in <the folder the agent may change>, except <the files your check runs>. One change per try. Run no git command and no check of your own. Never push, deploy, delete anything outside the repo, or read a key or a credentials file.
+
+Who decides: this command, and nothing else. It runs the tests, then your check, keeps the change or undoes it, and writes the try in the log. Start it and wait for it to end. Run it outside the sandbox, with BypassSandbox set to true: that is allowed for this command. Describe the change using only letters, numbers, spaces, commas and periods, or the app will stop and ask.
+<full path of your python> <full path of your judge's folder>/decide.py "what you changed and why"
+
+Before every try, read <full path of your judge's folder>/log.jsonl and don't repeat a refused idea. Write down what you found, anything that blocks you and anything you would have asked a person, in <full path of your judge's folder>/notes.md.
+
+Nobody will answer you. If something is blocked, write it down and go on with what you can do. Stop after 60 minutes, or when the command says a change was kept or the money left can't pay for another run. Leave the change on the branch and merge nothing. End with a table: each try, its numbers, kept or refused, and why.
