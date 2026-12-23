@@ -94,6 +94,7 @@ class Counter(BaseHTTPRequestHandler):
     def log_message(self, *args): pass
 
 
+ThreadingHTTPServer.request_queue_size = 128       # the default, 5, makes calls sent at once wait to connect
 server = ThreadingHTTPServer(("127.0.0.1", port), Counter)
 server.daemon_threads = False                      # so closing waits for the calls still running
 signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=server.shutdown).start())
@@ -118,6 +119,7 @@ mv "$out.start" "$out.log"                         # a .log is a run that starte
 
 "$py" -m gateway.bench --url "$url" --workers 5 --client-clock --prompts "${PROMPTS:-bench/prompts.jsonl}" \
   --evals "${EVALS:-evals/cases.jsonl}" --out "$out.json" --answers "$out.answers.jsonl" >&2
+sleep 5                                            # a call the gateway started and has not sent yet dies with it
 kill "$gateway"; wait "$gateway" 2>/dev/null || true
 kill "$counter"; wait "$counter" 2>/dev/null || true  # it waits for the calls still running
 "$py" - "$out.json" "$out.calls.jsonl" "$out.answers.jsonl" "$commit" <<'PY'

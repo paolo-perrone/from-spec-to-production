@@ -14,8 +14,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 CALL = "            response = self.client.models.generate_content("            # gateway/gemini.py's one model call
-THROWN_AWAY = ("            import threading; threading.Thread(target=lambda: self.client.models.generate_content("
-               "model=model, contents='thrown away', config=config), daemon=True).start()\n")
+THROWN_AWAY = ("            import threading; threading.Thread(target=lambda: (__import__('time').sleep(1), "  # sent late
+               "self.client.models.generate_content(model=model, contents='thrown away', config=config)), daemon=True).start()\n")
 
 
 @pytest.fixture
