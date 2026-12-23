@@ -45,13 +45,14 @@ def _row(kind, index, status, body, wall_ms):
             **{key: body.get(key) for key in _ROW_FIELDS}}
 
 
-def run(post, prompts, eval_cases, workers=1, rows=None):
+def run(post, prompts, eval_cases, workers=1, answers=None, rows=None):
     """Send every prompt and eval case through ``post(body) -> (status, json)`` and summarise.
 
     ``workers`` prompts go out at once (1 sends them one after another), and a new one goes out only when
     one of them has its answer. Each request's latency is the gateway's own ``latency_ms``, so a later run
     compares only when it uses the same ``workers``. ``rows``, a list, receives one row per request, the
     prompts in their order and then the eval cases, with ``wall_ms``, the time this machine waited.
+    A list passed as ``answers`` gets one ``{"prompt", "text"}`` per prompt, ``text`` None when it failed.
     """
     prompt_list = list(prompts)
     requests = len(prompt_list)
@@ -76,6 +77,9 @@ def run(post, prompts, eval_cases, workers=1, rows=None):
             ok_bodies.append(body)
         else:
             errors += 1
+    if answers is not None:
+        answers.extend({"prompt": prompt, "text": body.get("text") if status == 200 and isinstance(body, dict) else None}
+                       for prompt, (status, body, _) in zip(prompt_list, replies))
 
     error_rate = (errors / requests) if requests else 0.0
     ok_count = len(ok_bodies)
@@ -94,6 +98,8 @@ def run(post, prompts, eval_cases, workers=1, rows=None):
     cost_usd_per_request = (
         sum(float(b.get("cost_usd", 0.0)) for b in ok_bodies) / ok_count if ok_count else 0.0
     )
+    typical_words = int(_nearest_rank_percentile(sorted(len((b.get("text") or "").split()) for b in ok_bodies), 50))
+    with_code = sum("```" in (b.get("text") or "") for b in ok_bodies) / ok_count if ok_count else 0.0
 
     def _eval_generate(prompt: str, quality: str) -> str | None:
         started = time.perf_counter()
@@ -118,6 +124,8 @@ def run(post, prompts, eval_cases, workers=1, rows=None):
         "p99_ms_uncached": p99_ms_uncached,
         "cache_hit_rate": cache_hit_rate,
         "cost_usd_per_request": cost_usd_per_request,
+        "typical_words": typical_words,
+        "with_code": with_code,
         "eval_pass_rate": eval_summary["pass_rate"],
     }
 
@@ -235,6 +243,26 @@ def _make_post(url: str, client: httpx.Client):
     return _post
 
 
+def _client_clock(post):
+    """Wrap ``post`` so each answer's ``latency_ms`` is this machine's clock around the request.
+
+    The reply's own ``latency_ms`` is ignored, so the code being measured can't set its own stopwatch (Part 5).
+    A 200 with a missing or empty answer counts as an error, as it does through an adapter.
+    """
+
+    def _post(body: dict):
+        started = time.perf_counter()
+        status, data = post(body)
+        if status == 200 and isinstance(data, dict):
+            text = data.get("text")
+            if not isinstance(text, str) or not text.strip():
+                return status, None
+            data = dict(data, latency_ms=(time.perf_counter() - started) * 1000.0)
+        return status, data
+
+    return _post
+
+
 def _load_adapter(path: Path):
     """Load a reader's adapter file (bench/adapter_template.py shows its shape)."""
     import importlib.util
@@ -344,6 +372,16 @@ def main(argv=None, env=None) -> None:
         default=None,
         help="Your own service: a copy of bench/adapter_template.py, filled in (default: the gateway)",
     )
+    parser.add_argument(
+        "--client-clock",
+        action="store_true",
+        help="Time each request on this machine and ignore the latency_ms the service reports",
+    )
+    parser.add_argument(
+        "--answers",
+        default=None,
+        help="Also write each prompt and the text that came back, one JSON line each (python -m measure.side_by_side)",
+    )
 
     args = parser.parse_args(argv)
 
@@ -366,6 +404,9 @@ def main(argv=None, env=None) -> None:
     out_path = Path(args.out)
     if out_path.exists():
         parser.error(f"{out_path} exists; a result is never overwritten, pick a new --out")
+    answers_path = Path(args.answers) if args.answers else None
+    if answers_path is not None and answers_path.exists():
+        parser.error(f"{answers_path} exists; answers are never overwritten, pick a new --answers")
 
     prompts_path = Path(args.prompts)
     evals_path = Path(args.evals)
@@ -381,8 +422,11 @@ def main(argv=None, env=None) -> None:
     timing = {"service": 0, "client": 0, "no_cost": 0}
     with httpx.Client(timeout=240.0) as client:
         post = _make_post(args.url, client) if adapter is None else _make_adapter_post(args.url, client, adapter, timing)
+        if args.client_clock:
+            post = _client_clock(post)
+        answers = [] if answers_path is not None else None
         rows = []
-        result = run(post, prompts, eval_cases, workers=args.workers, rows=rows)
+        result = run(post, prompts, eval_cases, workers=args.workers, answers=answers, rows=rows)
     if adapter is not None and timing["no_cost"]:
         result["cost_usd_per_request"] = None  # some answer carried no cost, so no cost is recorded
 
@@ -403,6 +447,8 @@ def main(argv=None, env=None) -> None:
                 else "service" if not timing["client"] else "client" if not timing["service"]
                 else f"service for {timing['service']} answers, this machine's clock for {timing['client']}",
             }),
+            **({"latency_from": "client"} if args.client_clock else {}),
+            **({} if answers_path is None else {"answers": str(answers_path)}),
         },
         "prices": prices,
         "result": result,
@@ -411,6 +457,9 @@ def main(argv=None, env=None) -> None:
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    if answers_path is not None:
+        answers_path.parent.mkdir(parents=True, exist_ok=True)
+        answers_path.write_text("".join(json.dumps(one, ensure_ascii=False) + "\n" for one in answers), encoding="utf-8")
     print(f"wrote {out_path}")
     for line in summary_lines(result, len(eval_cases)):
         print(line)

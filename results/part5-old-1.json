@@ -1,0 +1,35 @@
+{
+  "log": {
+    "time": "2026-12-16T10:06:45Z",
+    "commit": "a7779c8",
+    "python": "3.14.6",
+    "url": "http://127.0.0.1:8097",
+    "prompts": "bench/prompts.jsonl",
+    "evals": "evals/cases.jsonl",
+    "prompts_sha256": "ec51bc2fc19a72d4ffb7c32f090d4e8b3e7caea6d6bf1f617d5dfeb008ab9dc0",
+    "evals_sha256": "da197f9a5151c82ea9f056deb29e1a0c8ddaa6ba10e5af56c988d4986bdde58b",
+    "workers": 5
+  },
+  "prices": {
+    "fast_input_per_m": 1.5,
+    "fast_output_per_m": 7.5,
+    "strong_input_per_m": 3.0,
+    "strong_output_per_m": 15.0,
+    "fast_model": "gemini-4-hydrogen",
+    "strong_model": "gemini-4-neon"
+  },
+  "result": {
+    "requests": 200,
+    "errors": 5,
+    "error_rate": 0.025,
+    "p50_ms": 18757.874582894146,
+    "p99_ms": 138839.5160411019,
+    "p99_ms_uncached": 138839.5160411019,
+    "cache_hit_rate": 0.0,
+    "cost_usd_per_request": 0.029141915384615386,
+    "eval_pass_rate": 0.85,
+    "eval_asked_again": 4,
+    "typical_words": 520,
+    "with_code": 0.38974358974358975
+  }
+}

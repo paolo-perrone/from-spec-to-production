@@ -7,6 +7,7 @@ import sys
 import time
 import uuid
 from typing import Literal
+from threading import Lock
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -115,6 +116,8 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
         },
     }
 
+    metrics_lock = Lock()
+
     def _record_metrics(
         *,
         latency_ms: float,
@@ -122,15 +125,16 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
         cost_usd: float = 0.0,
         cache_hit: bool = False,
     ) -> None:
-        metrics["requests"] += 1
-        metrics["latencies_ms"].append(latency_ms)
-        if cache_hit:
-            metrics["cache_hits"] += 1
-        if model is not None:
-            bucket = metrics["by_model"].setdefault(model, {"requests": 0, "cost_usd": 0.0})
-            bucket["requests"] += 1
-            bucket["cost_usd"] += cost_usd
-            metrics["cost_usd_total"] += cost_usd
+        with metrics_lock:  # requests run in several threads at once
+            metrics["requests"] += 1
+            metrics["latencies_ms"].append(latency_ms)
+            if cache_hit:
+                metrics["cache_hits"] += 1
+            if model is not None:
+                bucket = metrics["by_model"].setdefault(model, {"requests": 0, "cost_usd": 0.0})
+                bucket["requests"] += 1
+                bucket["cost_usd"] += cost_usd
+                metrics["cost_usd_total"] += cost_usd
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:

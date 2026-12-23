@@ -31,7 +31,8 @@ def test_an_existing_result_is_never_overwritten_and_no_request_is_sent(tmp_path
 
 def test_a_run_records_its_commit_and_python_and_ends_on_the_summary(tmp_path, monkeypatch, capsys):
     def post(body):
-        return 200, {"latency_ms": 1000.0, "cost_usd": 0.01, "cached": False, "text": "paris"}
+        text = "paris" if "France" in body["prompt"] else "3 words here" if body["prompt"] == "a" else "see ```x``` here"
+        return 200, {"latency_ms": 1000.0, "cost_usd": 0.01, "cached": False, "text": text}
     monkeypatch.setattr(bench, "_make_post", lambda url, client: post)
     prompts = tmp_path / "p.jsonl"
     prompts.write_text('{"prompt": "a"}\n{"prompt": "b"}\n')
@@ -40,9 +41,12 @@ def test_a_run_records_its_commit_and_python_and_ends_on_the_summary(tmp_path, m
     out = tmp_path / "r.json"
     bench.main(["--url", "http://x", "--out", str(out), "--prompts", str(prompts), "--evals", str(cases)] + PRICES,
                env={})
-    log = json.loads(out.read_text())["log"]
+    data = json.loads(out.read_text())
+    log = data["log"]
     assert log["python"]
     assert log["commit"] or not (ROOT / ".git").exists()  # a source archive has no commit to record
+    assert data["result"]["typical_words"] == 3  # the median answer, in words
+    assert data["result"]["with_code"] == 0.5  # 1 of the 2 answers shows code
     printed = capsys.readouterr().out.splitlines()
     assert printed[-2:] == ["requests 2   errors 0   p50 1.0 s   p99 1.0 s   uncached p99 1.0 s",
                             "cost per request $0.0100   eval pass rate 1.00 (1 of 1)"]

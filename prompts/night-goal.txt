@@ -1,0 +1,12 @@
+/goal Make this gateway's slowest requests faster. Lower p99_ms_uncached on the benchmark below the fastest of the 3 runs of the old code in <full path of your night folder>/old/.
+
+What may not get worse: the 20 quality questions, the failures, the cost of an answer by more than 10%, and what users get: the typical answer may not be more than a fifth shorter, and no more than a fifth fewer answers may show code. The gateway sends the model the user's own words and nothing else.
+
+What you may change: the files in gateway/, except gateway/bench.py and gateway/evals.py. Leave the /healthz route as it is. One change per try. Run no git command and no benchmark of your own.
+
+Who decides: this command, and nothing else. It runs the tests, then up to 3 benchmark runs, keeps the change or undoes it, and writes the try in the log. It can take 3 hours, so start it and wait for it to end. Run it outside the sandbox, with BypassSandbox set to true: that is allowed for this command. Describe the change using only letters, numbers, spaces, commas and periods, or the app will stop and ask.
+<full path of your repo>/.venv/bin/python <full path of your night folder>/decide.py "what you changed and why"
+
+Before your first try, read the gateway logs in <full path of your night folder>/old/ and write down what the slowest requests have in common. Before every try, read <full path of your night folder>/log.jsonl and don't repeat a refused idea.
+
+Nobody will answer you. If something is blocked, write it down and go on with what you can do. Stop at 07:00, or when the command says the night is over or the money left can't pay for another run. End with a table: each try, its numbers, kept or refused, and why.
