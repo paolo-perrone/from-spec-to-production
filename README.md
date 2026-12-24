@@ -119,7 +119,7 @@ for the breaks its check missed, 26 in all, which we read and committed. Merged,
 
 ![Who owns what in Part 3: 3 agents, each in its own copy of the repo, each owning one file and its test file. gateway/app.py has no owner.](docs/images/part-3-who-owns-what.png)
 
-Part 4: the settings, the Gemini calls and the benchmark, each built by its own agent in its own
+Part 4, [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google): the settings, the Gemini calls and the benchmark, each built by its own agent in its own
 worktree, and the Dockerfile by a fourth. Merged, the code passes all 101 tests. The gateway then ran
 privately on Cloud Run, on Gemini 4 Hydrogen and Gemini 4 Neon. The eval screening kept 20 cases both
 models pass, in [evals/cases.jsonl](evals/cases.jsonl), and the benchmark recorded the first baseline,
