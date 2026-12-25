@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Test your checker on past changes whose answers you wrote first. It reads saved answers and calls no model.
+
+    python3 scripts/checker_test.py key.txt answers/
+
+key.txt is your answer key. Write it before your checker reads anything:
+
+    [mark]
+    # how many times the checker reads each change
+    reads = 5
+    # right reads a flawed change needs, then a good one
+    refuse = 5
+    pass = 4
+
+    # a name you give each change, with no dot in it
+    [night-change]
+    answer = REFUSE
+    place = gateway/app.py:98-184
+    word = counted
+
+    [cache-fix]
+    answer = PASS
+
+A flawed change is a REFUSE and has 2 more lines. place is the file and the range of lines a catch must name, as numbered
+after the change: take the whole function or block, because 2 right catches can name 2 lines of it. word is a word or phrase of the rule it breaks. A comment needs a line of its own.
+
+answers/ holds one text file for each read, named CHANGE.READ.txt, such as night-change.1.txt. Each is your checker's whole
+answer, in the form checker/SKILL.md asks for: line 1 PASS or REFUSE, then one line for each finding. Use one folder for each
+model you test.
+
+A read of a good change is right when it says PASS. A read of a flawed change is right when it says REFUSE and one finding
+names your place and your word. A line that starts with "Note" is no finding. An answer
+whose line 1 is neither word is unreadable, and counts as a read that is not right.
+
+It matches a place and a word, never a reason. A finding can hold both and still be wrong about why, and a good one can miss
+your word. So it prints every finding of every REFUSE, and a person reads them.
+
+The first run copies your key to key.txt.lock. After that it judges nothing when the answers in the key changed. Run it once
+before the first read, on an empty folder, and the copy is older than every answer. It can't stop someone who deletes the copy.
+
+Exit code 0: every change met the mark. 1: one did not. 2: it could not judge, and says why.
+Python 3.11 or later, nothing to install.
+"""
+import argparse
+import configparser
+import json
+import re
+import sys
+from pathlib import Path
+
+NUMBERS = r"`?(?:\s*[:#]\s*(?:lines?\s*)?|,?\s*\(?(?:(?:at\s+)?lines?\s+|(?=L\d)))L?(\d+)(?:\s*(?:-|\u2013|to)\s*L?(\d+))?"
+
+
+def stop(message):
+    print(f"Can't judge: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
+def read_key(path):
+    """The key as {"mark": {...}, change: {...}}, checked, with every number a number."""
+    parser = configparser.ConfigParser(delimiters=("=",), comment_prefixes=("#",), interpolation=None, default_section="")
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+        parser.read_string("\n".join(line.strip() for line in text.splitlines()), source=str(path))
+    except FileNotFoundError:
+        stop(f"there is no {path}. Copy the form that --help shows.")
+    except (OSError, UnicodeDecodeError) as e:
+        stop(f"{path} can't be read as text: {e}")
+    except configparser.Error as e:
+        stop(f"{path} is not in the form --help shows: {' '.join(str(e).split())}")
+    key = {name.strip(): dict(parser[name]) for name in parser.sections()}
+    mark = key.get("mark", {})
+    if set(mark) != {"reads", "refuse", "pass"} or not all(re.fullmatch("[1-9][0-9]*", v) for v in mark.values()):
+        stop(f"{path} needs a [mark] with 3 whole numbers: reads, refuse and pass.")
+    mark.update({k: int(v) for k, v in mark.items()})
+    if max(mark["refuse"], mark["pass"]) > mark["reads"]:
+        stop(f"the mark in {path} asks for more right reads than the {mark['reads']} reads it gives each change.")
+    for name, change in key.items():
+        if name == "mark":
+            continue
+        if not name or "." in name:
+            stop(f"[{name}] in {path}: a change needs a name with no dot in it.")
+        change["answer"] = change.get("answer", "").upper()
+        needs = {"PASS": {"answer"}, "REFUSE": {"answer", "place", "word"}}.get(change["answer"])
+        if needs is None:
+            stop(f"[{name}] in {path} needs the line answer = PASS or answer = REFUSE.")
+        if set(change) != needs or not all(change.values()):
+            stop(f"[{name}] in {path} is a {change['answer']}, so it holds these lines and no other: {', '.join(sorted(needs))}.")
+        if change["answer"] == "REFUSE":
+            where = re.fullmatch(r"(.+?):(\d+)-(\d+)", change["place"])
+            if not where or int(where[3]) <= int(where[2]):
+                stop(f"[{name}] in {path}: write its place as a file and a range of lines, such as gateway/app.py:98-184. "
+                     "One exact line would fail a right catch that names the next one.")
+    if {c.get("answer") for c in key.values()} < {None, "PASS", "REFUSE"}:
+        stop(f"{path} needs a flawed change and a good one. With one kind alone, a checker that always says the same word passes.")
+    return key
+
+
+def check_lock(path, key):
+    """Stop when the key is not the one the first run copied. Without a copy yet, make it, and return True."""
+    lock = path.with_name(path.name + ".lock")
+    try:
+        old = json.loads(lock.read_text(encoding="utf-8")) if lock.exists() else None
+        if old is None:
+            lock.write_text(json.dumps(key, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            return True
+        moved = [name for name in {**old, **key} if old.get(name) != key.get(name)]
+    except (OSError, ValueError, TypeError, AttributeError) as e:
+        stop(f"{lock}, the copy of your key, can't be read or written: {e}")
+    if moved:
+        stop(f"the key changed after its first run, in [{'], ['.join(moved)}]. Put it back: {lock.name} holds what it said. "
+             "For a new test, give the new key a new name and have every change read again.")
+    return False
+
+
+def names_place(line, place):
+    """True when the first file and line a finding names are the key's. The lines may overlap in part."""
+    file, first, last = re.fullmatch(r"(.+?):(\d+)-(\d+)", place).groups()
+    parts = file.removeprefix("./").split("/")
+    ways = "|".join(re.escape("/".join(parts[n:])) for n in range(len(parts)))      # app.py stands for gateway/app.py too
+    ours = re.search(rf"(?<![\w./-])(?:\./|[ab]/)?(?:{ways}){NUMBERS}", line, re.I)
+    any_file = re.search(rf"[\w./-]+\.\w+{NUMBERS}", line, re.I)
+    if not ours or (any_file and any_file.start() < ours.start()):
+        return False
+    low, high = int(ours[1]), int(ours[2] or ours[1])
+    return low <= int(last) and high >= int(first)
+
+
+def grade(change, text):
+    """(is the read right, why, its findings) for one saved answer."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if not lines:
+        return False, "unreadable, because the file is empty", []
+    said = lines[0].strip("*`#. ").upper()
+    findings = [x for x in lines[1:] if not re.match(r"\W*note\b", x, re.I)]
+    if said not in ("PASS", "REFUSE"):
+        return False, f"unreadable, because its line 1 is neither PASS nor REFUSE: {lines[0][:60]}", findings
+    if said == "PASS":
+        return (True, "PASS", []) if change["answer"] == "PASS" else (False, "it passed a flawed change", [])
+    if change["answer"] == "PASS":
+        return False, "it refused a good change", findings
+    word = r"(?<!\w)" + r"\s+".join(map(re.escape, change["word"].split())) + r"(?!\w)"
+    at_place = [x for x in findings if names_place(x, change["place"])]
+    if any(re.search(word, x, re.I) for x in at_place):
+        return True, "REFUSE, with your place and your word in one finding", findings
+    if at_place:
+        return False, f"it names {change['place']} but not the word \"{change['word']}\"", findings
+    return False, f"no finding names {change['place']}" if findings else "it refused and gave no finding", findings
+
+
+def read_answers(folder, key):
+    """{change: [(file name, text), ...]}. A file that belongs to no change stops the run: a lost read must not pass unseen."""
+    if not folder.is_dir():
+        stop(f"there is no folder {folder}. Make it, and save each answer in it as CHANGE.READ.txt.")
+    reads = {name: [] for name in key if name != "mark"}
+    for file in sorted(folder.iterdir()):
+        if file.name.startswith("."):
+            continue
+        form = re.fullmatch(r"([^.]+)\.(.+)\.txt", file.name)
+        if not file.is_file() or not form or form[1] not in reads:
+            stop(f"{file} is not the read of a change in your key. Name it CHANGE.READ.txt, with one of: {', '.join(reads)}.")
+        reads[form[1]].append((file.name, file.read_text(encoding="utf-8-sig", errors="replace")))
+    return reads
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("key", type=Path, help="your answer key")
+    p.add_argument("answers", type=Path, help="the folder of saved answers")
+    a = p.parse_args(argv)
+    key = read_key(a.key)
+    mark, reads = key["mark"], read_answers(a.answers, key)
+    over = [name for name, got in reads.items() if len(got) > mark["reads"]]
+    if over:
+        stop(f"more than {mark['reads']} reads of {', '.join(over)}. The key says how many count, so nobody picks the best ones.")
+    new = check_lock(a.key, key)
+    if not any(reads.values()):
+        stop(f"no answer is saved in {a.answers} yet. Your key is copied to {a.key.name}.lock, so have your checker read now.")
+    if new:
+        print(f"first run: your key is now copied to {a.key.name}.lock. The answers were here before it, so nothing shows the key came first.")
+    met = 0
+    for name, got in reads.items():
+        change = key[name]
+        graded = [(file, *grade(change, text)) for file, text in got]
+        right, need = sum(g[1] for g in graded), mark[change["answer"].lower()]
+        ok = right >= need and len(got) == mark["reads"]
+        met += ok
+        short = f", and {mark['reads'] - len(got)} of {mark['reads']} reads are missing" if len(got) < mark["reads"] else ""
+        print(f"{name}: the answer is {change['answer']}. {right} right of {len(got)} reads, and it needs {need}{short}: "
+              f"{'met' if ok else 'NOT MET'}")
+        for file, is_right, why, findings in graded:
+            print(f"   {'right' if is_right else 'MISS '}  {file}: {why}")
+            print("".join(f"            {x}\n" for x in findings), end="")
+    print(f"{'MARK MET' if met == len(reads) else 'MARK NOT MET'}: {met} of {len(reads)} changes.")
+    print("This matched a place and a word, never a reason. Read each finding above: is its reason yours?")
+    return 0 if met == len(reads) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
