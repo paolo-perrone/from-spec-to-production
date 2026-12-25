@@ -16,3 +16,14 @@ What we do with the counts, whichever way they fall. All of them are printed.
   1 fault hid it.
   The gap is under 5: the issue says the reads don't show that the dearer model is the safer pick.
   Neither catches it in 5 of 10: the issue says so, and that a person has to read after either one.
+
+Added on 2026-12-25 after the first 19 reads, and before any read of the kind below.
+
+The first 19 reads all answered PASS. The function that records the costs, _record_metrics, is not in the diff they got: git diff shows changed
+lines with 3 lines around them, and this function did not change. 3 of Neon's notes say so. With git diff -W each function a change touches is shown
+whole, and this one is in it.
+What is read now: the same change made with git diff -W (change-whole-functions.diff). Nothing else differs: skill file, spec, ticket, models, level.
+10 reads on each model. The right answer, what counts as a catch and the hand reading stay as above.
+What we do with the counts, whichever way they fall. All of them are printed, beside the first 19.
+  At least 5 of 10 more catches than without -W, on a model: the issue says that what the checker was shown decided it, on this change.
+  Fewer: the issue says a fuller diff did not fix it, and drops the idea.

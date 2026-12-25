@@ -1,6 +1,7 @@
 """Read the second shift's change again, 10 times on each model, by script. Every read is a paid Gemini call.
 
     python shift/second/reread/read_again.py --cap 3 --project YOUR_PROJECT_ID     (--dry-run calls nothing)
+    ... --whole-functions     the same change, made with git diff -W: each function it touches, whole. Its answers go to reads-whole-functions.jsonl
 
 It sends what the checker's test sends: the skill file as the system instruction, then the spec, the ticket and the diff. Each answer goes to
 reads.jsonl as it lands, so a stopped run goes on where it stopped. It starts no call that could take the total past the cap.
@@ -28,9 +29,14 @@ def main():
     p.add_argument("--cap", type=float, required=True, help="dollars, over every read")
     p.add_argument("--project")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--whole-functions", action="store_true")
     a = p.parse_args()
+    global OUT
+    diff = "record/change.diff"
+    if a.whole_functions:
+        OUT, diff = HERE / "reads-whole-functions.jsonl", "reread/change-whole-functions.diff"
     skill = rr.SKILL.read_text(encoding="utf-8")
-    text = rr.message({"ticket": "tickets/2-cheaper-change.txt", "diff": "record/change.diff"}, (HERE / "SPEC-as-read.md").read_text(encoding="utf-8"),
+    text = rr.message({"ticket": "tickets/2-cheaper-change.txt", "diff": diff}, (HERE / "SPEC-as-read.md").read_text(encoding="utf-8"),
                       "base", HERE.parent)
     rows = [json.loads(l) for l in OUT.read_text(encoding="utf-8").splitlines()] if OUT.exists() else []
     if any((r["skill"], r["input"]) != (rr.sha(skill), rr.sha(text)) for r in rows):
@@ -42,7 +48,7 @@ def main():
     if a.dry_run or not todo:
         return
     dirty = subprocess.run(["git", "status", "--porcelain", "--", str(HERE.parent), str(rr.SKILL)], cwd=REPO, capture_output=True, text=True).stdout
-    if [l for l in dirty.splitlines() if not l.endswith("reads.jsonl")]:
+    if [l for l in dirty.splitlines() if not l.endswith(".jsonl")]:
         sys.exit("REFUSED: commit these first, so the record shows they came before the reads:\n" + dirty)
     call, budget, lock = rr.gemini(a.project), rr.Budget(a.cap, spent), threading.Lock()
 
