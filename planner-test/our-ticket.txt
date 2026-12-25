@@ -26,3 +26,7 @@ run, so as shipped it cannot be this ticket's done command.
 What the builder may not do for it: add a retry. Any retry breaks section 2, rule 5 and section 7, rule 7, so a
 builder that finds it needs one stops and hands the ticket back with those 2 lines named, as its skill file will
 say (section 11, rule 3 sets the same stop for a test that contradicts the spec).
+
+Added after the planner read, 2026-12-25; nothing above it changed. "Failures" in the done command are the benchmark's own
+count, over its 200 prompts: 5, 31 and 15 in the old code's 3 runs, so the lowest is 5. The logs hold 12, 32 and 18, because
+they also hold the 20 quality questions of each run.
