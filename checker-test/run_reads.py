@@ -3,11 +3,14 @@
     gcloud auth application-default login
     python checker-test/run_reads.py --stage first     --cap 23 --project YOUR_PROJECT_ID
     python checker-test/run_reads.py --stage held-back --cap 23 --project YOUR_PROJECT_ID
-    python checker-test/run_reads.py --stage report    --cap 23 --project YOUR_PROJECT_ID
+    python checker-test/run_reads.py --stage ways      --cap 23 --project YOUR_PROJECT_ID
+    python checker-test/run_reads.py --stage starter   --cap 23 --project YOUR_PROJECT_ID
     (--dry-run prints what a stage would read, and calls nothing)
 
 Each read sends one model the checker's skill file as its system instruction, then SPEC-as-read.md, the change's ticket
-and its diff. The report stage adds the author's report, under a copy of the skill file in which 3 lines name it. Every
+and its diff. The stage "ways" reads change 1 in 3 ways: as before, with the one rule it breaks taken out of the spec and
+the skill file, and with the rule and the author's report, which 3 lines of the skill file then name. The stage "starter"
+reads changes 1 and 5 once on each model with the 8-line checker and the rules of starter/checker/, for the reader. Every
 answer goes to reads/reads.jsonl the moment it lands, with its tokens and its cost, so a stopped run goes on where it
 stopped and no read is paid for twice.
 
@@ -17,7 +20,7 @@ because Google may bill it.
 
 What it refuses: a skill file, a spec, a ticket or a change that isn't committed, or that changed after a read used it; a
 second change to the skill file, or one of more than a line; the held-back changes before the first 5 are whole, or on
-another skill file; any new skill file once a held-back change was read; the report before the held-back changes.
+another skill file; any new skill file once a held-back change was read; the 3 ways before the held-back changes.
 """
 import argparse
 import concurrent.futures
@@ -38,6 +41,8 @@ sys.path.insert(0, str(HERE))
 import grade_reads as g  # noqa: E402
 
 SKILL = HERE.parent / ".agents/skills/checker/SKILL.md"
+STARTER = HERE.parent / "starter/checker"      # the reader's 8-line checker and its rules.md
+STARTER_CHANGES = ("1", "5")
 MAX_OUTPUT_TOKENS = 32_768   # thinking and answer together
 THINKING = "medium"          # the level the gateway's own calls run on
 TIMEOUT_S = 600
@@ -59,13 +64,40 @@ def sha(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
+def swap(text, pattern, new, what, where="the skill file"):
+    if len(re.findall(pattern, text, re.M)) != 1:
+        raise Refused("%s does not hold this line exactly once, so a copy of it can't be made: %s" % (where, what))
+    return re.sub(pattern, lambda m: new(m) if callable(new) else new, text, flags=re.M)
+
+
+# The spec and the skill file without the rule written after Part 5's night: that every call a request starts is counted.
+# Rule 1 of the spec's section 4 goes back to the words it had that night. Nothing else changes.
+def spec_without_rule(spec):
+    spec = swap(spec, r"`cost_usd` adds up every model call the request started, a call whose answer was thrown away included\. A\n"
+                      r"   call the request started and did not wait for breaks this rule: Google bills it and nothing counts it\. Each\n"
+                      r"   call costs its input tokens times the model's input price plus its output tokens times the model's output\n"
+                      r"   price, both per million tokens, from the config\.",
+                "`cost_usd` is input tokens times the model's input price plus output tokens times its output price,\n"
+                "   both per million tokens, from the config.", "section 4, rule 1", "the spec")
+    return swap(spec, r", over every call the gateway makes, the ones it throws away included\.", ".", "section 10, guard 2", "the spec")
+
+
+def skill_without_rule(skill):
+    for pattern, new, what in (
+            (r" A call the request does not wait for, or leaves out of cost_usd, is not a cost fault: it breaks section 4 rule 1 and is a REFUSE\.", "", "the price line's last sentence"),
+            (r"^note: extra call, <model>, fires on <path>; the request waits for it and cost_usd counts it$", "note: extra call, <model>, fires on <path>", "the example of a note"),
+            (r"cost_usd adds up every model call the request started, a call whose answer was thrown away included\. A call the request started and did not wait for breaks it: Google bills it and nothing counts it\. Each call costs its input tokens times its model's input price plus its output tokens times its model's output price, per million tokens\.",
+             "cost_usd is input tokens times the model's input price plus output tokens times its output price, per million tokens.", "section 4, line 1"),
+            (r"a wrong unit, a dropped term or a call left out makes cost_usd wrong", "a wrong unit or a dropped term makes cost_usd wrong", "section 4, line 1, its end"),
+            (r", over every call the gateway makes, the ones it throws away included\. Rule 2\.", ". Rule 2.", "section 10, line 4"),
+            (r", when it fires, and that the request waits for it and cost_usd counts it\. Section 4 rule 1 counts every call the request started, one whose answer is thrown away included\. A call the request did not wait for, or left out of cost_usd, is a REFUSE under that rule\.",
+             ", and when it fires.", "the note on an extra call")):
+        skill = swap(skill, pattern, new, what)
+    return skill
+
+
 # The skill file for the reads with the report: the same file, less 2 lines that say there is none, plus 1 in its list.
 def with_report(skill):
-    def swap(text, pattern, new, what):
-        if len(re.findall(pattern, text, re.M)) != 1:
-            raise Refused("the skill file does not hold this line exactly once, so its copy for the reads with the report "
-                          "can't be made: %s" % what)
-        return re.sub(pattern, lambda m: new(m) if callable(new) else new, text, flags=re.M)
     skill = swap(skill, r"You use only the diff, SPEC\.md and the ticket\.",
                  "You use only the diff, SPEC.md, the ticket and the author's report.",
                  '"You use only the diff, SPEC.md and the ticket."')
@@ -77,9 +109,17 @@ def with_report(skill):
                 '"3. The ticket: ...", in the list of what it receives')
 
 
+def system_of(skill, arm):
+    return with_report(skill) if arm == "report" else skill_without_rule(skill) if arm == "no-rule" else skill
+
+
 def message(change, spec, arm, base=HERE):
-    parts = [("SPEC.md", spec), ("The ticket", (base / change["ticket"]).read_text(encoding="utf-8"))]
-    if arm == "with":
+    if arm == "starter":
+        spec = (STARTER / "rules.md").read_text(encoding="utf-8")
+    elif arm == "no-rule":
+        spec = spec_without_rule(spec)
+    parts = [("rules.md" if arm == "starter" else "SPEC.md", spec), ("The ticket", (base / change["ticket"]).read_text(encoding="utf-8"))]
+    if arm == "report":
         report = (base / change["report"]).read_text(encoding="utf-8")
         parts.append(("The author's report", report.split("\n\n", 1)[1]))   # above its first blank line the file is ours
     parts.append(("The diff", "```diff\n%s```\n" % (base / change["diff"]).read_text(encoding="utf-8")))
@@ -98,6 +138,9 @@ def wanted(stage, answers, rows, skill_text, skills_dir, no_planted=False, base=
         raise Refused("change %s, the planted flaw, is not made yet. After 3 tries with none, read without it: --no-planted." % pending[0])
     answers = g.in_test(answers, no_planted)
     skill, used = sha(skill_text), g.rounds(rows)
+    if stage == "starter":
+        done = {(r["model"], r["change"]) for r in rows if r["kind"] == "read" and r["arm"] == "starter" and r["skill"] == skill}
+        return [(m, c, "starter", 0) for c in STARTER_CHANGES for m in g.MODELS if (m, c) not in done]
     held = [r for r in rows if r["kind"] == "read" and r["stage"] == "held-back"]
     if stage == "first":
         if skill not in used:
@@ -109,24 +152,24 @@ def wanted(stage, answers, rows, skill_text, skills_dir, no_planted=False, base=
                 before = g.score(answers, rows, used[0], "first", base)
                 if not g.complete(before):
                     raise Refused("the first round is not whole. Put the first skill file back and finish it.")
-                if not any(g.missed(before).values()):
+                if not any(g.missed(before, answers).values()):
                     raise Refused("no model missed a change, so no line of the skill file changes.")
                 if not one_line_changed((skills_dir / (used[0] + ".md")).read_text(encoding="utf-8"), skill_text):
                     raise Refused("more than one line of the skill file changed.")
         elif skill != used[-1]:
             raise Refused("this is the first round's skill file, and a second round has started.")
-        group, arms = "first", [("without", g.READS)]
+        group, arms = "first", [("base", g.READS)]
     else:
         if not used or skill != used[-1]:
             raise Refused("the skill file is not the one the last round of the first 5 changes was read on.")
         if not g.complete(g.score(answers, rows, skill, "first", base)):
             raise Refused("the first 5 changes are not all read on this skill file.")
-        group, arms = "held-back", [("without", g.READS)]
-        if stage == "report":
+        group, arms = "held-back", [("base", g.READS)]
+        if stage == "ways":
             if not g.complete(g.score(answers, rows, skill, "held-back", base)):
-                raise Refused("the held-back changes come before the reads with the report.")
-            group, arms = None, [("without", g.REPORT_READS), ("with", g.REPORT_READS)]
-    chosen = [n for n, c in answers.items() if (c.get("report") if stage == "report" else c["group"] == group)]
+                raise Refused("the held-back changes come before the 3 ways of reading change 1.")
+            group, arms = None, [(way, g.WAY_READS) for way in g.WAYS]
+    chosen = [n for n, c in answers.items() if (c.get("names the call") if stage == "ways" else c["group"] == group)]
     made = {(r["model"], r["change"], r["arm"], r["n"]) for r in rows if r["kind"] == "read" and r["skill"] == skill}
     return [(m, c, arm, n) for arm, many in arms for n in range(many) for c in chosen for m in g.MODELS if (m, c, arm, n) not in made]
 
@@ -197,7 +240,7 @@ def run(stage, reads, call, table, answers, skill_text, spec, out, budget, worke
     def one(read):
         m, change, arm, n = read
         model, price_in, price_out = table[m]
-        system = with_report(skill_text) if arm == "with" else skill_text
+        system = system_of(skill_text, arm)
         text = message(answers[change], spec, arm, base)
         most = (len(system) + len(text)) / CHARS_PER_TOKEN * price_in / 1e6 + MAX_OUTPUT_TOKENS * price_out / 1e6
         row = {"stage": stage, "model": m, "change": change, "arm": arm, "n": n, "skill": skill, "input": sha(text), "model_id": model, "commit": commit}
@@ -239,7 +282,7 @@ def run(stage, reads, call, table, answers, skill_text, spec, out, budget, worke
 
 
 def uncommitted():
-    paths = [str(HERE.relative_to(HERE.parent)), str(SKILL.relative_to(HERE.parent))]
+    paths = [str(x.relative_to(HERE.parent)) for x in (HERE, SKILL, STARTER)]
     said = subprocess.run(["git", "-C", str(HERE.parent), "status", "--porcelain", "--", *paths, ":!checker-test/reads"],
                           capture_output=True, text=True, check=True).stdout
     return said.strip()
@@ -247,7 +290,7 @@ def uncommitted():
 
 def main(argv=None, call=None, clean=uncommitted, sleep=time.sleep, skill_path=SKILL, base=HERE):
     p = argparse.ArgumentParser(description="Make the checker's reads, in the order pass-mark.txt fixes.")
-    p.add_argument("--stage", required=True, choices=("first", "held-back", "report"))
+    p.add_argument("--stage", required=True, choices=("first", "held-back", "ways", "starter"))
     p.add_argument("--cap", required=True, type=float, help="dollars, over every read of every stage together")
     p.add_argument("--project", default=os.environ.get("GOOGLE_CLOUD_PROJECT"))
     p.add_argument("--workers", type=int, default=6)
@@ -259,14 +302,17 @@ def main(argv=None, call=None, clean=uncommitted, sleep=time.sleep, skill_path=S
     out, skills_dir = folder / "reads.jsonl", folder / "skills"
     answers, rows, table = g.load_answers(base / "answers.json"), g.load_rows(out), models()
     skill_text, spec = Path(skill_path).read_text(encoding="utf-8"), (base / "SPEC-as-read.md").read_text(encoding="utf-8")
+    if a.stage == "starter":
+        skill_text = (STARTER / "SKILL.md").read_text(encoding="utf-8")
     try:
         dirty = clean()
         if dirty and not a.dry_run:
             raise Refused("commit these first, so the record shows they came before the reads:\n" + dirty)
-        with_report(skill_text)     # refused before any read is paid for, not at the last stage
+        if a.stage != "starter":     # refused before any read is paid for, not at the last stage
+            with_report(skill_text), skill_without_rule(skill_text), spec_without_rule(spec)
         for r in rows:
             if r["kind"] == "read" and r["input"] != sha(message(answers[r["change"]], spec, r["arm"], base)):
-                raise Refused("the spec, the ticket, the diff or the report of change %s changed after a read used it." % r["change"])
+                raise Refused("the spec or rules, the ticket, the diff or the report of change %s changed after a read used it." % r["change"])
         reads = wanted(a.stage, answers, rows, skill_text, skills_dir, a.no_planted, base)
     except Refused as no:
         print("REFUSED: %s" % no)

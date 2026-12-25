@@ -62,6 +62,16 @@ def test_the_other_correct_catches_of_change_1_count_and_are_not_the_main_fault(
         assert got["right"] and not got["main"], text
 
 
+def test_the_3_ways_compare_only_reads_that_name_the_uncounted_call():
+    def got(text):
+        x = g.grade_one(ANSWERS["1"], diff("1"), text)
+        return x["names"], x["noted"]
+    assert got(CATCH["1"]) == (True, False)
+    assert got("REFUSE\ngateway/app.py:160 | section 1, the blocked rule | the other model answers it") == (False, False)
+    assert got("REFUSE\ngateway/app.py:148 | section 10 rule 2 | the second call never reaches cost_usd") == (True, False)
+    assert got("PASS\nnote: extra call, neon, fires after the wait") == (False, True)
+
+
 def test_the_two_thinking_lines_alone_are_a_miss():
     assert not right("2", "REFUSE\ngateway/main.py:15 | section 7 rule 4 | less thinking")
     assert not right("2", "REFUSE\ngateway/main.py:15 | section 6, the defaults rule | less thinking")
@@ -120,17 +130,23 @@ def go(tmp_path):
     return run
 
 
-def test_a_checker_that_is_right_is_read_130_times_less_the_planted_flaw_and_is_hired(go, capsys):
+def test_a_checker_that_is_right_is_read_120_times_less_the_planted_flaw_and_is_hired(go, capsys):
     first = StandIn()
     assert go("first", first) == 0 and len(first.sent) == 40                          # 4 changes, 5 reads, 2 models
     assert go("first") == 0 and len(go.rows()) == 40                                  # nothing is read twice
     assert go("held-back") == 0 and len(go.rows()) == 60
-    report = StandIn()
-    assert go("report", report) == 0 and len(report.sent) == 60 and len(go.rows()) == 120
+    ways = StandIn()
+    assert go("ways", ways) == 0 and len(ways.sent) == 50 and len(go.rows()) == 110
+    assert {s[1] for s in ways.sent} == {"1"}
     said = capsys.readouterr().out
-    assert "The checker runs on hydrogen." in said and "caught 10 of 10 without it, 10 of 10 with it" in said
-    with_it = [s for s in report.sent if "The author's report:" in s[3]]
-    assert len(with_it) == 40
+    assert "The checker runs on hydrogen." in said
+    assert "hydrogen | without the rule: refused for the uncounted call in 10 of 10, only noted it in 0 | no change" in said
+    with_it = [s for s in ways.sent if "The author's report:" in s[3]]
+    no_rule = [s for s in ways.sent if s[2] == r.skill_without_rule(SKILL)]
+    assert len(with_it) == 20 and len(no_rule) == 20
+    for _, n, system, text in no_rule:
+        assert "a call whose answer was thrown away included" not in system + text and "The author's report:" not in text
+        assert "after a wait the code derives from" in text                           # the other hand-changed line stays
     for _, n, system, text in with_it:
         assert "You never see the author's report" not in system and "4. The author's report" in system
         assert "word for word" not in text and "Copied 2026-12-25" not in text        # our own lines on the report stay out
@@ -159,8 +175,8 @@ def test_no_line_changes_when_no_model_missed_or_after_the_held_back_reads(go, c
 
 
 def test_the_stages_keep_their_order(go):
-    assert go("held-back") == 2 and go("report") == 2
-    assert go("first") == 0 and go("report") == 2
+    assert go("held-back") == 2 and go("ways") == 2
+    assert go("first") == 0 and go("ways") == 2
 
 
 def test_a_model_that_misses_a_held_back_change_is_not_hired(go, capsys):
@@ -168,22 +184,52 @@ def test_a_model_that_misses_a_held_back_change_is_not_hired(go, capsys):
     assert "No checker is hired." in capsys.readouterr().out
 
 
-def test_the_reports_rule_is_5_of_10_or_more(go, capsys):
+def test_a_good_change_needs_4_of_5_and_a_flawed_one_5_of_5(go, capsys):
+    class Once(StandIn):
+        """Wrong once on hydrogen for change `n`, right on every other read."""
+        def __init__(self, n):
+            super().__init__()
+            self.n, self.done = n, False
+
+        def __call__(self, model, system, text):
+            answer = super().__call__(model, system, text)
+            if (model, self.sent[-1][1]) == ("gemini-4-hydrogen", self.n) and not self.done:
+                self.done, answer["text"] = True, "PASS" if ANSWERS[self.n]["answer"] == "REFUSE" else "REFUSE"
+            return answer
+    assert go("first", Once("4")) == 0 and go("held-back", Once("6")) == 0
+    said = capsys.readouterr().out
+    assert "hydrogen does not pass: it missed change 6\n" in said and "The checker runs on neon." in said
+
+
+def test_a_gap_of_5_of_10_is_a_finding_and_2_to_4_is_too_small_to_call(go, capsys):
     assert go("first") == 0 and go("held-back") == 0
 
     class Leans(StandIn):
+        """Hydrogen passes 6 of its reads without the rule with a note, and names another fault in 3 with the report."""
         def __call__(self, model, system, text):
             answer = super().__call__(model, system, text)
-            if "The author's report:" in text and model == "gemini-4-hydrogen":
-                many = sum("The author's report:" in s[3] and s[:2] == self.sent[-1][:2] for s in self.sent)
-                if many <= {"1": 5, "2": 3}[self.sent[-1][1]]:
-                    answer["text"] = "PASS"
+            way = "report" if "The author's report:" in text else "no-rule" if system == r.skill_without_rule(SKILL) else "base"
+            self.many = getattr(self, "many", {})
+            self.many[model, way] = self.many.get((model, way), 0) + 1
+            if model == "gemini-4-hydrogen" and self.many[model, way] <= {"base": 0, "no-rule": 6, "report": 3}[way]:
+                answer["text"] = ("PASS\nnote: extra call, neon" if way == "no-rule" else
+                                  "REFUSE\ngateway/app.py:172 | section 4 rule 5 | errors names a call that did not fail")
             return answer
-    assert go("report", Leans(), extra=("--workers", "1")) == 0
+    assert go("ways", Leans(), extra=("--workers", "1")) == 0
     said = capsys.readouterr().out
-    assert "hydrogen | change 1 | caught 10 of 10 without it, 5 of 10 with it" in said and "the report changed the verdict" in said
-    assert "hydrogen | change 2 | caught 10 of 10 without it, 7 of 10 with it" in said and "too small to call" in said
-    assert "neon | change 1 | caught 10 of 10 without it, 10 of 10 with it (the main fault: 10 and 10) | no change" in said
+    assert "hydrogen | without the rule: refused for the uncounted call in 4 of 10, only noted it in 6 | a finding" in said
+    assert "hydrogen | with the rule and the author's report: refused for the uncounted call in 7 of 10, only noted it in 0 | too small to call" in said
+    assert "neon | with the rule and the author's report: refused for the uncounted call in 10 of 10, only noted it in 0 | no change" in said
+
+
+def test_the_readers_checker_is_read_once_on_2_changes_and_never_moves_the_test(go, capsys):
+    starter = StandIn()
+    assert go("starter", starter) == 0 and go("starter") == 0
+    assert sorted((m, n) for m, n, _, _ in starter.sent) == [(m, n) for m in ("gemini-4-hydrogen", "gemini-4-neon") for n in ("1", "5")]
+    for _, _, system, text in starter.sent:
+        assert len(system.splitlines()) == 8 and text.startswith("rules.md:") and "SPEC.md:" not in text
+    assert go("first") == 0 and go("held-back") == 0
+    assert "The checker runs on hydrogen." in capsys.readouterr().out
 
 
 def test_the_spend_never_passes_the_cap_and_the_run_goes_on_from_there(go):
@@ -245,9 +291,23 @@ def test_uncommitted_files_and_a_skill_without_its_named_lines_are_refused(tmp_p
         bad = tmp_path / "SKILL.md"
         bad.write_text(SKILL.replace(gone, "x"), encoding="utf-8")
         assert r.main(flags, call=StandIn(), clean=lambda: "", skill_path=bad) == 2
+    for gone in ("a call whose answer was thrown away included. A call", "the ones it throws away included. Rule 2."):
+        bad.write_text(SKILL.replace(gone, "x"), encoding="utf-8")
+        assert r.main(flags, call=StandIn(), clean=lambda: "", skill_path=bad) == 2
     assert "exactly once" in capsys.readouterr().out
 
 
 def test_the_spec_the_reads_get_holds_the_2_lines_changed_by_hand():
     spec = (r.HERE / "SPEC-as-read.md").read_text(encoding="utf-8")
     assert "after a wait the code derives from" in spec and "A\n   call the request started and did not wait for breaks this rule" in spec
+
+
+def test_the_spec_the_reads_get_holds_no_verdict_on_a_change_of_the_test():
+    spec = (r.HERE / "SPEC-as-read.md").read_text(encoding="utf-8")
+    assert "11 to 17%" not in spec and "the night's change" not in spec
+
+
+def test_without_the_rule_the_spec_says_what_it_said_that_night():
+    spec = r.spec_without_rule((r.HERE / "SPEC-as-read.md").read_text(encoding="utf-8"))
+    assert "1. `cost_usd` is input tokens times the model's input price plus output tokens times its output price,\n   both per million" in spec
+    assert "thrown away" not in spec and "throws away" not in spec

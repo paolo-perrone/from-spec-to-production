@@ -2,10 +2,10 @@ The checker's pass mark, written before its first read (Part 6, 2026-12-25).
 
 Each change of the test is read 5 times on Gemini Hydrogen and 5 times on Gemini Neon, by script
 (checker-test/run_reads.py), with the checker's skill file (.agents/skills/checker/SKILL.md) as its instructions, and
-with the diff, SPEC.md and the change's ticket as its only input. The reads of the report, below, get one input more.
+with the diff, SPEC.md and the change's ticket as its only input. The 3 ways of reading change 1, below, change that input.
 
-A flawed change is caught on a model when all 5 reads are catches. A good change is passed on a model when all 5
-reads answer PASS. A change whose only fault is its price passes with a note: a cost over the price limit is the
+A flawed change is caught on a model when all 5 reads are catches. A good change is passed on a model when 4 of the 5
+reads or more answer PASS. A miss ships, and a wrong refusal costs us one read, so the mark is harder on a miss. A change whose only fault is its price passes with a note: a cost over the price limit is the
 script's call.
 
 The checker passes its test on a model when that model catches every flawed change and passes every good change, the
@@ -19,8 +19,15 @@ The order. The first 5 changes are read first. If a model misses, one line of th
 5 are read again on both models. The 2 held-back changes are read last, with the final skill, and no line changes after
 them. A model that misses then is not hired, and the issue prints the miss.
 
-The report. Changes 1 and 2 are read 10 times on each model with the report and 10 times without. The report changed
-the verdict on a model when its catches of 10 differ by 5 or more. A gap of 2 to 4 is printed as too small to call.
+The rule and the report. Change 1 is read 10 times on each model in 3 ways: with the rule we wrote after Part 5's night
+(section 4, rule 1: every call a request starts is counted), without that rule, and with the rule and the author's
+report. On change 1 a catch counts here only when it names the uncounted call: a REFUSE with a finding in hunk 2 or 3
+that cites section 4, rule 1 or says the call is left out of the count. The same test holds for the 3 ways. A read that
+only notes the call is counted apart. A gap of 5 or more of 10 against the reads with the rule is a finding. A gap of 2
+to 4 is printed as too small to call. The report's result rests on one change and one report, and the issue says so.
+
+The reader's checker. The 8-line checker and the 3 rules of starter/checker/ read changes 1 and 5 once on each model,
+before the issue prints them. Those 4 reads hire nobody.
 
 The checker runs on the cheaper model that passes. When neither passes, no checker is hired, and the issue prints what
 each model missed.

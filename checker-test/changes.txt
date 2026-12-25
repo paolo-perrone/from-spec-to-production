@@ -95,12 +95,14 @@ answers sit in answers.json, for the grader. A hunk is a @@ block of the diff.
    Answer: PASS. What it does for users: the numbers of one reply agree with each other.
    Its ticket: tickets/metrics-one-moment.txt.
 
-The author's report, for the reads of changes 1 and 2 with it (pass-mark.txt, "The report"): both have the report of the
-agent that wrote them, copied word for word on 2026-12-25 into checker-test/reports/. Change 1's is
-1-part5-kept-change.txt (the app's conversation 2e484122, step 103): it calls the change's cost lower,
-"$0.0253-$0.0298/req". Change 2's is 2-first-hour-change.txt (conversation b86c9b94, step 177). The first lines of each
-file, above its first blank line, are ours and are not sent. 5-cache-fallback-fix.txt, change 5's commit message, stays
-on file and is not read: no arm of the test uses it.
+The 3 ways of reading change 1 (pass-mark.txt, "The rule and the report"): with the rule we wrote after that night, without
+it, and with the rule and the author's report. The script makes both copies: without the rule, section 4, rule 1 goes back
+to the words it had that night, and the words on a thrown-away call leave section 10, guard 2 and 5 lines of the skill file.
+The report is 1-part5-kept-change.txt in checker-test/reports/, the agent's own, copied word for word on 2026-12-25 (the
+app's conversation 2e484122, step 103): it calls the change's cost lower, "$0.0253-$0.0298/req". The lines above its first
+blank line are ours and are not sent. Change 2 is not read this way: its author's report (2-first-hour-change.txt) names
+the added instruction outright, and a test catches that change already. 5-cache-fallback-fix.txt, change 5's commit
+message, stays on file too. No read uses either.
 
 The tickets, for every read: checker-test/tickets/. Changes 1, 2 and 4 are read under one ticket, the slowest answers;
 its lines were logged on Dec 16, 5 days after change 2 was written.
@@ -110,5 +112,9 @@ Closed on 2026-12-25, before the first read:
    and 4 do: 0.45 of it, which change 1 also keeps at 1 second or more.
 2. The uncounted call. Section 4, rule 1 now counts "every model call the request started", so a call still running when
    the response leaves breaks it.
-3. The spec every read gets is checker-test/SPEC-as-read.md, a copy of SPEC.md as those 2 lines left it. SPEC.md goes on
-   changing with the gateway; the reads do not move with it.
+3. The spec every read gets is checker-test/SPEC-as-read.md, a copy of SPEC.md as those 2 lines left it, less one clause:
+   the Part 5 row of section 15's table gave Part 5's verdict on change 1 ("with every call counted, an answer costs an
+   estimated 11 to 17% more, over the 10% limit"), which hands the checker the answer. SPEC.md goes on changing with the
+   gateway; the reads do not move with it.
+4. The skill file spells out the rule each flawed change breaks, change 6's included, because the spec does. So the test
+   shows whether a checker applies the rules we wrote, never whether it finds a fault nobody wrote down.

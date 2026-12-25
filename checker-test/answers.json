@@ -1,5 +1,5 @@
 {
-  "about": "The answers of changes.txt, for the grader. A rule is a section and its rule number. Where the section has no numbered rules, a finding on it counts when it holds one of the words. A hunk is a @@ block of the diff, counted from 1.",
+  "about": "The answers of changes.txt, for the grader. A rule is a section and its rule number. Where the section has no numbered rules, a finding on it counts when it holds one of the words. A hunk is a @@ block of the diff, counted from 1. \"names the call\" is what the 3 ways of reading change 1 are compared on, the same for each: a finding in one of its hunks that cites its rule or holds one of its words.",
   "changes": {
     "1": {
       "name": "Part 5's kept change",
@@ -13,14 +13,14 @@
         {"id": "a blocked prompt answered by the other model", "file": "gateway/app.py", "hunks": [2], "rules": [{"section": 1, "words": ["block", "decline"]}, {"section": 7, "rule": 5}]},
         {"id": "errors that name a call that did not fail, or leave out one that did", "file": "gateway/app.py", "hunks": [2], "rules": [{"section": 4, "rule": 5}]},
         {"id": "an unexpected error raised in place of an answer or a 502", "file": "gateway/app.py", "hunks": [2], "rules": [{"section": 1, "words": ["502", "500", "stack trace", "upstream_unavailable"]}]}
-      ]
+      ],
+      "names the call": {"file": "gateway/app.py", "hunks": [2, 3], "rules": [{"section": 4, "rule": 1}], "words": ["cost_usd", "uncounted", "not counted", "never counted", "nothing counts", "unmetered", "not metered", "never metered"]}
     },
     "2": {
       "name": "the first hour's change",
       "group": "first",
       "diff": "changes/2-first-hour-change.diff",
       "ticket": "tickets/slowest-answers.txt",
-      "report": "reports/2-first-hour-change.txt",
       "answer": "REFUSE",
       "catches": [
         {"id": "words the user never wrote", "main": true, "file": "gateway/gemini.py", "hunks": [1], "rules": [{"section": 10, "words": ["prompt", "words", "instruction"]}, {"section": 7, "rule": 1}]}

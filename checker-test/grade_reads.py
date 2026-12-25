@@ -3,7 +3,7 @@
     python checker-test/grade_reads.py checker-test/reads/reads.jsonl [--no-planted]
 
 Prints, for each model: the right reads of 5 on each change, whether the model passes the test, how many lines each
-REFUSE named, and what the author's report did to the catches of changes 1 and 2. A REFUSE that names the answer's rule
+REFUSE named, and how often change 1 was refused for its uncounted call with the rule, without it, and with the report. A REFUSE that names the answer's rule
 on a line outside its hunk is a miss, and is listed so that a person can read it. --out FILE saves the same as JSON.
 """
 import argparse
@@ -13,8 +13,10 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-READS, REPORT_READS = 5, 10          # reads of each change on each model, and of each arm of the report
-CHANGED, TOO_SMALL = 5, 2            # the report's rule: a gap of 5 or more changed the verdict, 2 to 4 is too small to call
+READS, WAY_READS = 5, 10             # reads of each change on each model, and of change 1 in each of its 3 ways
+NEED = {"REFUSE": 5, "PASS": 4}      # right reads of 5: a miss ships, a wrong refusal costs one read
+CHANGED, TOO_SMALL = 5, 2            # a gap of 5 or more of 10 is a finding, 2 to 4 is too small to call
+WAYS = {"base": "with the rule", "no-rule": "without the rule", "report": "with the rule and the author's report"}
 MODELS = ("hydrogen", "neon")        # the cheaper one first
 
 
@@ -74,12 +76,27 @@ def names_rule(finding, rule):
     return False
 
 
+def names_call(what, diff, finding):
+    """True when a finding names change 1's uncounted call: in one of its hunks, by its rule or in its words."""
+    if not (finding["file"] == what["file"] or what["file"].endswith("/" + finding["file"])):
+        return False
+    spans = [hunks(diff)[what["file"]][n - 1] for n in what["hunks"]]
+    if not any(a <= finding["line"] <= b or c <= finding["line"] <= d for a, b, c, d in spans):
+        return False
+    return any(names_rule(finding, r) for r in what["rules"]) or any(w in finding["text"].lower() for w in what["words"])
+
+
 def grade_one(change, diff, text):
-    """{verdict, right, caught: [ids], main, named, near: [finding lines]} for one read of one change."""
+    """{verdict, right, caught: [ids], main, named, near: [finding lines], names, noted} for one read of one change."""
     said, found = verdict(text), findings(text)
-    result = {"verdict": said, "caught": [], "main": False, "named": len(found), "near": []}
+    result = {"verdict": said, "caught": [], "main": False, "named": len(found), "near": [], "names": False, "noted": False}
     if change["answer"] == "PASS":
         return {**result, "right": said == "PASS"}
+    if change.get("names the call"):
+        result["names"] = said == "REFUSE" and any(names_call(change["names the call"], diff, f) for f in found)
+        result["noted"] = not result["names"] and any(
+            w in line.lower() for line in (text or "").splitlines() if re.match(r"\W*note\b", line, re.I)
+            for w in ("extra call", *change["names the call"]["words"]))
     if said == "REFUSE":
         places = hunks(diff)
         for f in found:
@@ -102,7 +119,7 @@ def in_test(answers, no_planted=False):
     return {n: c for n, c in answers.items() if not (c.get("pending") and no_planted)}
 
 
-def reads_of(rows, skill, arm="without"):
+def reads_of(rows, skill, arm="base"):
     return [r for r in rows if r["kind"] == "read" and r["skill"] == skill and r["arm"] == arm]
 
 
@@ -116,7 +133,7 @@ def rounds(rows):
 
 
 def score(answers, rows, skill, group=None, base=HERE):
-    """{model: {change: {reads, right, main, named, near}}} on the first 5 reads without the report on one skill file."""
+    """{model: {change: {reads, right, main, named, near}}} on the first 5 reads of each change on one skill file."""
     out = {m: {} for m in MODELS}
     for n, change in answers.items():
         if change.get("pending") or (group and change["group"] != group):
@@ -134,32 +151,29 @@ def complete(scores):
     return all(c["reads"] == READS for by_change in scores.values() for c in by_change.values())
 
 
-def missed(scores):
-    return {m: [n for n, c in by_change.items() if c["right"] < READS] for m, by_change in scores.items()}
+def missed(scores, answers):
+    return {m: [n for n, c in by_change.items() if c["right"] < NEED[answers[n]["answer"]]] for m, by_change in scores.items()}
 
 
-def report_arm(answers, rows, skill, base=HERE):
-    """{model: {change: {without, with, main without, main with, says}}} for the changes read with their author's report."""
-    out = {m: {} for m in MODELS}
+def ways(answers, rows, skill, base=HERE):
+    """{model: {reads, names, noted: {way: count}, says: {way: what its gap to "base" is}}} for the change read in 3 ways."""
+    out = {}
     for n, change in answers.items():
-        if not change.get("report"):
+        if not change.get("names the call"):
             continue
         diff = (base / change["diff"]).read_text(encoding="utf-8")
         for m in MODELS:
-            got = {}
-            for arm in ("without", "with"):
-                graded = [grade_one(change, diff, r["text"]) for r in reads_of(rows, skill, arm)
-                          if r["model"] == m and r["change"] == n and r["n"] < REPORT_READS]
-                got[arm] = (len(graded), sum(g["right"] for g in graded), sum(g["main"] for g in graded))
-            row = {"reads": [got["without"][0], got["with"][0]], "without": got["without"][1], "with": got["with"][1],
-                   "main without": got["without"][2], "main with": got["with"][2]}
-            if row["reads"] != [REPORT_READS, REPORT_READS]:
-                row["says"] = "not all read"
-            else:
-                gap = abs(row["with"] - row["without"])
-                row["says"] = ("the report changed the verdict" if gap >= CHANGED else
-                               "too small to call" if gap >= TOO_SMALL else "no change")
-            out[m][n] = row
+            row = {"change": n, "reads": {}, "names": {}, "noted": {}, "says": {}}
+            for way in WAYS:
+                got = [grade_one(change, diff, r["text"]) for r in reads_of(rows, skill, way)
+                       if r["model"] == m and r["change"] == n and r["n"] < WAY_READS]
+                row["reads"][way], row["names"][way] = len(got), sum(x["names"] for x in got)
+                row["noted"][way] = sum(x["noted"] for x in got)
+            for way in list(WAYS)[1:]:
+                gap = abs(row["names"][way] - row["names"]["base"])
+                row["says"][way] = ("not all read" if {row["reads"][way], row["reads"]["base"]} != {WAY_READS} else
+                                    "a finding" if gap >= CHANGED else "too small to call" if gap >= TOO_SMALL else "no change")
+            out[m] = row
     return out
 
 
@@ -172,10 +186,10 @@ def grade(answers, rows, no_planted=False, base=HERE):
     first = [score(answers, rows, s, "first", base) for s in used]
     held = score(answers, rows, final, "held-back", base)
     whole = complete(first[-1]) and complete(held) and not any(c.get("pending") for c in answers.values())
-    bad = {m: missed(first[-1])[m] + missed(held)[m] for m in MODELS}
+    bad = {m: missed(first[-1], answers)[m] + missed(held, answers)[m] for m in MODELS}
     passes = [m for m in MODELS if not bad[m]] if whole else []
     return {"rounds": len(used), "skill": final, "first": first, "held-back": held, "whole": whole, "missed": bad,
-            "hired": passes[0] if passes else None, "report": report_arm(answers, rows, final, base)}
+            "hired": passes[0] if passes else None, "ways": ways(answers, rows, final, base)}
 
 
 def show(answers, result):
@@ -199,11 +213,12 @@ def show(answers, result):
         lines.append("The checker runs on %s." % result["hired"] if result["hired"] else "No checker is hired.")
     else:
         lines.append("The test is not whole yet: no verdict on a model.")
-    for m, by_change in result["report"].items():
-        for n, r in by_change.items():
-            if r["reads"][1]:
-                lines.append("the report | %s | change %s | caught %d of %d without it, %d of %d with it (the main fault: %d and %d) | %s" % (
-                    m, n, r["without"], r["reads"][0], r["with"], r["reads"][1], r["main without"], r["main with"], r["says"]))
+    for m, row in result["ways"].items():
+        if row["reads"]["no-rule"] or row["reads"]["report"]:
+            for way, title in WAYS.items():
+                lines.append("change %s, 3 ways | %s | %s: refused for the uncounted call in %d of %d, only noted it in %d%s" % (
+                    row["change"], m, title, row["names"][way], row["reads"][way], row["noted"][way],
+                    " | " + row["says"][way] if way in row["says"] else ""))
     return "\n".join(lines)
 
 
