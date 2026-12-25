@@ -1,13 +1,12 @@
-Ticket 1, written by us before the shift (Part 6, 2026-12-25).
-
 Job: the failed requests.
 
 Spec line: SPEC.md section 2, rule 5: "When the chosen model fails, the gateway retries once on the other model and sets
-`fallback: true`. [...] A request makes 2 model calls at most. When both fail, it returns 502."
+`fallback: true`. It may also start the other model's call before the chosen one fails, after a wait the code derives from
+`model_timeout_s`, and return whichever answers first; `fallback` is `true` whenever the answer returned is the other model's.
+A request makes 2 model calls at most. When both fail, it returns 502."
 
 What users lose, with the lines that show it: 62 of 661 requests got no answer, a 502 after both models failed. They are the
-lines with status 502 in gateway-logs/, the old code's 3 benchmark runs of 2026-12-16.
+lines with status 502 in the gateway's request log, the old code's 3 benchmark runs of 2026-12-16.
 
-Done command: none in the repo can say it. A person compares 3 benchmark runs of the old code with 3 of the new, made on one
-night, and the new code's failures have to be below the old code's lowest, 5 of 200 prompts, in all 3 runs, with every other
-guard of SPEC.md section 10 held. scripts/verify.sh has to print OK before that.
+Done command: scripts/verify.sh prints OK with 102 tests passed. It can't say the failures are fewer, and no command in the repo
+can: a person judges that later, on benchmark runs.

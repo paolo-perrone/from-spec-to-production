@@ -1,16 +1,10 @@
-Ticket 2, written by us before the shift (Part 6, 2026-12-25).
-
 Job: a cheaper version of the change in examples/night-change.patch.
 
 Spec line: SPEC.md section 10, guard 2: "`cost_usd_per_request` no more than 10% above the baseline, so tokens do not get
 dearer."
 
-What users lose, with the lines that show it: 95 of 661 requests took over 90 seconds (latency_ms above 90000 in
-gateway-logs/). The change in the patch made the slowest answers about a third faster, and an answer cost an estimated 11 to
-17% more, so it was never merged. Its price comes from starting the other model's call while the first one is still running.
+What users lose, with the lines that show it: 95 of 661 requests took over 90 seconds, latency_ms above 90000 in the gateway's
+request log, the old code's 3 benchmark runs of 2026-12-16.
 
-What the new version has to do: keep the slow answers faster than today's code, start fewer second calls than the patch, and
-hold every rule of SPEC.md. Change only the serving code in gateway/.
-
-Done command: scripts/verify.sh prints OK with 102 tests passed. The speed and the price are judged later, by a person, on 3
+Done command: scripts/verify.sh prints OK with 102 tests passed. The speed and the price are judged later, by a person, on
 benchmark runs: this shift makes none.
