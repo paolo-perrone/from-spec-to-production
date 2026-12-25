@@ -36,7 +36,7 @@ and `request_id`.
 - When no model answers, the response is 502 with `{"error": "upstream_unavailable", "request_id": ...}`
   and never a stack trace.
 
-**`GET /healthz`** returns 200 `{"status": "ok"}`.
+**`GET /health`** returns 200 `{"status": "ok"}`.
 
 **`GET /metrics`** returns 200 with `requests`, `cache_hits`, `cache_hit_rate`, `p50_ms`, `p99_ms`,
 `cost_usd_total` and `by_model`, which maps each model to its `requests` and `cost_usd`.
@@ -226,10 +226,9 @@ client.
 test calls it with a fake client, so a startup that drops a setting fails. `make_app()` builds the client
 (section 7, rules 7 and 9), then the app from `from_env(os.environ)` and `build_backend`. The container
 runs `uvicorn --factory gateway.main:make_app` on `$PORT`. Cloud Run's default startup check opens a TCP
-connection to that port and never calls `/healthz`. On Cloud Run, `GET /healthz` gets a 404 from Google's
-front end before the request reaches the code (seen on the live service, 2026-12-10), because Cloud Run
-reserves some paths that end in `z`; it answers 200 on a laptop and in the tests. A health path that
-works on Cloud Run is later work. `deploy/cloud-run.sh` holds the deploy's settings. The deploy sets no
+connection to that port and never calls `/health`. The path is not `/healthz`: on Cloud Run, `GET /healthz`
+gets a 404 from Google's front end before the request reaches the code (seen on the live service, 2026-12-10),
+because Cloud Run reserves some paths that end in `z`. `deploy/cloud-run.sh` holds the deploy's settings. The deploy sets no
 thinking variables, so the levels the code holds are the ones that run.
 
 ## 9. The benchmark (`gateway/bench.py`)
