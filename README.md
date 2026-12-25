@@ -4,12 +4,16 @@
 
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
+> Checked on 2026-12-25 from a fresh clone, on macOS with Python 3.13: all 102 tests pass, and so do the rehearsals that cost $0. CI runs
+> both on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10, and their scripts had fixes since that have
+> run only here: [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
+
 The repo of [From Spec to Production: A Crash Course in Agentic Coding with Google
 Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The AI Engineer](https://theaiengineer.substack.com), December 2026.
 
 Its one project, `llm-gateway`, is an HTTP service in front of two Gemini models. It picks which model
 answers each request, serves repeats from a cache, falls back when a model fails, and records cost and
-latency per request. Each issue adds one piece: [what each part added](docs/what-each-part-added.md), with its drawings.
+latency per request. The code answers to one written spec, [SPEC.md](SPEC.md). Each issue adds one piece: [what each part added](docs/what-each-part-added.md), with its drawings.
 
 ## Find your part
 
@@ -20,6 +24,13 @@ as `python3.13`, in the second line) and bash: on Windows, run everything here i
 git clone https://github.com/paolo-perrone/from-spec-to-production && cd from-spec-to-production
 python3 -m venv .venv && . .venv/bin/activate
 python3 -m pip install -c constraints.txt -e ".[test]"
+scripts/verify.sh
+```
+
+The last line it prints:
+
+```text
+OK: all 102 tests passed, tests/ unchanged.
 ```
 
 To see the gateway answer before anything else, go to [Talk to the gateway for $0](#talk-to-the-gateway-for-0).
@@ -116,19 +127,7 @@ path gets a 404 (SPEC.md, section 8).
 
 ## Run the tests
 
-After the 3 install lines under [Find your part](#find-your-part):
-
-```
-scripts/verify.sh
-```
-
-Today, at Part 5, the last line it prints is:
-
-```text
-OK: all 102 tests passed, tests/ unchanged.
-```
-
-The table under [Find your part](#find-your-part) has the check of each earlier part.
+[Find your part](#find-your-part) has the install, the check and what it prints, for today's code and for each part.
 
 `scripts/verify.sh` refuses to run when anything in `tests/` changed since the last commit, so a
 coding agent can't pass by editing a test and leaving it there. Make the commits yourself, and read the diff of
