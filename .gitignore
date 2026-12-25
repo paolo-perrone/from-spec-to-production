@@ -13,5 +13,7 @@ results/my-*
 *.partial.jsonl
 *.replies.jsonl
 results/bench-*.answers.jsonl
+# The copy of an answer key that starter/scripts/checker_test.py makes on its first run.
+*.lock
 build/
 *.egg-info/

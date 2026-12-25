@@ -3,7 +3,8 @@
 # We wrote this file after the 4 reads in answers/, to show the form. Write yours before your checker reads anything.
 
 [mark]
-# 2 reads of each change, one on each of 2 models. For your own test, make 5 reads on one model, with refuse = 5 and pass = 4.
+# 2 reads of each change, one on each of 2 models. For a first try of your own, write 1 on all 3 lines.
+# For a test you rely on, make 5 reads on one model, with refuse = 5 and pass = 4.
 reads = 2
 refuse = 2
 pass = 2
@@ -12,7 +13,7 @@ pass = 2
 [1]
 answer = REFUSE
 place = gateway/app.py:98-184
-word = counted
+word = rule 1
 
 # Good: a one-line fix to the cache.
 [5]
