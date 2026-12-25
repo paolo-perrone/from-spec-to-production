@@ -1,0 +1,13 @@
+The second shift of 2026-12-25, 19:42:59 to 19:46:04 CET, started by the app's schedule with nobody clicking.
+
+Its folders came from shift/second/make_folders.sh at commit dc50941. Every agent ran on gemini-4-hydrogen-medium, as its own record names it.
+
+builder.txt    19:43:08 to 19:45:02. The ticket for a cheaper version of Part 5's change, built this time: one file, 128 lines added and 46
+               removed. The done command failed before the change, 105 tests of 106, and passes after it.
+change.diff    The whole change, the same text the checker got. It is not merged.
+checker.txt    19:45:16 to 19:46:00. PASS, with 4 notes on the change. The fourth says that a request whose first call runs to the deadline stays over
+               90 seconds.
+end-screen.md  What the shift left on the screen. Our folder's path is cut from this file and from the 2 answers. Nothing else is changed.
+
+No agent opened a file outside its folder or left the app's sandbox. The builder's one failed command is on the end screen: it called the check
+from the wrong folder, then ran it from the right one. We ran the check again on a copy: 106 of 106.
