@@ -136,8 +136,8 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
                 bucket["cost_usd"] += cost_usd
                 metrics["cost_usd_total"] += cost_usd
 
-    @app.get("/healthz")
-    def healthz() -> dict[str, str]:
+    @app.get("/health")
+    def health() -> dict[str, str]:
         return {"status": "ok"}
 
     @app.get("/metrics")

@@ -27,7 +27,7 @@ bench() {  # name, the port its model calls go to, the deadline: a new gateway e
     FAST_MODEL=gemini-4-hydrogen STRONG_MODEL=gemini-4-neon MODEL_TIMEOUT_S="$3" \
     FAST_PRICE_IN=1.5 FAST_PRICE_OUT=7.5 STRONG_PRICE_IN=3 STRONG_PRICE_OUT=15 \
     "$py" -m uvicorn --factory gateway.main:make_app --port "$at" > "$out/$1.log" 2>&1 & pids="$pids $!"
-  for _ in $(seq 60); do if curl -s "http://127.0.0.1:$at/healthz" >/dev/null; then break; fi; sleep 0.5; done
+  for _ in $(seq 60); do if curl -s "http://127.0.0.1:$at/health" >/dev/null; then break; fi; sleep 0.5; done
   "$py" -m gateway.bench --url "http://127.0.0.1:$at" --prompts bench/trial-prompts.jsonl \
     --evals evals/trial-cases.jsonl --workers 5 --out "$out/$1.json" \
     --fast-price-in 1.5 --fast-price-out 7.5 --strong-price-in 3 --strong-price-out 15 2>"$out/$1.err" | grep -v "^wrote " \
