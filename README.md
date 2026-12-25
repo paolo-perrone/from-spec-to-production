@@ -5,8 +5,8 @@
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
 > Checked on 2026-12-25 from a fresh clone, on macOS with Python 3.13: all 102 tests pass, and so do the rehearsals that cost $0. CI runs
-> both on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10, and their scripts had fixes since that have
-> run only here: [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
+> both on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10. The deploy command as it is now put Part 6's
+> code live on 2026-12-25. The setup and the benchmark had fixes since that have run only here: [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
 
 The repo of [From Spec to Production: A Crash Course in Agentic Coding with Google
 Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The AI Engineer](https://theaiengineer.substack.com), December 2026.
