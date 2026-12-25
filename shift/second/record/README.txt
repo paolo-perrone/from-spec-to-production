@@ -11,3 +11,10 @@ end-screen.md  What the shift left on the screen. Our folder's path is cut from 
 
 No agent opened a file outside its folder or left the app's sandbox. The builder's one failed command is on the end screen: it called the check
 from the wrong folder, then ran it from the right one. We ran the check again on a copy: 106 of 106.
+
+The PASS was wrong. Our own runs afterwards, on a stand-in for Gemini and on cases no test covers, found 3 faults, and the checker's skill file
+covers all 3:
+1. When one model blocks a prompt after the other has answered, the log line holds the cost of the paid call and /metrics holds $0.
+2. When both models answer, /metrics files the cost of both calls under the model that answered first.
+3. When one call raises an error the backend doesn't know, the reply is a 500 with no log line. The old code answered 200. It should be rare,
+   because the Gemini backend turns the client's errors into its own.
