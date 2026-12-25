@@ -2,6 +2,14 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .venv/
-results/
+# results/ holds the files every printed number comes from (SPEC.md, section 12), so they are committed.
+# The log of scripts/verify.sh stays local: each checkout appends its own runs.
+results/verify-log.jsonl
+results/sweep-*.json
+# Your own prompts, answers and adapters (docs/baseline.md), which may hold your users' data.
+my_*
+results/my-*
+*.partial.jsonl
+*.replies.jsonl
 build/
 *.egg-info/

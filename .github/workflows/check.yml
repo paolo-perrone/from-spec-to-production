@@ -12,9 +12,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.12", "3.13"]
+        python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the sweep reads Part 2's fixed build, commit 20a5752
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -29,3 +31,20 @@ jobs:
         run: python -m measure.sweep | tee sweep.txt && grep -q "caught 47 of 47" sweep.txt
       - name: The measuring code's own tests pass, outside tests/
         run: python -m pytest measure -q -p no:cacheprovider
+      - name: The baseline rehearsed on a stand-in for Gemini, with one later run that holds and 3 that fail
+        run: examples/rehearse-baseline.sh
+      - name: The deploy script runs, printing every command it would send to Google Cloud
+        run: DRY_RUN=1 deploy/cloud-run.sh setup ci-project && DRY_RUN=1 deploy/cloud-run.sh deploy ci-project
+  container:  # what deploy/cloud-run.sh has Google build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The container builds, starts with a key that is not real, and says it is up
+        run: |
+          docker build -t llm-gateway-check .
+          docker run -d --rm --name llm-gateway-check -p 127.0.0.1:8088:8080 -e GEMINI_API_KEY=fake \
+            -e FAST_MODEL=gemini-4-hydrogen -e STRONG_MODEL=gemini-4-neon \
+            -e FAST_PRICE_IN=1.5 -e FAST_PRICE_OUT=7.5 -e STRONG_PRICE_IN=3 -e STRONG_PRICE_OUT=15 llm-gateway-check
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:8088/healthz && break; sleep 1; done
+          curl -sf http://127.0.0.1:8088/healthz | grep -q '"ok"' || { docker logs llm-gateway-check; exit 1; }
+          docker stop llm-gateway-check

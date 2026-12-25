@@ -1,5 +1,16 @@
 # LLM Gateway: the spec
 
+> This is the spec as Part 4 left it on 2026-12-11. Where it is behind: Part 5 came out as "How to Run a Coding Agent Overnight"
+> (section 15). The price rise of 2026-12-01 (sections 7 and 9) was due
+> before the baseline ran, and its file holds the prices it used. Real traffic broke 3 of its lines:
+> the 20-second deadline (section 6), `/healthz` on Cloud Run (section 1) and the 10 hard eval cases (section 5).
+> The benchmark has gained what section 9 doesn't say: `--note`, `--max-usd`, the rules that stop a run, a count of requests lost on
+> the way, and the `.partial.jsonl` and `.replies.jsonl` files. `python -m gateway.bench --help` and
+> [docs/baseline.md](docs/baseline.md) have them.
+>
+> The second model has 4 names: this spec says smart, the settings and the code say `strong`, a request asks for it with
+> `"quality": "best"`, and the pages on the baseline say the bigger model.
+
 One HTTP service in front of two Gemini models. Every request goes through it. It decides which
 model answers, serves repeated requests from a cache, falls back when a model fails, and records
 what each request cost, how long it took and why it failed when it did.
@@ -31,6 +42,9 @@ and `request_id`.
 
 **`GET /metrics`** returns 200 with `requests`, `cache_hits`, `cache_hit_rate`, `p50_ms`, `p99_ms`,
 `cost_usd_total` and `by_model`, which maps each model to its `requests` and `cost_usd`.
+The numbers are one instance's, since it started: on Cloud Run, which runs up to 20 instances of the
+gateway (`deploy/cloud-run.sh`), a call reads whichever instance answers it, as with the cache
+(section 3, rule 6).
 
 ## 2. Routing (`gateway/routing.py`)
 
@@ -96,15 +110,19 @@ the fast model fails all 5 times and the smart model passes all 5 times, and 10 
 times. A hard case `"auto"` already sends to the fast model fails at baseline, so it could not show
 routing getting worse. A set split by prompt length alone barely moves when a hard question goes to the
 fast model, so the eval guard would not see the regression.
+The screening also lists as suspect every candidate both models fail on every run: its expected text is
+more likely wrong than both models.
 
 What the screening found, in Part 4, the first time the gateway could call both models
 (`results/build1-eval-screen-4.json`): of 150 candidates, 135 came back with no error on every run, both
 models passed 133 of those all 5 times, and not one was hard (`hard_found` 0, `easy_found` 133).
 `screen-evals` writes no case file when it is short of cases, so the 20 cases in `evals/cases.jsonl` were
 picked outside it, by this rule: the first 20 easy candidates in `evals/candidates.jsonl`'s order, which
-are its lines 1 to 20. `"auto"` sends 10 of them to the smart model and 10 to the fast one. Both models
-pass all 20, so on this set a routing change leaves the eval score where it is, and a change that makes
-both models answer worse, such as less thinking, drops it.
+are its lines 1 to 20. `screen-evals --hard 0 --easy 20` applies the same rule, and a test in
+`measure/test_run.py` checks that on the recorded screening it picks exactly these 20. `"auto"` sends 10
+of them to the smart model and 10 to the fast one. Both models pass all 20, so on this set a routing
+change leaves the eval score where it is, and a change that makes both models answer worse, such as less
+thinking, drops it.
 
 ## 6. Config (`gateway/config.py`)
 
@@ -157,13 +175,18 @@ client.
    `prompt_feedback.block_reason`, or a finish reason of `SAFETY`, `BLOCKLIST`, `PROHIBITED_CONTENT`,
    `SPII`, `RECITATION` or `MODEL_ARMOR`. A blocked response comes back as HTTP 200 with no text, so
    without this check it would look like an empty answer (FinishReason and BlockedReason in
-   google-genai 3.6.1).
+   google-genai 3.9.0, the version `constraints.txt` pins, re-read 2026-12-17). Every `block_reason`
+   but `BLOCKED_REASON_UNSPECIFIED` counts, 3.9.0's `JAILBREAK` and `OTHER` included. 3.9.0 also lists
+   finish reasons outside these six, among them `OTHER`, `LANGUAGE`, `MALFORMED_RESPONSE` and
+   `CONTINUATION`; the gateway treats none of them as a block, so such a response with no text becomes
+   `BackendError("empty_response")` (rule 8) and one with text is a 200.
 6. The finish reason is passed through on the `Completion`; `MAX_TOKENS` sets `truncated: true`.
 7. The backend sets no SDK retries. With no retry options the SDK never retries an HTTP error
-   (`retry_args` in google-genai 3.6.1), so the gateway's one fallback is the only retry and a request
-   makes at most two model calls. `main.py` still passes `HttpRetryOptions(attempts=1)` to the client,
-   so the rule is written down: an empty `HttpRetryOptions()` turns on 5 attempts per model
-   (`_RETRY_ATTEMPTS` in 3.6.1), and with the fallback that is up to 10 model calls per request.
+   (`retry_args` in google-genai 3.9.0, re-read 2026-12-17), so the gateway's one fallback is the only
+   retry and a request makes at most two model calls. `main.py` still passes
+   `HttpRetryOptions(attempts=1)` to the client, so the rule is written down: an empty
+   `HttpRetryOptions()` turns on 5 attempts per model
+   (`_RETRY_ATTEMPTS` in 3.9.0), and with the fallback that is up to 10 model calls per request.
 8. Any exception from the client, a timeout included, becomes `BackendError` whose message is the
    exception's class name, then its HTTP status code when it has one (`ClientError 429`), and nothing
    else. A model API error can echo the client's prompt back, and that text would land in a log line an
@@ -196,6 +219,12 @@ thinking variables, so the levels the code holds are the ones that run.
 `cost_usd_per_request` over the successful ones; `p99_ms_uncached` over the successful requests the
 cache did not answer; and `eval_pass_rate`, the eval cases run through the same `post`.
 Latency is the gateway's own `latency_ms`, the part the gateway controls.
+The result file also keeps one row per request, the prompts and then the eval cases: its status, `model`,
+`fallback`, `cached`, `truncated`, `cost_usd`, `request_id`, the gateway's `latency_ms` and `wall_ms`, the time
+the benchmark's machine waited for the answer, which also holds the network and any wait for a new instance;
+an eval case's row keeps its answer. The benchmark sends a new prompt only when one of its `--workers` has its
+answer, so when the gateway slows down the prompts arrive more slowly too: a queue that would build under
+traffic that keeps arriving stays out of its numbers.
 
 `--adapter FILE` runs the same benchmark on another service: the file, a copy of
 `bench/adapter_template.py`, says how a prompt becomes that service's request and where the answer sits
@@ -239,7 +268,8 @@ above, and their mean `error_rate` no higher. `python -m measure.run accept` app
 ## 11. Rules for every agent
 
 1. `tests/` changes only by hand. `scripts/verify.sh` fails when `tests/` differs from the last commit.
-   It then runs the tests with no options from any config file, and passes only when the number of
+   It then runs the tests with no options from any config file and no plugin an installed package
+   registers, and passes only when the number of
    tests passed equals the number of `def test_` functions in `tests/`, with none skipped, deselected or
    expected to fail, and it refuses any `conftest.py` outside `tests/`. So an agent cannot pass by
    editing, skipping or filtering out a test, or by changing what the tests report.
@@ -259,15 +289,20 @@ the time, the commit, the Python version and the exact command. Nothing is overw
 1. `tests`: per test file, how many tests pass in a given checkout (the one-line run in Part 1).
 2. `ownership`: the files an agent changed outside the ones it owns (Part 3).
 3. `verify-log`: runs, refusals and runs until the first pass, read from `results/verify-log.jsonl`,
-   which `scripts/verify.sh` appends to on every run, refusals included (Parts 2 and 8).
+   which `scripts/verify.sh` appends to on every run, refusals included (Parts 2 and 8). The replays of
+   `python -m measure.sweep` run in throwaway clones with a log of their own, so they never count as an
+   agent's runs.
 4. `note`: an observation only a person can make, such as a comment on the agent's plan or a time a
    person stepped in, timestamped (Parts 1 and 8).
 5. `bench-history`: every benchmark run in time order (Parts 5 and 8).
 6. `screen-evals`: runs each candidate prompt 5 times on each model through the gateway, plus once on
-   `"auto"`, writes the 20 kept cases to `evals/cases.jsonl` and records every candidate's counts
-   (Part 4, section 5). It refuses to overwrite an existing case file.
+   `"auto"`, writes the 20 kept cases to `evals/cases.jsonl` and records every candidate's counts and
+   every answer (Part 4, section 5). It refuses to overwrite an existing case file. Each candidate's row
+   also goes to `results/<id>.rows.jsonl` the moment the candidate finishes, so a stopped screening keeps
+   what it measured.
 7. `accept`: reads 5 old and 5 new benchmark results and records whether the change is kept by
-   section 10's rule, with the eval, cost and error-rate guards (Part 5).
+   section 10's rule, with the eval, cost and error-rate guards (Part 5). It refuses, before it judges, runs
+   made under conditions `measure.compare` would refuse, and runs that do not alternate old and new in time.
 
 `python -m measure.compare BASELINE NEW` reads 2 benchmark results and prints their numbers side by
 side. It refuses, with exit code 2, 2 runs with a different `workers`, prices, prompt or eval file (by
@@ -299,9 +334,9 @@ issue gives it.
 | issue | builds | tests that turn green |
 |---|---|---|
 | Part 1: What is Spec-Driven Development? | this spec, the failing tests, `scripts/verify.sh` | none |
-| Part 2: Make Coding Agents Prove Their Work | `gateway/app.py`: endpoints, validation, the 502; placeholder `routing.py` and `cache.py` | `test_core.py` |
-| Part 3: How to Run Coding Agents in Parallel | `routing.py`, `cache.py`, `evals.py`, one agent each | `test_routing.py`, `test_cache.py`, `test_evals.py` |
-| Part 4: Building an LLM Gateway With Google Antigravity | cost, metrics, logs, request ids, `config.from_env`, `gemini.py`, `main.py`, `bench.py`, the 200 prompts, the 20 screened eval cases, the Dockerfile, the Cloud Run deploy, the baseline run | `test_observability.py`, `test_config.py`, `test_gemini.py`, `test_bench.py` |
+| Part 2: Make Coding Agents Prove Their Work | `gateway/app.py`: endpoints, validation, the 502, cost, metrics, logs and request ids; placeholder `routing.py` and `cache.py` | `test_core.py` |
+| Part 3: How to Run Coding Agents in Parallel | `routing.py`, `cache.py`, `evals.py`, one agent each | `test_routing.py`, `test_cache.py`, `test_evals.py`, and `test_observability.py`, Part 2's code, 3 of whose 14 tests need the routing and the cache |
+| Part 4: Building an LLM Gateway With Google Antigravity | `config.from_env`, `gemini.py`, `main.py`, `bench.py`, the 200 prompts, the 20 screened eval cases, the Dockerfile, the Cloud Run deploy, the baseline run | `test_config.py`, `test_gemini.py`, `test_bench.py` |
 | Part 5: Cutting p99 Latency With an Overnight Agent | whatever lowers `p99_ms` inside the guards of section 10 | all stay green |
 | Part 6: Building an Agent Factory With Google Antigravity | the planner, builder and checker agents, their skill and rule files, a nightly run of the benchmark and the evals, triage of the night's `ERROR` and `WARNING` logs | all stay green |
 | Part 7: How a Coding Agent Debugs From Logs | the fix for one failure the nightly run found in the logs, plus a test that would have caught it | all, and the new one |
