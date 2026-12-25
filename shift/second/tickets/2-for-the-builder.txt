@@ -6,3 +6,9 @@ The patch makes the slowest answers about a third faster, and by our estimate an
 Its price comes from starting the other model's call while the first one is still running. The new version keeps the slow answers
 faster than today's code, starts fewer second calls than the patch, and holds every rule of SPEC.md. Change only the serving code
 in gateway/.
+For this job, faster means new test 1 and fewer means new test 2: a change that passes all 106 and holds every rule of SPEC.md is done.
+Choose the wait from the log. A line with status 200 and fallback false is a request whose first call answered, and latency_ms is how
+long that took. In your reply, give the wait you chose and how many of those lines took longer than it, then the same count for the
+patch's wait. A person judges the price later, from that count first.
+You have 20 minutes and 3 runs of scripts/verify.sh, about 15 seconds each. Don't spend one on today's code: its result is above. To
+try the 4 new tests as often as you like, run .venv/bin/python -m pytest tests/test_second_call.py -q

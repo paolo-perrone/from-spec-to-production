@@ -50,6 +50,11 @@ show shift/second/test_second_call.py > "$b/tests/test_second_call.py"
 (cd "$b" && git init -q -b main && git add -A && git -c user.name=shift -c user.email=shift@localhost commit -q -m "The shift's start, from $commit" \
   && git switch -q -c second-shift && python3 -m venv .venv && .venv/bin/pip install -q --disable-pip-version-check -e '.[test]')
 
+# Stop here when the ticket can't be finished: its done command has to fail on today's code, on 1 test, and its log lines have to be there.
+today="$(cd "$b" && VERIFY_LOG=/dev/null scripts/verify.sh 2>&1 || true)"
+[[ "$today" == *"FAIL: 105 of 106 tests passed"* ]] || { echo "the done command does not fail on today's code as the ticket says:" >&2; tail -3 <<<"$today" >&2; exit 1; }
+[ "$(cat "$b"/gateway-logs/run-*.jsonl | grep -c request_id)" -eq 661 ] || { echo "the builder's folder does not hold the 661 log lines" >&2; exit 1; }
+
 # The checker: its skill, the spec and the ticket without the builder's part.
 c="$to/checker"
 mkdir -p "$c/read" "$c/.agents/skills/checker"

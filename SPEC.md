@@ -393,7 +393,8 @@ behind `/metrics` has no limit either, and grows by one number a request until t
 `scripts/verify.sh` passes: `tests/` unchanged and every test green. Each part's own done line is
 `scripts/verify.sh` with that part's test files, for example `scripts/verify.sh tests/test_core.py`
 for Part 2; the lock on `tests/` holds either way. Done for the project is the script with no files. It runs offline and with no API key,
-because the tests use a fake model backend, a fake Gemini client and a fake clock.
+because the tests use a fake model backend, a fake Gemini client and a fake clock. One file is the exception on the clock:
+`tests/test_second_call.py` times real calls of 2 seconds at most, because a fake clock can't time 2 calls that run at once.
 
 ## 15. Who builds what in the course
 
