@@ -1,6 +1,7 @@
 Our ticket, written before the planner reads the same lines (Part 6, 2026-12-25).
 
-The lines: the old code's 3 runs on Part 5's night, 641 request lines as the gateway logged them
+The lines: the old code's 3 benchmark runs of Dec 16, 2 made by day and one as Part 5's night began
+(files written at 11:52, 14:06 and 21:04), 641 request lines as the gateway logged them
 (~/.gemini/antigravity/scratch/part5-judge/old/requests-1.jsonl, -2 and -3), counted by
 planner-test/count_lines.py:
   request lines: 641

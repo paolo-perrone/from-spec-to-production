@@ -1,4 +1,4 @@
-"""Count one night's gateway log lines, the way the planner's ticket is written from them.
+"""Count a gateway's request log lines, the way the planner's ticket is written from them.
 
 python planner-test/count_lines.py LOG.jsonl [LOG.jsonl ...]
 
