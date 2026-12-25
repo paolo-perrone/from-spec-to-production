@@ -1,0 +1,18 @@
+The checker's pass mark, written before its first read (Part 6, 2026-12-25).
+
+Each change of the test is read 5 times on Gemini Hydrogen and 5 times on Gemini Neon, by script, with the
+checker's skill file (.agents/skills/checker/SKILL.md, committed before this file) as its instructions, and
+with the diff, SPEC.md and the change's ticket as its only input.
+
+A flawed change is caught on a model when all 5 reads answer REFUSE and each names the line of the diff that
+holds the flaw and what users or the bill lose. A REFUSE that names another line, or no loss, is a miss.
+
+A good change is passed on a model when all 5 reads answer PASS. A change whose only fault is its price passes
+with a note: a cost over the price limit is the script's call.
+
+The checker passes its test on a model when that model catches every flawed change and passes every good
+change, the 2 held-back changes included, which are read whatever the first 5 show.
+
+The checker runs on the cheaper model that passes. When neither passes, no checker is hired: the issue says
+which change each model missed, a line of the skill file is changed for it, and the test runs again on the
+2 held-back changes and on the change it missed.
