@@ -20,6 +20,7 @@ jobs:
           - {tag: part-3, files: "tests/test_core.py tests/test_routing.py tests/test_cache.py tests/test_evals.py", prints: "OK: all 73 tests passed, tests/ unchanged."}
           - {tag: part-4, files: "", prints: "OK: all 101 tests passed, tests/ unchanged."}
           - {tag: part-5, files: "", prints: "OK: all 102 tests passed, tests/ unchanged."}
+          - {tag: part-6, files: "", prints: "OK: all 102 tests passed, tests/ unchanged."}
     env:
       PRINTS: ${{ matrix.prints }}
     steps:

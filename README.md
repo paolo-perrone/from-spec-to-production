@@ -36,8 +36,8 @@ OK: all 102 tests passed, tests/ unchanged.
 To see the gateway answer before anything else, go to [Talk to the gateway for $0](#talk-to-the-gateway-for-0).
 
 Then check out your part's tag and run its check. A tag holds the service and the tests as the issue left them. Its README,
-its install and its check script have had fixes since, and at part-4 the benchmark and the deploy script too. If you cloned on 2026-12-25 or earlier, refresh your clone
-first: `git switch main && git pull && git fetch --tags --force`.
+its install and its check script have had fixes since, and at part-4 the benchmark and the deploy script too. If you cloned on 2026-12-25 or earlier, or git
+doesn't find your part's tag, refresh your clone first: `git switch main && git pull && git fetch --tags --force`.
 
 | Issue | Check out | Run | The last line it prints |
 |---|---|---|---|
@@ -46,6 +46,7 @@ first: `git switch main && git pull && git fetch --tags --force`.
 | 3. [How to Run Coding Agents in Parallel](https://theaiengineer.substack.com/p/how-to-run-coding-agents-in-parallel) | `git checkout part-3` | `scripts/verify.sh tests/test_{core,routing,cache,evals}.py` | `OK: all 73 tests passed, tests/ unchanged.` |
 | 4. [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google) | `git checkout part-4`, or `build-1`, the same commit | `scripts/verify.sh` | `OK: all 101 tests passed, tests/ unchanged.` |
 | 5. [How to Run a Coding Agent Overnight](https://theaiengineer.substack.com/p/how-to-run-a-coding-agent-overnight) | `git checkout part-5` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
+| 6. Building an Agent Factory With Google Antigravity | `git checkout part-6` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
 
 `git switch main` brings you back here. To change code at a tag, start a branch first: `git switch -c mine part-1`. CI
 runs this table on a fresh clone at every change, and once a week until GitHub pauses it, after 60 days with no change
@@ -104,8 +105,23 @@ here.
 - [Rehearse a whole night for $0](docs/overnight.md#rehearse-a-whole-night-for-0), in about 5 minutes.
 - [Give it a night](docs/overnight.md#give-it-a-night), or [judge a number of your own](docs/overnight.md#use-it-on-another-repo).
 
-The serving code here is Part 4's, with 2 thread-safety fixes. The night's change is not merged, because of its price:
+The serving code here is Part 4's, with 2 thread-safety fixes and Part 6's health path. The night's change is not merged, because of its price:
 [docs/overnight.md](docs/overnight.md) opens on where that stands.
+
+### From Part 6
+
+- [Test a checker on 2 changes of yours](starter/README.md#test-a-checker-on-2-changes-of-yours): a skill file of 8 lines, 3 example rules
+  to replace with yours, and an empty score table.
+- Read our 3 agents' skill files, [the planner's](.agents/skills/planner/SKILL.md), [the builder's](.agents/skills/builder/SKILL.md) and
+  [the checker's](.agents/skills/checker/SKILL.md), and [the rules all 3 share](AGENTS.md).
+- See the checker's test: [7 changes with the answers we held](checker-test/changes.txt), and
+  [the pass mark](checker-test/pass-mark.txt), written before the first read. Grade its answers again for $0:
+  `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`.
+- Compare [our ticket](planner-test/our-ticket.txt) with [the planner's](planner-test/tickets/hydrogen.md), then read
+  [its grades](planner-test/grades.txt). It missed 1 mark of 3 on both models, so nobody works from its tickets.
+- Read [the builder's ticket](builder-test/ticket.txt) for the new health path, and [its pass mark](builder-test/pass-mark.txt).
+- Read [what our one scheduled shift left](shift/record/README.txt), run by day from [these instructions](shift/shift.txt): both tickets came back
+  with no change.
 
 ## The gateway
 
@@ -123,8 +139,8 @@ failed requests, its cost and its eval pass rate ([docs/baseline.md](docs/baseli
     cost per request $0.0300   eval pass rate 0.95 (19 of 20)
 
 The drawing leaves out 2 arrows: a cache hit and a blocked prompt write their log line too (SPEC.md, section 4, rule 4).
-The cache key's "model" is the model the request was routed to. Its `GET /healthz -> ok` holds on a laptop only: on Cloud Run that
-path gets a 404 (SPEC.md, section 8).
+The cache key's "model" is the model the request was routed to. The drawing's `GET /healthz` is the path up to Part 5.
+It is `GET /health` now, because on Cloud Run `/healthz` gets a 404 (SPEC.md, section 8).
 
 ## Run the tests
 
@@ -337,7 +353,6 @@ The real thing, on Cloud Run or on a service of your own, is in [docs/baseline.m
 ## What is wrong with this version
 
 - [The default deadline is 20 seconds](SPEC.md#6-config-gatewayconfigpy), which lost almost half of a run. The deploy sets 90.
-- [No health path works on Cloud Run](docs/baseline.md#2-deploy-it). `/healthz` gets a 404 there.
 - [The cache and the list behind `/metrics` grow without a limit](SPEC.md#13-not-in-this-version).
 - [One model set in both places](docs/measurements.md#known-deviations) is priced at the `STRONG_` prices.
 - [`auto` paid double for 71 of 135 answers](docs/baseline.md#2-deploy-it) that were no better.
@@ -359,6 +374,9 @@ where this repo differs from what we ran. [docs/baseline.md](docs/baseline.md) i
 | [prompts/](prompts/) | The requests we sent our agents, and the ones for your own repo |
 | [docs/](docs/) | The manuals of Part 4's baseline and Part 5's night, and the evidence of each part |
 | [starter/](starter/) | Files to copy into your own repo |
+| [.agents/skills/](.agents/skills/) | The skill files of Part 6's planner, builder and checker. [AGENTS.md](AGENTS.md) holds the rules all 3 share |
+| [checker-test/](checker-test/), [planner-test/](planner-test/), [builder-test/](builder-test/) | The test each of the 3 took, with its pass mark. The first 2 hold the answers and the grades too |
+| [shift/](shift/) | Part 6's one scheduled shift: its instructions, its 2 tickets and what it left |
 | [examples/](examples/) | The stand-in for Gemini, the rehearsal, a made-up service, and tests to add |
 | [bench/](bench/), [evals/](evals/) | What the benchmark sends: 200 prompts, 20 eval cases, and the template for your own service |
 | [measure/](measure/) | The commands that measure, compare and replay, with their own tests |
