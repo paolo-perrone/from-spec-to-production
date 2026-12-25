@@ -83,6 +83,38 @@ Part 5 also prints numbers read from logs, which have no file here:
 | A call the meter never counted on about 50 of every 200 questions | Decide what the change is worth | The gateway's logs of the kept change's 3 runs |
 | An answer costs an estimated $0.0343 to $0.0360 with every call counted, against the old code's $0.0309: 11 to 17% more, over the 10% limit | See what one night can get you (11 to 17%), and Decide what the change is worth | The gateway's logs of the kept change's 3 runs: each call the meter left out is priced at its run's average answer, the low end counting the second model's calls thrown away, the high end also the first model's calls left running; only Google's bill holds the true cost |
 
+Part 6's numbers come from the files of its 3 tests and its one shift. Every command below runs from the top folder of this repo, in its
+environment, calls no model and costs $0. CI runs the grading command, the count of the log lines and the replay, and fails when one of their
+main numbers moves.
+
+| Number | Where the issue prints it | Source |
+|---|---|---|
+| An answer that costs an estimated 11 to 17% more, and the change's 129 added lines | The opening | The last row of Part 5's table above, and `git apply --stat examples/night-change.patch` |
+| 70 right reads of 70: 7 changes, 5 reads of each on 2 models, 2 of the 7 held back. The pass mark: 5 of 5 on a flawed change, 4 of 5 on a good one | Test Your Checker on Changes You Already Know | `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`, and [pass-mark.txt](../checker-test/pass-mark.txt) |
+| 102 of 102 tests pass on 3 of the 4 flawed changes, and 101 of 102 on the first hour's change | Test Your Checker on Changes You Already Know | `git apply` each of the 4 diffs in [checker-test/changes/](../checker-test/changes/), numbers 1, 2, 3 and 6, on a clean checkout, then `scripts/verify.sh` |
+| Change 1 refused for the uncounted call in 10 reads of 10 with the rule, 0 without it, and 10 with the rule and the author's report, the same on both models. Without the rule, Gemini Neon noted the call in 3 reads and Gemini Hydrogen in 0 | Write a Rule for Each Fault You Find | The same command, its last 6 lines. With `--findings` it shows that all 20 reads without the rule still refused the change |
+| 661 requests, 62 with no answer, 95 over 90 seconds | Grade the Planner's Ticket Against Your Own | `python planner-test/count_lines.py planner-test/lines/run-*.jsonl` |
+| 5, 31 and 15 failures of 200, 17 on average, beside the 62 | Grade the Planner's Ticket Against Your Own | `errors` in [results/part5-old-1.json](../results/part5-old-1.json) to `part5-old-3.json`. The logs hold 12, 32 and 18, because they also hold 11 quality questions that got no answer |
+| 2 marks of 3 for the planner's ticket, on each model | Grade the Planner's Ticket Against Your Own | [planner-test/grades.txt](../planner-test/grades.txt), graded by hand |
+| The health check: 101 of 102 tests before the change, 63 seconds for the builder, and a live path that answers | Check Each Ticket Before You Schedule It | [builder-test/record.txt](../builder-test/record.txt). `git checkout 927aae2^`, then `scripts/verify.sh`, gives the 101. The deploy and the live call have no file here |
+| The shift: 3 minutes 18 seconds, 2 tickets handed back, no change | Check Each Ticket Before You Schedule It | [shift/record/](../shift/record/README.txt), 17:22:44 to 17:26:02 |
+| The second call at 81 seconds: 79 of the 95 slow requests end about 7 seconds sooner, 39 of them still with no answer and none under 90 seconds, and 7 others end about 40 seconds later | Check Each Ticket Before You Schedule It | `python -m measure.second_call_replay`, an estimate from the logs. [The script](../measure/second_call_replay.py) opens on what it assumes, and its output ends on how far each assumption can move the numbers |
+| 4 to 7 findings a read on change 1 | Check Each Ticket Before You Schedule It | The grading command with `--findings`, Gemini Hydrogen's 10 reads with the rule |
+| The checker of 8 lines: right on changes 1 and 5, once on each model | Run an 8-Line Checker on Your Own Changes | The last 4 rows of [reads.jsonl](../checker-test/reads/reads.jsonl), read by hand. 4 earlier rows, `"stage": "starter"` too, hold the same test on the wording before, also right |
+
+To try the version that starts its second call at 81 seconds, put its patch on a clean checkout and run the check. We have never run it on Gemini:
+
+```
+git apply examples/second-call-at-81-seconds.patch
+scripts/verify.sh
+git apply -R examples/second-call-at-81-seconds.patch
+```
+
+The check ends on `OK: all 102 tests passed, tests/ unchanged.`, and the last line takes the patch out again.
+
+2 numbers of Part 6 come from the app's own records and have no file here: the 4 times the second builder looked for the slow requests (3 found
+none and 1 stopped on an error), and the last 5 lines an agent read from the live gateway's log.
+
 ## Known deviations
 
 Where this repo differs from what Part 4 ran, printed or advised, in one place (Part 5's files are listed above):

@@ -93,6 +93,24 @@ jobs:
           python -m measure.cache_key_cost | tee ../cost.txt && grep -q "answered:  6 model" ../cost.txt && grep -q "routed model:         2 model" ../cost.txt
       - name: The measuring code's own tests pass, outside tests/
         run: python -m pytest measure -q -p no:cacheprovider
+      - name: Part 6's numbers come out again from the saved reads and log lines, as docs/measurements.md says
+        run: |  # one number a line, never joined by &&, so each one stops the step when it moves
+          python -m pytest checker-test -q -p no:cacheprovider | tee ../checker-tests.txt
+          grep -q "^40 passed" ../checker-tests.txt
+          python checker-test/grade_reads.py checker-test/reads/reads.jsonl | tee ../reads.txt
+          test "$(grep -cE "(caught|passed) in 5 of 5" ../reads.txt)" -eq 14  # 7 changes on 2 models, 5 right reads each: 70
+          for model in hydrogen neon; do
+            grep -q "$model | with the rule: refused for the uncounted call in 10 of 10" ../reads.txt
+            grep -q "$model | without the rule: refused for the uncounted call in 0 of 10" ../reads.txt
+            grep -q "$model | with the rule and the author's report: refused for the uncounted call in 10 of 10" ../reads.txt
+          done
+          python planner-test/count_lines.py planner-test/lines/run-*.jsonl | tee ../lines.txt
+          grep -q "^request lines: 661$" ../lines.txt
+          grep -q "^no answer (status other than 200): 62$" ../lines.txt
+          grep -q "^over 90 seconds: 95$" ../lines.txt
+          python -m measure.second_call_replay | tee ../replay.txt
+          grep -q "the 79 end 7.1 s sooner on average" ../replay.txt
+          grep -q "those 7 requests end later, by 41 s on average" ../replay.txt
       - name: Part 4's baseline rehearsed on a stand-in for Gemini, with one later run that holds and 3 that fail
         run: examples/rehearse-baseline.sh
       - name: The benchmark's adapter template runs as it is, on the made-up service

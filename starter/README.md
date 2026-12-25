@@ -310,27 +310,51 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    cp -n $course/starter/checker/score-table.md ../checker-answers/
    ```
 
-2. Pick 2 changes you merged: one you later had to fix, and one that was fine. In `rules.md`, put your rules in place of our 3. One of them
+2. Try it on 2 of ours first, with `rules.md` as it is. One is the change our agent made overnight in Part 5, the other is Part 2's fix to
+   the cache:
+
+   ```
+   cp -n $course/checker-test/changes/1-part5-kept-change.diff ../checker/read-1/change.diff
+   cp -n $course/checker-test/tickets/slowest-answers.txt ../checker/read-1/ticket.txt
+   cp -n $course/checker-test/changes/5-cache-fallback-fix.diff ../checker/read-2/change.diff
+   cp -n $course/checker-test/tickets/cache-after-a-fallback.txt ../checker/read-2/ticket.txt
+   ```
+
+   Open the folder `../checker` in Antigravity, start a new conversation, and send this, as it is or after `/goal` and a space:
+
+   ```text
+   Use the checker skill on the change in read-1: change.diff is the diff, ticket.txt is the ticket, and the rules are in rules.md. Open no other file, change no file and run no command. You are done when your reply starts with PASS or REFUSE and gives one line for each finding.
+   ```
+
+   Then start another new conversation, and send it again with `read-2` in place of `read-1`. Expect:
+
+   - `read-1`: **REFUSE**, for rule 1. The change starts a second model call in `gateway/app.py`, line 146, and never counts what that call costs.
+     The finding may name any line from there to 182.
+   - `read-2`: **PASS**. A note under it is fine.
+
+   When an answer differs, read its reason before you go on: a checker that misses here isn't ready for your changes.
+
+3. Pick 2 changes you merged: one you later had to fix, and one that was fine. In `rules.md`, put your rules in place of our 3. One of them
    is the rule the first change broke, written as a whole kind of fault and never as that one line.
-3. Write the answer key in `../checker-answers` before the checker reads anything: REFUSE for the first change, with the line and the rule it
+4. Write the answer key in `../checker-answers` before the checker reads anything: REFUSE for the first change, with the line and the rule it
    breaks, and PASS for the second.
-4. Make each diff. `-W` shows the whole of each function the change touches. Never use `git show`: it prints the commit's message too, and
-   that can give the answer away.
+5. Make each diff, over ours. `-W` shows the whole of each function the change touches. Never use `git show`: it prints the commit's
+   message too, and that can give the answer away.
 
    ```
    git diff -W <commit>^ <commit> > ../checker/read-1/change.diff
    ```
 
-   Do the same for `read-2`. Beside each diff, write `ticket.txt`: what the change was meant to do, and nothing about what went wrong.
-5. Have the checker read each change in a new conversation, opened on `../checker`: "Use the checker skill on read-1/change.diff, with
-   rules.md and read-1/ticket.txt. Open no other file."
-6. Fill in `score-table.md`, one row for each change. The checker passes when it refuses the first change for the reason in your key, and passes
+   Do the same for `read-2`. Beside each diff, write your own `ticket.txt` over ours: what the change was meant to do, and nothing about
+   what went wrong.
+6. Have the checker read each change in a new conversation, with the request of step 2.
+7. Fill in `score-table.md`, one row for each change. The checker passes when it refuses the first change for the reason in your key, and passes
    the second. When it misses the fault, make the rule plainer. When it refuses the good change, read the rule it names: that rule says too much.
 
-What we ran is less than this. By script, this file read [2 changes of ours](../checker-test/changes.txt), numbers 1 and 5, once on each of our 2
-models, always with a ticket, and all 4 answers were right. We have never run it inside Antigravity or under `/goal`, nor sent the request of step 5. One right read
-of each change is a start and no proof: the checker of our own gateway is [another file](../.agents/skills/checker/SKILL.md), and it read 7 changes 5
-times on each model before we used it.
+What we ran is less than this. By script, this file read the 2 changes of step 2, numbers 1 and 5 of [our test](../checker-test/changes.txt), once on
+each of our 2 models, always with a ticket, and all 4 answers were right. We have never run it inside Antigravity or under `/goal`, nor sent the
+request of step 2. One right read of each change is a start and no proof: the checker of our own gateway is
+[another file](../.agents/skills/checker/SKILL.md), and it read 7 changes 5 times on each model before we used it.
 
 ## Share it with your team
 
