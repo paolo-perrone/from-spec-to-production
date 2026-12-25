@@ -293,6 +293,45 @@ takes a prompt over HTTP and answers with text. You need Python 3.11 or later an
    runs of our own gateway: make 3 of yours, and put how far apart they are in `ERRORS_MOVED` and `EVALS_MOVED`, at the top of
    `scripts/compare.py`. As a step in CI, let a 3 pass and read it: `python3 scripts/compare.py OLD NEW --max-p99 60 || [ $? -eq 3 ]`.
 
+## Test a checker on 2 changes of yours
+
+The last step of Part 6, Building an Agent Factory With Google Antigravity. A checker is a second agent: it reads one change against rules
+you wrote, before you merge it. Test it first on 2 changes whose answers you already know. [checker/SKILL.md](checker/SKILL.md) is 8 lines
+and names nothing of our gateway, because the rules sit in [checker/rules.md](checker/rules.md).
+
+1. From the top folder of your repo, make 2 folders beside it: one the checker works in, and one for the answers, which the checker never
+   gets. `course` is where you cloned the course repo:
+
+   ```
+   course=../from-spec-to-production
+   git -C $course switch main
+   mkdir -p ../checker/.agents/skills/checker ../checker/read-1 ../checker/read-2 ../checker-answers
+   cp -n $course/starter/checker/SKILL.md ../checker/.agents/skills/checker/ ; cp -n $course/starter/checker/rules.md ../checker/
+   cp -n $course/starter/checker/score-table.md ../checker-answers/
+   ```
+
+2. Pick 2 changes you merged: one you later had to fix, and one that was fine. In `rules.md`, put your rules in place of our 3. One of them
+   is the rule the first change broke, written as a whole kind of fault and never as that one line.
+3. Write the answer key in `../checker-answers` before the checker reads anything: REFUSE for the first change, with the line and the rule it
+   breaks, and PASS for the second.
+4. Make each diff. `-W` shows the whole of each function the change touches. Never use `git show`: it prints the commit's message too, and
+   that can give the answer away.
+
+   ```
+   git diff -W <commit>^ <commit> > ../checker/read-1/change.diff
+   ```
+
+   Do the same for `read-2`. Beside each diff, write `ticket.txt`: what the change was meant to do, and nothing about what went wrong.
+5. Have the checker read each change in a new conversation, opened on `../checker`: "Use the checker skill on read-1/change.diff, with
+   rules.md and read-1/ticket.txt. Open no other file."
+6. Fill in `score-table.md`, one row for each change. The checker passes when it refuses the first change for the reason in your key, and passes
+   the second. When it misses the fault, make the rule plainer. When it refuses the good change, read the rule it names: that rule says too much.
+
+What we ran is less than this. By script, this file read [2 changes of ours](../checker-test/changes.txt), numbers 1 and 5, once on each of our 2
+models, always with a ticket, and all 4 answers were right. We have never run it inside Antigravity or under `/goal`, nor sent the request of step 5. One right read
+of each change is a start and no proof: the checker of our own gateway is [another file](../.agents/skills/checker/SKILL.md), and it read 7 changes 5
+times on each model before we used it.
+
 ## Share it with your team
 
 On a pull request the last commit is the agent's own, so the comparison above sees nothing there. A person's review

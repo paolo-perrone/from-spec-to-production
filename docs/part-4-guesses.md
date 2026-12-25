@@ -13,11 +13,12 @@ sent the gateway real requests to check 4 of ours, and 3 broke. All 101 tests pa
 
 ## The 3 lines, before and after
 
-What real traffic changed in the spec's words, to copy into a spec of your own. The code follows for the last 2 only:
+What real traffic changed in the spec's words, to copy into a spec of your own. The code followed the last 2 in Part 4, and the first in
+Part 6:
 
 | Before | After | In this repo |
 |---|---|---|
-| `GET /healthz` returns 200 | `GET /health` returns 200. No path of the service ends in "z", because Cloud Run answers some of those itself | Not built yet: `/healthz` is still the path |
+| `GET /healthz` returns 200 | `GET /health` returns 200. No path of the service ends in "z", because Cloud Run answers some of those itself | Built in Part 6: `gateway/app.py` answers on `/health`, and so does the live service. The code at `part-4` and `part-5` still has `/healthz` |
 | Each model call has a deadline of 20 seconds | Each model call has a deadline of `MODEL_TIMEOUT_S` seconds, 90 on Cloud Run, set from the slowest answers we timed | `deploy/cloud-run.sh` sets 90. The code's default is still 20 |
 | Keep 10 hard eval cases and 10 easy ones | Keep the hard cases the screening finds, up to 10, and fill the rest of the 20 with cases both models pass | `evals/cases.jsonl` holds 20 easy ones. `measure.screen_report --cases-out` picks this way |
 

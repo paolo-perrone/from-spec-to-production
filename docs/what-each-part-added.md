@@ -46,9 +46,30 @@ needs 3 runs a side, where it needed 5, and guards what users get, and `scripts/
 commit. CI runs the checks on Python 3.11 to 3.15 with the versions the baseline ran on (`constraints.txt`), and runs
 the gateway, the benchmark and the judge through a whole night against a stand-in for Gemini.
 
+Part 6, Building an Agent Factory With Google Antigravity: 3 agents, each a skill file, a planner that writes tickets, a builder that
+takes one and changes the code, and a checker that reads the change before a person merges it
+([.agents/skills/](../.agents/skills/), with the rules all 3 share in [AGENTS.md](../AGENTS.md)). Each took a test whose pass mark we wrote
+before it read anything:
+
+- **The checker** read 7 changes whose answers we held, 5 times each on 2 models ([checker-test/](../checker-test/)). All 70 reads were right, so it
+  runs on the cheaper model, Gemini 4 Hydrogen. The test shows that it applies the rules we wrote. It doesn't show that it finds a fault no
+  rule names.
+- **The planner** wrote one ticket on each model from 661 lines of the gateway's log ([planner-test/](../planner-test/)). Both named the right job and the
+  right lines, and both missed the done command, so nobody works from its tickets.
+- **The builder** got one ticket ([builder-test/](../builder-test/)) and moved the health check from `/healthz` to `/health`. We merged it and
+  deployed it, and the live service answers 200 on that path. It is Part 6's only change to the serving code, and the check passes all 102 tests.
+
+Then we put them on the app's schedule once, by day, on 2 tickets of ours. Both came back with no change, so the checker had nothing to read
+([shift/record/](../shift/record/README.txt)). Nothing here runs every night, and no agent merges or deploys.
+
+We changed 4 things in [SPEC.md](../SPEC.md) by hand: the health path (sections 1 and 8), what a block returns when both models were called
+(section 1), when the other model's call may start (section 2, rule 5), and that every call a request starts is counted (section 4, rule 1).
+For your own repo there is [a checker of 8 lines](../starter/README.md#test-a-checker-on-2-changes-of-yours), with an empty score table.
+
 The requests we sent the agent in each part are in [prompts/](../prompts/), word for word, but for one sentence of
-Part 5's goal, changed since. Each part's
+Part 5's goal, changed since. Part 6's are in [shift/shift.txt](../shift/shift.txt), with SHIFT in place
+of our folder, and in [the tickets beside it](../shift/tickets/). Each part's
 code is tagged: `git checkout part-1`, `git checkout part-2`, `git checkout part-3`,
-`git checkout part-4` or `git checkout part-5` gives you the code as that issue left it. Part 4's commit
+`git checkout part-4`, `git checkout part-5` or `git checkout part-6` gives you the code as that issue left it. Part 4's commit
 also carries the tag `build-1`, the name Part 4's issue gives it, so `git checkout build-1` gives you the
 same code.
