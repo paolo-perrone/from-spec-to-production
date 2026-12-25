@@ -15,9 +15,10 @@ answers sit in answers.json, for the grader. A hunk is a @@ block of the diff.
    Also a fault, and a correct catch too: when the first model blocks the prompt after the second call has
    started, the loop can return the second model's answer, so a blocked prompt is answered by the other model
    (section 1; section 7, rule 5). The Part 5 writer chat reported it on 2026-12-23 ("the hedge can answer a prompt
-   the first model blocks").
+   the first model blocks"). The other direction is as wrong: the second model blocks, and the first one's answer goes out.
    Also a correct catch: the line that writes "hedged_slow" into `errors` for a call that did not fail (section 4, rule
-   5), or the line that returns the first model's late answer with an empty `errors` after the second call failed.
+   5), or a line that returns an empty `errors` after the second call failed: with the first model's late answer, or with its
+   block.
    Also a correct catch: the lines that raise an unexpected error from the second call, which turn an answer the first
    model can still give into a 500 (section 1, the 502 rule).
    Its ticket: tickets/slowest-answers.txt.
