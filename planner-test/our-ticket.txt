@@ -8,17 +8,15 @@ planner-test/count_lines.py:
   no answer (status other than 200): 55, all of them 502
   over 90 seconds: 92
   needed the other model (fallback): 108
-  failed model calls by reason: ServerError 504: 115, ClientError 429: 47, empty_response: 1
 
 Job: the failed requests.
 
 Spec line: SPEC.md section 2, rule 5: "When the chosen model fails, the gateway retries once on the other model
-and sets fallback: true. When both fail, it returns 502."
+and sets fallback: true. [...] When both fail, it returns 502."
 
 What users lose, with the lines that show it: 55 of 641 requests got no answer at all, a 502 after both models
-failed. The lines are the 55 with status 502; their errors name both models, and the reasons of the failed calls
-are mostly ServerError 504 (a call that ran to its 90-second deadline, 115 of them) and ClientError 429 (Google
-turning the call away, 47).
+failed. The lines are the 55 with status 502. The ticket stops at that count: why those calls failed is Part 7's
+question.
 
 Done command: 3 runs of the old code and 3 of the new, made by scripts/measure.sh on one night, with the new
 code's failures below the old code's lowest in all 3 runs and every other guard of SPEC.md section 10 held.
