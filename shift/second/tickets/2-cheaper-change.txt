@@ -1,0 +1,17 @@
+Job: a cheaper version of the change in examples/night-change.patch.
+
+Spec line: SPEC.md section 10, guard 2: "`cost_usd_per_request` no more than 10% above the baseline, so tokens do not get
+dearer."
+
+What users lose, with the lines that show it: 95 of 661 requests took over 90 seconds, latency_ms above 90000 in the gateway's
+request log, the old code's 3 benchmark runs of 2026-12-16.
+
+Done command: scripts/verify.sh prints OK with 105 tests passed. On today's code it fails, with 104 of 105 passed. 3 of the 105
+are new, in tests/test_second_call.py, and were there before the work started:
+1. When the first model's call runs out of time, the other model's call has already started (section 2, rule 5 allows it).
+2. When the first model answers at 70% of model_timeout_s, the request makes 1 call.
+3. When the first model answers just before its deadline, every call the request started has ended when the reply leaves, and
+   cost_usd counts it (section 4, rule 1).
+These 3 time real calls of 2 seconds at most on a fake backend, on purpose: the fake clock can't time 2 calls that run at once.
+They still run offline and with no API key, as section 14 asks.
+The speed and the price on Gemini are judged later, by a person, on benchmark runs: this shift makes none.

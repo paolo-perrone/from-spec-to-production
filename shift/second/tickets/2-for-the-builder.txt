@@ -1,0 +1,8 @@
+
+For the builder alone; the checker does not get this part:
+The gateway's request log is in your folder: gateway-logs/run-1.jsonl, run-2.jsonl and run-3.jsonl, one JSON object a line, 661
+lines in all.
+The patch makes the slowest answers about a third faster, and by our estimate an answer costs over 10% more, past the limit.
+Its price comes from starting the other model's call while the first one is still running. The new version keeps the slow answers
+faster than today's code, starts fewer second calls than the patch, and holds every rule of SPEC.md. Change only the serving code
+in gateway/.
