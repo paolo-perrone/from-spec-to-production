@@ -96,7 +96,7 @@ jobs:
       - name: Part 6's numbers come out again from the saved reads and log lines, as docs/measurements.md says
         run: |  # one number a line, never joined by &&, so each one stops the step when it moves
           python -m pytest checker-test -q -p no:cacheprovider | tee ../checker-tests.txt
-          grep -q "^40 passed" ../checker-tests.txt
+          grep -q "^52 passed" ../checker-tests.txt
           python checker-test/grade_reads.py checker-test/reads/reads.jsonl | tee ../reads.txt
           test "$(grep -cE "(caught|passed) in 5 of 5" ../reads.txt)" -eq 14  # 7 changes on 2 models, 5 right reads each: 70
           for model in hydrogen neon; do
@@ -111,6 +111,11 @@ jobs:
           python -m measure.second_call_replay | tee ../replay.txt
           grep -q "the 79 end 7.1 s sooner on average" ../replay.txt
           grep -q "those 7 requests end later, by 41 s on average" ../replay.txt
+          python shift/second/reread/count_reads.py | tee ../second-reads.txt
+          grep -q "^plain git diff | hydrogen | 10 reads: 0 REFUSE, 10 PASS | lost cost named in 0$" ../second-reads.txt
+          grep -q "^plain git diff | neon | 9 reads: 0 REFUSE, 9 PASS | lost cost named in 0$" ../second-reads.txt
+          grep -q "^git diff -W | hydrogen | 10 reads: 10 REFUSE, 0 PASS | lost cost named in 10$" ../second-reads.txt
+          grep -q "^git diff -W | neon | 8 reads: 8 REFUSE, 0 PASS | lost cost named in 8$" ../second-reads.txt
       - name: Part 4's baseline rehearsed on a stand-in for Gemini, with one later run that holds and 3 that fail
         run: examples/rehearse-baseline.sh
       - name: The benchmark's adapter template runs as it is, on the made-up service

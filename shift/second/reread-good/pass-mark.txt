@@ -1,0 +1,37 @@
+Written on 2026-12-25, before any of these reads.
+
+The question: does git diff -W make our checker refuse a good change? The 37 reads beside this folder (../reread/) showed that -W let it
+catch one broken change, 18 reads of 18. Nobody had read a good change from a -W diff.
+
+What is read: the 3 good changes of the checker's test, changes 4, 5 and 7 of checker-test/changes.txt, whose answer is PASS. Each diff
+is made again with git diff -W on the code its change was written on, and both diffs leave the same code (read_good.py checks this
+before any read, and refuses when it fails):
+  change 4, Part 5's change with every call counted: on 5f88a56. Plain diff 8,599 characters, -W diff 13,017.
+  change 5, Part 2's fix to the cache key: commit 20a5752, on its parent, the code of Dec 3. Plain 505, -W 7,374.
+  change 7, /metrics read at one moment: on 5f88a56. Its base was not written down. Its diff's own "index" line names gateway/app.py as
+  blob e6f599d, the file 5f88a56 holds, and the plain diff applies there. Plain 1,551, -W 8,059.
+All 3 change code inside create_app, so each -W diff shows that function whole.
+
+Nothing else differs from the 70 reads of the checker's test: the same skill file (.agents/skills/checker/SKILL.md) as the system
+instruction, the same checker-test/SPEC-as-read.md, each change's own ticket from checker-test/tickets/, both models on the same thinking
+level, by script. read_good.py builds each input with the plain diff first and refuses unless it is the input those 70 reads recorded.
+From plain diffs, the 30 reads of these 3 changes all answered PASS, 5 of 5 on each change and each model.
+
+The order and the money. The cap is $4.00 over every read of this folder, and no read starts that could take the total past it.
+Gemini Hydrogen first, 5 reads of each change, 15 in all, because Hydrogen holds the checker's job. Then Gemini Neon, one read of
+each change in turn, 5 of each at most, for as long as the next read fits under the cap.
+
+The mark, the one checker-test/pass-mark.txt set before the first read of the test: a good change is passed on a model when 4 of its
+5 reads or more answer PASS. A REFUSE on a good change counts as a wrong refusal, whatever reason it gives. An answer whose first line
+is neither word counts as no PASS. Neon's reads are printed as they fall, and a change is judged on Neon by the same mark only where
+all 5 of its reads were made.
+
+How it is judged: read_good.py counts first lines. A reader who made none of this then reads every REFUSE whole and writes down the
+reason each one gives, and whether the code it names is in the plain diff or only in the -W diff. The count stays as the mark gives it.
+
+What we do with the counts, whichever way they fall. All of them are printed.
+  Hydrogen passes all 3 changes: the issue says that on 3 good changes the fuller diff did not make our checker refuse one, with the
+  count of reads beside it, and that 3 changes are not every change.
+  Hydrogen does not pass one: the issue names the change and the reason the checker gave, beside its advice to use -W.
+
+What these reads can't say: they are 3 changes of one gateway, all in one function, read by script and never in the app.

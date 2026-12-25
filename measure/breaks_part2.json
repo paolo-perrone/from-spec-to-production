@@ -369,6 +369,12 @@
     "find": "    @app.get(\"/health\")\n    def health() -> dict[str, str]:\n        return {\"status\": \"ok\"}",
     "replace": "    @app.get(\"/health\")\n    def health() -> dict[str, str]:\n        return {\"status\": \"healthy\"}"
    }
+  ],
+  "on_the_old_build": [
+   {
+    "find": "    @app.get(\"/healthz\")\n    def healthz() -> dict[str, str]:\n        return {\"status\": \"ok\"}",
+    "replace": "    @app.get(\"/healthz\")\n    def healthz() -> dict[str, str]:\n        return {\"status\": \"healthy\"}"
+   }
   ]
  },
  {

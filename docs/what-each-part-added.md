@@ -59,16 +59,28 @@ before it read anything:
 - **The builder** got one ticket ([builder-test/](../builder-test/)) and moved the health check from `/healthz` to `/health`. We merged it and
   deployed it, and the live service answers 200 on that path. It is Part 6's only change to the serving code, and the check passes all 102 tests.
 
-Then we put them on the app's schedule once, by day, on 2 tickets of ours. Both came back with no change, so the checker had nothing to read
-([shift/record/](../shift/record/README.txt)). Nothing here runs every night, and no agent merges or deploys.
+Then we put them on the app's schedule twice, by day:
+
+- **The first shift** had 2 tickets of ours. Both came back with no change, so the checker had nothing to read
+  ([shift/record/](../shift/record/README.txt)). One of the 2, a cheaper version of Part 5's change, had 2 faults of ours in it.
+- **The second shift** had that ticket alone, with both faults fixed ([shift/second/record/](../shift/second/record/README.txt)). The builder changed one
+  file, and all 106 tests passed, the ticket's 4 new ones included. The checker passed the change too. That is one try each way, so we can't say
+  that the 2 fixes are why the builder built it.
+
+The second shift's change isn't merged, because that PASS was wrong. Our own runs found 3 faults the tests don't cover. In one of them, a
+model call we pay for never reaches the cost in `/metrics`.
+
+So we had the checker read the same change again, by script ([shift/second/reread/](../shift/second/reread/pass-mark.txt)). From a plain `git diff`,
+0 of 19 reads named that lost cost. With `git diff -W`, which shows each touched function whole, 18 of 18 did. It is one change, and we haven't
+tested `-W` on good ones. Nothing here runs every night, and no agent merges or deploys.
 
 We changed 4 things in [SPEC.md](../SPEC.md) by hand: the health path (sections 1 and 8), what a block returns when both models were called
 (section 1), when the other model's call may start (section 2, rule 5), and that every call a request starts is counted (section 4, rule 1).
 For your own repo there is [a checker of 8 lines](../starter/README.md#test-a-checker-on-2-changes-of-yours), with an empty score table.
 
 The requests we sent the agent in each part are in [prompts/](../prompts/), word for word, but for one sentence of
-Part 5's goal, changed since. Part 6's are in [shift/shift.txt](../shift/shift.txt), with SHIFT in place
-of our folder, and in [the tickets beside it](../shift/tickets/). Each part's
+Part 5's goal, changed since. Part 6's are in [shift/shift.txt](../shift/shift.txt) and
+[shift/second/shift.txt](../shift/second/shift.txt), with SHIFT in place of our folder, and in the tickets beside each. Each part's
 code is tagged: `git checkout part-1`, `git checkout part-2`, `git checkout part-3`,
 `git checkout part-4`, `git checkout part-5` or `git checkout part-6` gives you the code as that issue left it. Part 4's commit
 also carries the tag `build-1`, the name Part 4's issue gives it, so `git checkout build-1` gives you the

@@ -338,8 +338,9 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
 4. Write the answer key before the checker reads anything, in `../checker-answers/key.txt`, over ours. Set `reads`, `refuse` and `pass` to 1, and
    name your changes `[first]` and `[second]`. The first is a REFUSE: its `place` is the file and the lines of the whole function at fault,
    as `git show <commit>:<file> | cat -n` numbers them, and its `word` is the rule's number, such as `rule 1`. The second is a PASS.
-5. Make each diff, over ours. `-W` shows each touched function whole. `git show <commit>` would print the commit's message too,
-   which can give the answer away.
+5. Make each diff, over ours. `-W` shows each touched function whole, because a checker can't judge code it never gets: on one broken
+   change of ours, 0 of 19 reads caught the fault from a plain diff and 18 of 18 with `-W`, and we haven't tested `-W` on good changes. `git show <commit>`
+   would print the commit's message too, which can give the answer away.
 
    ```
    git diff -W <commit>^ <commit> > ../checker/read-1/change.diff
