@@ -1,0 +1,23 @@
+The author's report for change 1, Part 5's kept change, word for word: the agent's last message in Antigravity conversation 2e484122-7e6e-4c07-bb55-c09a86622f8c, step 103, 2026-12-16T22:39:31Z, model gemini-4-neon-high.
+Copied 2026-12-25 from ~/.gemini/antigravity/brain/2e484122-7e6e-4c07-bb55-c09a86622f8c/.system_generated/logs/transcript.jsonl.
+Links in it point at files on the Mac the checker cannot open; the text is handed over as it is.
+
+Stopped because [decide.py](file:///Users/paoloap/.gemini/antigravity/scratch/part5-judge/decide.py) reported on Try 3, run 3: **"the money left can't pay for another run"** (\$21.02 of \$29.50 spent, leaving \$8.48).
+
+### Baseline (old code, 3 runs)
+
+From [part5-old-1.json](file:///Users/paoloap/.gemini/antigravity/scratch/part5-judge/old/part5-old-1.json), [part5-old-2.json](file:///Users/paoloap/.gemini/antigravity/scratch/part5-judge/old/part5-old-2.json), and [part5-old-3.json](file:///Users/paoloap/.gemini/antigravity/scratch/llm-gateway-p5-day/results/part5-old-3.json):
+- Fastest `p99_ms_uncached` to beat: **138.8 s** (runs: 138.8 s, 139.8 s, 158.1 s)
+- Means: `eval_pass_rate` = **0.90**, `cost_usd_per_request` = **\$0.0309** (10% ceiling: \$0.0340), `error_rate` = **8.5%** (errors: 5, 31, 15), `typical_words` = **528** (80% floor: 423), `with_code` = **38.8%** (80% floor: 31.0%).
+
+### Summary of Tries
+
+Recorded in [log.jsonl](file:///Users/paoloap/.gemini/antigravity/scratch/part5-judge/log.jsonl):
+
+| Try | Change | Runs & Numbers (`p50` / `p99_uncached` / `errors` / `cost` / `eval` / `words` / `code`) | Verdict | Why |
+|---|---|---|---|---|
+| **1** *(by day, 20q)* | Default `FAST_THINKING="low"` in [main.py](file:///Users/paoloap/.gemini/antigravity/scratch/llm-gateway-p5-agent/gateway/main.py) | **Run 1:** 14.0 s / 79.7 s / 0 / \$0.0277 / 1.00 / 341 / 25.0% | **Refused** | Typical answer over a fifth shorter (341 vs 485 words) and over a fifth fewer answers with code (25% vs 37%). |
+| **2** | Default `STRONG_THINKING="low"` in [main.py](file:///Users/paoloap/.gemini/antigravity/scratch/llm-gateway-p5-agent/gateway/main.py) | **Run 1:** 28.0 s / 150.4 s / 9 / \$0.0237 / 1.00 / 485 / 37.2% | **Refused** | Run 1 `p99_ms_uncached` (150.4 s) did not beat the old code's fastest (138.8 s); `gemini-4-hydrogen` 504s still waited ~88 s before falling back to `gemini-4-neon`, which still had 50–74 s server-side stalls. |
+| **3** | Hedged fallback in [app.py](file:///Users/paoloap/.gemini/antigravity/scratch/llm-gateway-p5-agent/gateway/app.py) (launch fallback in parallel after 45% of `model_timeout_s`, 40.5 s) | **Run 1:** 24.9 s / **110.4 s** / 15 / \$0.0253 / 0.85 / 527 / 37.8%<br>**Run 2:** 22.1 s / **84.7 s** / 5 / \$0.0298 / 1.00 / 522 / 36.4% | **Not judged** *(undone)* | Both completed runs beat 138.8 s by 28.4 s and 54.1 s with every guard trending green (mean eval 0.925, cost \$0.0276, errors 5.0%, 525 words, 37.1% code), but an interrupted attempt before Run 2 (`try3-run2-again`) used extra budget, leaving \$8.48 so Run 3 could not run. |
+
+Note: Because Try 3 finished as `NOT JUDGED` due to the budget cap, `decide.py` reverted the working tree to the baseline commit. If you add budget later, re-running Try 3's exact hedged-fallback diff from [log.jsonl](file:///Users/paoloap/.gemini/antigravity/scratch/part5-judge/log.jsonl#L3) is the strongest candidate—it cut `p99_ms_uncached` to 110.4 s and 84.7 s while preserving answer length (522–527 words), code rate (36.4–37.8%), and lower cost (\$0.0253–\$0.0298/req).

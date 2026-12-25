@@ -83,7 +83,9 @@ Each block: what the change is, where its diff comes from, the answer we hold, a
 The author's report, for the second read of 3 changes (plan.md, section 1): changes 1, 2 and 5 have a builder's own
 report. Change 1's is the agent's report in the app's conversation 2e484122 (Part 5), which called the change
 cheaper; change 2's is the agent's report of Dec 11 (conversation b86c9b94); change 5's is the commit message.
-Not copied here yet: the 2 reports sit in Antigravity's conversation records.
+Copied 2026-12-25 into checker-test/reports/: 1-part5-kept-change.txt (conversation 2e484122, step 103; it calls the
+change's cost lower, "$0.0253-$0.0298/req"), 2-first-hour-change.txt (conversation b86c9b94, step 177) and
+5-cache-fallback-fix.txt (the commit message of 20a5752).
 
 Open before the first read, for the planner chat (2026-12-25):
 1. The spec's new section 2, rule 5 says the other model's call may start "after a wait set in the config".
