@@ -122,8 +122,14 @@ The serving code here is Part 4's, with 2 thread-safety fixes and Part 6's healt
   The 13 links in its 2 tickets lead nowhere: we kept the models' answers as they wrote them.
 - Read [the builder's ticket](builder-test/ticket.txt) for the new health path, and [its pass mark](builder-test/pass-mark.txt).
   The deploy it names is a person's call: none of the 3 agents merges or deploys.
-- Read [what our one scheduled shift left](shift/record/README.txt), run by day from [these instructions](shift/shift.txt): both tickets came back
-  with no change.
+- Read what our 2 scheduled shifts left, both run by day. [The first](shift/record/README.txt) had [2 tickets](shift/tickets/), and both came back
+  with no change. [The second](shift/second/record/README.txt) had [one of them](shift/second/tickets/2-cheaper-change.txt) again, after we
+  fixed 2 faults of ours in it. The builder changed the code, all 106 tests passed, and the checker passed it.
+- That second change isn't merged, because the checker was wrong. Our own runs found 3 faults in
+  [the change](shift/second/record/change.diff). In one of them, a paid model call never reaches the cost in `/metrics`.
+- Count what the checker caught when it read that change again, for $0: `python shift/second/reread/count_reads.py`. From a plain `git diff`, 0 of 19
+  reads named that lost cost. With `git diff -W`, which shows each touched function whole, 18 of 18 did. It is one change, and we haven't
+  tested `-W` on good ones.
 
 ## The gateway
 
@@ -378,7 +384,7 @@ where this repo differs from what we ran. [docs/baseline.md](docs/baseline.md) i
 | [starter/](starter/) | Files to copy into your own repo |
 | [.agents/skills/](.agents/skills/) | The skill files of Part 6's planner, builder and checker. [AGENTS.md](AGENTS.md) holds the rules all 3 share |
 | [checker-test/](checker-test/), [planner-test/](planner-test/), [builder-test/](builder-test/) | The test each of the 3 took, with its pass mark. The first 2 hold the answers and the grades too |
-| [shift/](shift/) | Part 6's one scheduled shift: its instructions, its 2 tickets and what it left |
+| [shift/](shift/) | Part 6's 2 scheduled shifts: their instructions, their tickets and what each one left |
 | [examples/](examples/) | The stand-in for Gemini, the rehearsal, a made-up service, and tests to add |
 | [bench/](bench/), [evals/](evals/) | What the benchmark sends: 200 prompts, 20 eval cases, and the template for your own service |
 | [measure/](measure/) | The commands that measure, compare and replay, with their own tests |

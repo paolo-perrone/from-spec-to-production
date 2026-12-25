@@ -11,9 +11,11 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 [ ! -e "$to" ] || { echo "$to exists: name a new folder" >&2; exit 1; }
 mkdir -p "$to"; to="$(cd "$to" && pwd)"
 
-# What the builder's folder leaves out: the roles' tests, their skills, the shifts, and each page or record that judges Part 5's change.
+# What the builder's folder leaves out: the roles' tests, their skills, the shifts, our own answer to this ticket, and each page or record that
+# judges Part 5's change or tells what a shift did.
 left_out=(checker-test planner-test builder-test shift starter/checker .agents/skills .github docs/overnight.md
-  docs/what-each-part-added.md docs/measurements.md results/part5-night-log.jsonl results/part5-finish-try3.json)
+  docs/what-each-part-added.md docs/measurements.md results/part5-night-log.jsonl results/part5-finish-try3.json
+  examples/second-call-at-81-seconds.patch measure/second_call_replay.py measure/test_second_call_replay.py)
 
 show() { git -C "$repo" show "$commit:$1"; }
 
@@ -25,8 +27,9 @@ if text.count(cut) != 1:
     sys.exit(os.environ["FILE"] + " does not hold the words to cut exactly once")
 sys.stdout.write(text.replace(cut, ""))'
 }
-spec() {  # the spec without Part 5's verdict on its change
-  without SPEC.md "; the night's change, not merged: with every call counted, an answer costs an estimated 11 to 17% more, over the 10% limit"
+results() { python3 "$repo/shift/cut_results.py" "$1"; }  # PAGE: that page, piped in, without what a shift did, or a stop
+spec() {  # the spec without Part 5's verdict on its change, and without what the shifts did
+  without SPEC.md "; the night's change, not merged: with every call counted, an answer costs an estimated 11 to 17% more, over the 10% limit" | results SPEC.md
 }
 
 # The builder: the repo at that commit, less the paths above.
@@ -42,9 +45,11 @@ mkdir -p "$b/.agents/skills/builder" "$b/gateway-logs"
 show .agents/skills/builder/SKILL.md > "$b/.agents/skills/builder/SKILL.md"
 spec > "$b/SPEC.md"
 without README.md " The night's change is not merged, because of its price:
-[docs/overnight.md](docs/overnight.md) opens on where that stands." > "$b/README.md"
+[docs/overnight.md](docs/overnight.md) opens on where that stands." | results README.md > "$b/README.md"
+show starter/README.md | results starter/README.md > "$b/starter/README.md"
 without examples/fake_gemini.py ": the judge keeps that change for the reason it won on our night" > "$b/examples/fake_gemini.py"
 for n in 1 2 3; do show "planner-test/lines/run-$n.jsonl" > "$b/gateway-logs/run-$n.jsonl"; done
+python3 "$repo/shift/cut_results.py" --check "$b"
 show shift/second/test_second_call.py > "$b/tests/test_second_call.py"
 { show shift/second/tickets/2-cheaper-change.txt; show shift/second/tickets/2-for-the-builder.txt; } > "$b/ticket.txt"
 (cd "$b" && git init -q -b main && git add -A && git -c user.name=shift -c user.email=shift@localhost commit -q -m "The shift's start, from $commit" \
@@ -61,6 +66,7 @@ mkdir -p "$c/read" "$c/.agents/skills/checker"
 show .agents/skills/checker/SKILL.md > "$c/.agents/skills/checker/SKILL.md"
 show shift/second/tickets/2-cheaper-change.txt > "$c/read/ticket.txt"
 spec > "$c/read/SPEC.md"
+python3 "$repo/shift/cut_results.py" --check "$c"
 
 show shift/second/shift.txt | sed "s|SHIFT|$to|g" > "$to/shift.txt"
 echo "made $to from $commit"

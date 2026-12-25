@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Make the shift's folders from one commit of this repo: one folder for each role, holding its own skill file and nothing that
-# gives it an answer. No role gets the checker's test, the planner's test, the builder's test or another role's skill file. The
-# checker gets 3 files for each change, and a spec without Part 5's verdict on the change it reads.
+# gives it an answer. No role gets the result of a shift, the checker's, planner's or builder's test, or another role's skill file.
+# The checker gets 3 files for each change, and a spec without Part 5's verdict on the change it reads.
 #
 #   shift/make_folders.sh COMMIT NEW_FOLDER
 set -euo pipefail
@@ -11,21 +11,26 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 [ ! -e "$to" ] || { echo "$to exists: name a new folder" >&2; exit 1; }
 verdict="; the night's change, not merged: with every call counted, an answer costs an estimated 11 to 17% more, over the 10% limit"
 
+results() { python3 "$repo/shift/cut_results.py" "$1"; }  # PAGE: that page, piped in, without what a shift did, or a stop
+
 spec() {  # the spec without Part 5's verdict, or a stop
   git -C "$repo" show "$commit:SPEC.md" | VERDICT="$verdict" python3 -c '
 import os, sys
 text, cut = sys.stdin.read(), os.environ["VERDICT"]
 if text.count(cut) != 1:
     sys.exit("SPEC.md does not hold the clause to cut exactly once")
-sys.stdout.write(text.replace(cut, ""))' > "$1"
+sys.stdout.write(text.replace(cut, ""))' | results SPEC.md > "$1"
 }
 
 role() {  # a role's folder: the repo at that commit, one skill file, no answers
   mkdir -p "$to/$1"
   git -C "$repo" archive "$commit" | tar -x -C "$to/$1"
-  (cd "$to/$1" && rm -rf checker-test planner-test builder-test shift starter/checker docs/overnight.md docs/what-each-part-added.md)
+  (cd "$to/$1" && rm -rf checker-test planner-test builder-test shift starter/checker .github docs/overnight.md docs/what-each-part-added.md \
+    docs/measurements.md examples/second-call-at-81-seconds.patch measure/second_call_replay.py measure/test_second_call_replay.py)
   for skill in "$to/$1/.agents/skills"/*; do [ "$(basename "$skill")" = "$2" ] || rm -r "$skill"; done
   spec "$to/$1/SPEC.md"
+  for page in README.md starter/README.md; do git -C "$repo" show "$commit:$page" | results "$page" > "$to/$1/$page"; done
+  python3 "$repo/shift/cut_results.py" --check "$to/$1"
 }
 
 mkdir -p "$to/answers"
