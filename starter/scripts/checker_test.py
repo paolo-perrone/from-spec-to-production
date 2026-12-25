@@ -16,13 +16,15 @@ key.txt is your answer key. Write it before your checker reads anything:
     [night-change]
     answer = REFUSE
     place = gateway/app.py:98-184
-    word = counted
+    word = rule 1
 
     [cache-fix]
     answer = PASS
 
 A flawed change is a REFUSE and has 2 more lines. place is the file and the range of lines a catch must name, as numbered
-after the change: take the whole function or block, because 2 right catches can name 2 lines of it. word is a word or phrase of the rule it breaks. A comment needs a line of its own.
+after the change: take the whole function or block, because 2 right catches can name 2 lines of it. word is what names the rule
+in a finding: its number, such as rule 1, or a phrase your checker always quotes. Capitals don't matter, and rule 1 never
+matches rule 10. A comment needs a line of its own.
 
 answers/ holds one text file for each read, named CHANGE.READ.txt, such as night-change.1.txt. Each is your checker's whole
 answer, in the form checker/SKILL.md asks for: line 1 PASS or REFUSE, then one line for each finding. Use one folder for each

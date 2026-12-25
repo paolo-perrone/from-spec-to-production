@@ -119,7 +119,9 @@ The serving code here is Part 4's, with 2 thread-safety fixes and Part 6's healt
   `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`.
 - Compare [our ticket](planner-test/our-ticket.txt) with [the planner's](planner-test/tickets/hydrogen.md), then read
   [its grades](planner-test/grades.txt). It missed 1 mark of 3 on both models, so nobody works from its tickets.
+  The 13 links in its 2 tickets lead nowhere: we kept the models' answers as they wrote them.
 - Read [the builder's ticket](builder-test/ticket.txt) for the new health path, and [its pass mark](builder-test/pass-mark.txt).
+  The deploy it names is a person's call: none of the 3 agents merges or deploys.
 - Read [what our one scheduled shift left](shift/record/README.txt), run by day from [these instructions](shift/shift.txt): both tickets came back
   with no change.
 

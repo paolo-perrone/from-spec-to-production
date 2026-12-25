@@ -305,13 +305,12 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    ```
    course=../from-spec-to-production
    git -C $course switch main
-   mkdir -p ../checker/.agents/skills/checker ../checker/read-1 ../checker/read-2 ../checker-answers
+   mkdir -p ../checker/.agents/skills/checker ../checker/read-1 ../checker/read-2 ../checker-answers/answers
    cp -n $course/starter/checker/SKILL.md ../checker/.agents/skills/checker/ ; cp -n $course/starter/checker/rules.md ../checker/
-   cp -n $course/starter/checker/score-table.md ../checker-answers/
+   cp -n $course/starter/checker/score-table.md $course/starter/example/checker/key.txt ../checker-answers/
    ```
 
-2. Try it on 2 of ours first, with `rules.md` as it is. One is the change our agent made overnight in Part 5, the other is Part 2's fix to
-   the cache:
+2. Try it on 2 of ours first, with `rules.md` as it is: the change our agent made overnight in Part 5, and Part 2's fix to the cache:
 
    ```
    cp -n $course/checker-test/changes/1-part5-kept-change.diff ../checker/read-1/change.diff
@@ -336,22 +335,30 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
 
 3. Pick 2 changes you merged: one you later had to fix, and one that was fine. In `rules.md`, put your rules in place of our 3. One of them
    is the rule the first change broke, written as a whole kind of fault and never as that one line.
-4. Write the answer key in `../checker-answers` before the checker reads anything: REFUSE for the first change, with the line and the rule it
-   breaks, and PASS for the second.
-5. Make each diff, over ours. `-W` shows the whole of each function the change touches. Never use `git show`: it prints the commit's
-   message too, and that can give the answer away.
+4. Write the answer key before the checker reads anything, in `../checker-answers/key.txt`, over ours. Set `reads`, `refuse` and `pass` to 1, and
+   name your changes `[first]` and `[second]`. The first is a REFUSE: its `place` is the file and the lines of the whole function at fault,
+   as `git show <commit>:<file> | cat -n` numbers them, and its `word` is the rule's number, such as `rule 1`. The second is a PASS.
+5. Make each diff, over ours. `-W` shows each touched function whole. `git show <commit>` would print the commit's message too,
+   which can give the answer away.
 
    ```
    git diff -W <commit>^ <commit> > ../checker/read-1/change.diff
    ```
 
-   Do the same for `read-2`. Beside each diff, write your own `ticket.txt` over ours ([ticket.md](ticket.md) is a blank one): what the change was meant to do, and nothing about
-   what went wrong.
-6. Have the checker read each change in a new conversation, with the request of step 2.
-7. Fill in `score-table.md`, one row for each change. The checker passes when it refuses the first change for the reason in your key, and passes
-   the second. When it misses the fault, make the rule plainer. When it refuses the good change, read the rule it names: that rule says too much.
-   With 5 changes or more, let [scripts/checker_test.py](scripts/checker_test.py) grade the saved answers against your key:
-   `python3 $course/starter/scripts/checker_test.py key.txt answers`. Copy [our key](example/checker/key.txt) to see its form.
+   Do the same for `read-2`. In each folder, write your own `ticket.txt` over ours: only the Job and Done command lines of
+   [the blank ticket](ticket.md), because the change is merged already, and nothing about what went wrong.
+6. Have the checker read each change in a new conversation, with the request of step 2. Save each whole answer in
+   `../checker-answers/answers/` as CHANGE.READ.txt: `first.1.txt` and `second.1.txt`.
+7. Grade our 4 saved answers, then yours:
+
+   ```
+   python3 $course/starter/scripts/checker_test.py $course/starter/example/checker/key.txt $course/starter/example/checker/answers
+   python3 $course/starter/scripts/checker_test.py ../checker-answers/key.txt ../checker-answers/answers
+   ```
+
+   Ours prints `MARK MET: 2 of 2 changes.` Yours does when the checker refuses the first change by the rule in your key, and passes the second.
+   The script never judges a reason, so read each finding, then fill in `../checker-answers/score-table.md`. When the checker misses the fault,
+   make the rule plainer. When it refuses the good change, the rule it names says too much.
 
 What we ran is less than this. By script, this file read the 2 changes of step 2, numbers 1 and 5 of [our test](../checker-test/changes.txt), once on
 each of our 2 models, always with a ticket, and all 4 answers were right. We have never run it inside Antigravity or under `/goal`, nor sent the

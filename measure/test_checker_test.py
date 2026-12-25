@@ -104,6 +104,13 @@ def test_a_catch_is_read_in_the_ways_a_model_writes_it(test):
     assert judge(test)[0] == 0
 
 
+def test_a_rule_named_by_its_number_is_matched_in_any_case_and_never_inside_a_longer_number(test):
+    (test / "key.txt").write_text(KEY.replace("counted in the cost", "rule 1"))
+    for name, code in [("rule 1", 0), ("Rule 1", 0), ("RULE 1:", 0), ("**Rule 1**", 0), ("rule 10", 1), ("Rule 12", 1), ("rule 2", 1)]:
+        save(test, "flawed", *[CATCH.replace("rule 1", name)] * 5)
+        assert judge(test)[0] == code, name
+
+
 def test_a_place_may_hold_a_space(test):
     (test / "key.txt").write_text(KEY.replace("gateway/app.py:98-184", "my app/app.py:146-150"))
     save(test, "flawed", *[CATCH.replace("gateway/", "my app/")] * 5)
