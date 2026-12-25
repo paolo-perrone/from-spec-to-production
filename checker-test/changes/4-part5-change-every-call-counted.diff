@@ -1,5 +1,5 @@
 diff --git a/gateway/app.py b/gateway/app.py
-index e6f599d..b443713 100644
+index e6f599d..9daf019 100644
 --- a/gateway/app.py
 +++ b/gateway/app.py
 @@ -4,6 +4,7 @@ import logging
@@ -10,7 +10,7 @@ index e6f599d..b443713 100644
  import time
  import uuid
  from typing import Literal
-@@ -92,6 +93,86 @@ def _log_request(
+@@ -92,6 +93,67 @@ def _log_request(
      logger.log(level, payload)
  
  
@@ -25,11 +25,9 @@ index e6f599d..b443713 100644
 +    max_tokens: int,
 +    hedge_delay_s: float,
 +):
-+    """Run the primary model and start the secondary if the primary has not answered after hedge_delay_s.
++    """Run the primary model, and the secondary too if the primary fails or has not answered after hedge_delay_s.
 +
-+    Every call this request starts is waited for, so each one that returns token counts is counted in the
-+    request's cost (SPEC.md section 4, rule 1), and a block from the primary is final whichever call ends first
-+    (section 1; section 7, rule 5).
++    Waits for every call it starts. The last item returned holds each call that answered, with its model.
 +    """
 +    done = threading.Condition()
 +    results: dict[int, tuple[str, object]] = {}
@@ -43,9 +41,10 @@ index e6f599d..b443713 100644
 +        except BlockedError as exc:
 +            outcome = ("blocked", exc)
 +        except BackendError as exc:
-+            outcome = ("error", exc)
++            outcome = ("error", str(exc))
 +        except Exception as exc:
-+            outcome = ("unexpected", exc)
++            # No stack trace and no client text: the class name alone, as gateway/gemini.py reports a failed call.
++            outcome = ("error", type(exc).__name__)
 +        with done:
 +            results[idx] = outcome
 +            order.append(idx)
@@ -55,49 +54,31 @@ index e6f599d..b443713 100644
 +        threading.Thread(target=_run, args=(idx, model_name), daemon=True).start()
 +
 +    _launch(0, primary)
-+    deadline = time.monotonic() + hedge_delay_s
-+
 +    with done:
-+        while 0 not in results:
-+            remaining = deadline - time.monotonic()
-+            if remaining <= 0:
-+                break
-+            done.wait(timeout=remaining)
-+
-+        primary_settles_it = 0 in results and results[0][0] in ("ok", "blocked", "unexpected")
-+        if not primary_settles_it:
++        done.wait_for(lambda: 0 in results, timeout=hedge_delay_s)
++        if 0 not in results or results[0][0] == "error":
 +            _launch(1, secondary)
 +            launched.append(1)
-+        while any(idx not in results for idx in launched):
-+            done.wait()
++        done.wait_for(lambda: len(results) == len(launched))
 +
 +    models = {0: primary, 1: secondary}
-+    for idx in launched:
-+        if results[idx][0] == "unexpected":
-+            raise results[idx][1]  # type: ignore[misc]
 +    paid = [(models[idx], results[idx][1]) for idx in launched if results[idx][0] == "ok"]
++    errs = [{"model": models[idx], "reason": results[idx][1]} for idx in launched if results[idx][0] == "error"]
++    primary_failed = results[0][0] == "error"
 +
-+    if results[0][0] == "blocked":
-+        return primary, False, None, (primary, results[0][1]), [], paid
-+    errs = [
-+        {"model": models[idx], "reason": str(results[idx][1])}
-+        for idx in launched
-+        if results[idx][0] == "error"
-+    ]
-+    winner = next((idx for idx in order if idx in launched and results[idx][0] == "ok"), None)
-+    if winner is not None:
-+        if winner == 1 and results[0][0] != "error":
-+            errs = [{"model": primary, "reason": "hedged_slow"}] + errs
-+        return models[winner], winner == 1, results[winner][1], None, errs, paid
-+    if 1 in launched and results[1][0] == "blocked":
-+        return secondary, True, None, (secondary, results[1][1]), errs, paid
-+    return (secondary if 1 in launched else primary), 1 in launched, None, None, errs, paid
++    for idx in launched:
++        if results[idx][0] == "blocked":
++            return models[idx], primary_failed, None, (models[idx], results[idx][1]), errs, paid
++    winner = next((idx for idx in order if results[idx][0] == "ok"), None)
++    if winner is None:
++        return secondary, True, None, None, errs, paid
++    return models[winner], winner == 1, results[winner][1], None, errs, paid
 +
 +
  def _json_response(status_code: int, content: dict, request_id: str) -> JSONResponse:
      return JSONResponse(
          status_code=status_code,
-@@ -124,9 +205,15 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
+@@ -124,9 +186,15 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
          model: str | None = None,
          cost_usd: float = 0.0,
          cache_hit: bool = False,
@@ -113,7 +94,7 @@ index e6f599d..b443713 100644
              metrics["latencies_ms"].append(latency_ms)
              if cache_hit:
                  metrics["cache_hits"] += 1
-@@ -195,46 +282,51 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
+@@ -195,46 +263,48 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
                  request_id,
              )
  
@@ -155,10 +136,7 @@ index e6f599d..b443713 100644
 -                    },
 -                    request_id,
 +        secondary = other_model(model, config)
-+        hedge_delay_s = max(
-+            1.0,
-+            float(getattr(config, "model_timeout_s", 20.0)) * _HEDGE_TIMEOUT_FRACTION,
-+        )
++        hedge_delay_s = config.model_timeout_s * _HEDGE_TIMEOUT_FRACTION
 +        answering_model, fallback, completion, blocked, errors, paid = _call_with_hedge(
 +            backend, model, secondary, body.prompt, body.max_tokens, hedge_delay_s
 +        )
@@ -204,7 +182,7 @@ index e6f599d..b443713 100644
  
          if completion is None:
              latency_ms = (clock() - start) * 1000.0
-@@ -262,16 +354,24 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
+@@ -262,16 +332,24 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
          if not truncated:
              cache.put(cache_key, completion.text)
  

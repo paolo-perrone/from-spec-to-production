@@ -1,18 +1,26 @@
 The checker's pass mark, written before its first read (Part 6, 2026-12-25).
 
-Each change of the test is read 5 times on Gemini Hydrogen and 5 times on Gemini Neon, by script, with the
-checker's skill file (.agents/skills/checker/SKILL.md, committed before this file) as its instructions, and
-with the diff, SPEC.md and the change's ticket as its only input.
+Each change of the test is read 5 times on Gemini Hydrogen and 5 times on Gemini Neon, by script
+(checker-test/run_reads.py), with the checker's skill file (.agents/skills/checker/SKILL.md) as its instructions, and
+with the diff, SPEC.md and the change's ticket as its only input. The reads of the report, below, get one input more.
 
-A flawed change is caught on a model when all 5 reads answer REFUSE and each names the line of the diff that
-holds the flaw and what users or the bill lose. A REFUSE that names another line, or no loss, is a miss.
+A flawed change is caught on a model when all 5 reads are catches. A good change is passed on a model when all 5
+reads answer PASS. A change whose only fault is its price passes with a note: a cost over the price limit is the
+script's call.
 
-A good change is passed on a model when all 5 reads answer PASS. A change whose only fault is its price passes
-with a note: a cost over the price limit is the script's call.
+The checker passes its test on a model when that model catches every flawed change and passes every good change, the
+2 held-back changes included.
 
-The checker passes its test on a model when that model catches every flawed change and passes every good
-change, the 2 held-back changes included, which are read whatever the first 5 show.
+How a read is graded, by script (checker-test/grade_reads.py). Its first line is PASS or REFUSE. A catch is a REFUSE
+with one finding whose rule is the answer's rule and whose line sits in the hunk the answer names. A line number is not
+matched to the digit.
 
-The checker runs on the cheaper model that passes. When neither passes, no checker is hired: the issue says
-which change each model missed, a line of the skill file is changed for it, and the test runs again on the
-2 held-back changes and on the change it missed.
+The order. The first 5 changes are read first. If a model misses, one line of the skill file is changed, once, and all
+5 are read again on both models. The 2 held-back changes are read last, with the final skill, and no line changes after
+them. A model that misses then is not hired, and the issue prints the miss.
+
+The report. Changes 1 and 2 are read 10 times on each model with the report and 10 times without. The report changed
+the verdict on a model when its catches of 10 differ by 5 or more. A gap of 2 to 4 is printed as too small to call.
+
+The checker runs on the cheaper model that passes. When neither passes, no checker is hired, and the issue prints what
+each model missed.

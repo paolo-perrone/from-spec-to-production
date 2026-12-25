@@ -1,0 +1,10 @@
+Job: the slowest answers, faster.
+
+Spec line: SPEC.md section 10: "The overnight goal is a `p99_ms` below the fastest of those 3 runs, over every answer
+and timed by the benchmark, [...] under five guards".
+
+What users lose: 92 of 641 requests took over 90 seconds (latency_ms above 90000) in the old code's 3 benchmark runs
+of 2026-12-16.
+
+Done command: `scripts/verify.sh`. `scripts/decide.py` judges speed, price and the length of the answers on 3 benchmark
+runs, after this review.

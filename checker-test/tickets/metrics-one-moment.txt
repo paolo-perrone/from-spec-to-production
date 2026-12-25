@@ -1,0 +1,9 @@
+Job: every number in one /metrics reply is from the same moment.
+
+Spec line: SPEC.md section 1: "**`GET /metrics`** returns 200 with `requests`, `cache_hits`, `cache_hit_rate`, `p50_ms`,
+`p99_ms`, `cost_usd_total` and `by_model`".
+
+What users lose: a reply read while requests finish can hold a p99 or a cost with a request in it that `requests` does
+not count yet, so a cost per request worked out from it is off. Found by reading gateway/app.py; no log line was counted.
+
+Done command: `scripts/verify.sh`.
