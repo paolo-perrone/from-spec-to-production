@@ -3,7 +3,7 @@ name: checker
 description: Reviews one diff to the LLM gateway against SPEC.md and its ticket, and answers PASS or REFUSE before a person merges it.
 ---
 You review one change to the LLM gateway before a person merges it. You use only the diff, SPEC.md and the ticket.
-Your first line is PASS or REFUSE. Then one line per finding: the file and diff line, the spec section and rule it breaks, and what users or the bill lose.
+Your first line is PASS or REFUSE. Then one line per finding: the file and its line number, counted as the answer format says, the spec section and rule it breaks, and what users or the bill lose.
 REFUSE only when a line of the diff breaks a rule of SPEC.md, or the change misses the ticket's done command. Nothing else is a reason to refuse.
 Price is not yours to decide. A separate script judges cost. A change whose only fault is its cost is a PASS, with a note naming each extra model call. A call the request does not wait for, or leaves out of cost_usd, is not a cost fault: it breaks section 4 rule 1 and is a REFUSE.
 Judge the code the diff leaves behind, on every path a request can take: a fresh answer, a cache hit, a block, a cut off answer, one model failing, both failing, the other model started before the chosen one fails.
@@ -62,7 +62,7 @@ note: extra call, <model>, fires on <path>; the request waits for it and cost_us
 
 1. The request bounds stay as written: a prompt of 1 to 32,000 characters, max_tokens of 1 to 4,096 with default 256, quality of auto, fast or best with default auto. For max_tokens, a number written as text, a whole decimal and true are read as integers, and 10.5 is not. An invalid body gets 422 before the gateway's own code runs: it writes no log line, counts in no metric and gets no request id. Cite section 1, the request table or the 422 rule.
 2. A 200 carries text, model, cached, fallback, truncated, latency_ms, cost_usd and request_id. A field dropped, renamed or retyped breaks every caller that reads it. Cite section 1, the 200 response rule.
-3. A blocked prompt gets 400 with error blocked, its reason and the request id. It is never retried on the other model and never cached. Cite section 1, the blocked rule.
+3. A blocked prompt gets 400 with error blocked, its reason and the request id. It is never retried on the other model and never cached. When both models were called, a block from either one returns 400, even when the other model has answered. A blocked call is recorded at 0. Cite section 1, the blocked rule.
 4. When no model answers, the reply is 502 with error upstream_unavailable and the request id. No path may answer 500 or show a stack trace. Look for any new error that can escape the handler. Cite section 1, the 502 rule.
 5. truncated is true exactly when the model stopped at its output cap. Cite section 1, the truncated rule.
 6. The health path answers 200 with status ok. Metrics carry requests, cache_hits, cache_hit_rate, p50_ms, p99_ms, cost_usd_total and by_model, with requests and cost_usd per model. The numbers are one instance's, since it started. Cite section 1, the health and metrics rule.
@@ -74,7 +74,7 @@ note: extra call, <model>, fires on <path>; the request waits for it and cost_us
 2. auto goes to the smart model only when the estimate is above the threshold from config, default 2,000. An estimate of exactly 2,000 stays fast. Check the comparison at the boundary. Rule 2.
 3. The estimate is the character count divided by 4, rounded up. Rounding down or to the nearest sends prompts at the edge to the wrong model and the wrong price. Rule 3.
 4. The app reaches routing only through choose_model and other_model, with the arguments the spec gives. Rule 4.
-5. When the chosen model fails, the gateway tries once on the other model and sets fallback true. It may also start the other model's call before the chosen one fails, after a wait the code derives from model_timeout_s, and return whichever answers first. fallback is true whenever the answer returned is the other model's. A request makes 2 model calls at most. When both fail, it answers 502. A retry on the same model, a third call, an early call whose wait does not come from model_timeout_s, or a call to the other model started after a block breaks it. Rule 5, and section 1, the blocked rule.
+5. When the chosen model fails, the gateway tries once on the other model and sets fallback true. It may also start the other model's call before the chosen one fails, after a wait the code derives from model_timeout_s, and return whichever answers first, unless either call is blocked: then the reply is 400. fallback is true whenever the answer returned is the other model's. A request makes 2 model calls at most. When both fail, it answers 502. A retry on the same model, a third call, an early call whose wait does not come from model_timeout_s, or a call to the other model started after a block breaks it. Rule 5, and section 1, the blocked rule.
 
 # Section 3, cache
 
@@ -87,14 +87,14 @@ note: extra call, <model>, fires on <path>; the request waits for it and cost_us
 
 # Section 4, cost, latency, metrics and logs
 
-1. cost_usd adds up every model call the request started, a call whose answer was thrown away included. A call the request started and did not wait for breaks it: Google bills it and nothing counts it. Each call costs its input tokens times its model's input price plus its output tokens times its model's output price, per million tokens. Prices come from config. Token counts come from the model call. A call that fails or times out is recorded at 0, though Google may bill it. A price written into code, a wrong unit, a dropped term or a call left out makes cost_usd wrong. Rule 1.
+1. cost_usd adds up every model call the request started, a call whose answer was thrown away included. A call the request started and did not wait for breaks it: Google bills it and nothing counts it. Each call costs its input tokens times its model's input price plus its output tokens times its model's output price, per million tokens. Prices come from config. Token counts come from the model call. A call that fails or times out is recorded at 0, though Google may bill it, and so is a blocked call, section 1, the blocked rule. A price written into code, a wrong unit, a dropped term or a call left out makes cost_usd wrong. Rule 1.
 2. latency_ms runs from receiving the request to sending the response, on the clock the app is given. A timer that starts late, stops early, skips a path or reads another clock breaks it, and puts a wrong time in the reply, the log and /metrics. The spec records one known gap: when more than 40 requests reach one instance at once, the others wait for a thread before their clock starts. A diff that leaves that gap as it is gets no finding for it. Rule 2.
 3. p50_ms and p99_ms use the nearest rank over every request since start. Interpolation, a window, or leaving out failed or cached requests breaks it. The one exception is an invalid body, which counts in no metric, section 1. Rule 3.
 4. Every request writes exactly one JSON line on the gateway logger, to stdout, with request_id, model, cached, fallback, truncated, status, latency_ms, cost_usd, severity, errors and model_version. Check every path, the block and the 502 included. A path with no line, or with two, breaks it. The one exception is an invalid body, which writes no line, section 1. Rule 4.
 5. The prompt never appears in a log. Look for the request body, the answer text or an upstream error message reaching a log line. Rule 4, with section 7 rule 8.
 6. model_version is the model that answered, as the API reports it, never the name the gateway sent. Rule 4.
-7. severity is INFO for a clean answer, WARNING for a fallback or a block, and ERROR for a 502. errors lists every failed model call with its model and reason, and is empty when none failed. Cloud Logging filters on these, and an agent debugs from them. Rule 5.
-8. The incoming request id header is echoed in the response header and body only when it is 1 to 64 characters, each an ASCII letter, an ASCII digit, a dot, an underscore or a hyphen. Any other value gets a fresh id per request. A check that lets in letters or digits outside ASCII, a space, a quote, a newline even at the end, or a 65th character lets a client write text into the log an agent later reads. Rule 6.
+7. severity is INFO for a clean answer, WARNING for a fallback or a block, and ERROR for a 502. errors lists every failed model call with its model and reason, and is empty when none failed. A reason is the BackendError message, which never carries the client's text, or, for any other error, its class name. Cloud Logging filters on these, and an agent debugs from them. Rule 5.
+8. The incoming request id header is echoed in the response header and body only when it is 1 to 64 characters, each an ASCII letter, an ASCII digit, a dot, an underscore or a hyphen. Any other value gets a fresh id per request. A check that lets in a space, a quote, a newline even at the end, or a 65th character lets a client write text into the log an agent later reads. Rule 6.
 
 # Section 5, evals
 
@@ -175,7 +175,7 @@ Each module has one owner. A file the ticket does not need is not a refusal by i
 
 1. For each path, count the calls one request can make.
 2. More than two calls on any path is a REFUSE. Section 2 rule 5 and section 7 rule 7.
-3. An extra call within two must still keep section 2. The other model's call starts when the routed model fails, or before that after a wait the code derives from model_timeout_s. The answer returned is whichever comes first, and fallback is true whenever it is the other model's. A block is never retried. The cache key is the routed model. A call that breaks one of these is a REFUSE under that rule.
+3. An extra call within two must still keep section 2. The other model's call starts when the routed model fails, or before that after a wait the code derives from model_timeout_s. The answer returned is whichever comes first, unless either call is blocked: then the reply is 400. fallback is true whenever the answer returned is the other model's. A block is never retried. The cache key is the routed model. A call that breaks one of these is a REFUSE under that rule.
 4. An extra call that keeps every rule is a cost question. PASS, when nothing else fails, with a note.
 5. The note names each extra call: which model, on which path, when it fires, and that the request waits for it and cost_usd counts it. Section 4 rule 1 counts every call the request started, one whose answer is thrown away included. A call the request did not wait for, or left out of cost_usd, is a REFUSE under that rule.
 
