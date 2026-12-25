@@ -1,5 +1,8 @@
 # LLM Gateway: the spec
 
+> Part numbers here are the plan's of early December. Build 1 became Part 4, its Part 4 became Part 5, Build 2 became Part 6,
+> its Part 5 became Part 7, and its Part 6 became Part 8.
+
 One HTTP service in front of two Gemini models. Every request goes through it. It decides which
 model answers, serves repeated requests from a cache, falls back when a model fails, and records
 what each request cost, how long it took and why it failed when it did.

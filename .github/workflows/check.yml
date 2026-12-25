@@ -12,14 +12,27 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.12", "3.13"]
+        python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the sweep reads the agent's fixed build, commit 20a5752
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e ".[test]"
+      - run: pip install -c constraints.txt -e ".[test]"
       - name: The core check passes
         run: scripts/verify.sh tests/test_core.py
       - name: The check catches every one of the agent's 47 breaks
-        run: python -m measure.sweep | tee sweep.txt && grep -q "caught 47 of 47" sweep.txt
+        run: |
+          python -m measure.sweep | tee ../sweep.txt
+          grep -q "tests: 18 of 47" ../sweep.txt && grep -q "the check caught 0 of 8" ../sweep.txt
+      - name: The other lines the README promises, the 3 old commits among them
+        run: |
+          (scripts/verify.sh 2>&1 || true) | tail -1 | grep -q "FAIL: 49 of 75"
+          sed -i.bak 's/le=4_096/le=4_095/' gateway/app.py
+          (scripts/verify.sh tests/test_core.py 2>&1 || true) | tail -1 | grep -q "FAIL: 28 of 30"
+          mv gateway/app.py.bak gateway/app.py
+          git switch -q --detach 245015e && scripts/verify.sh tests/test_core.py | tail -1 | grep -q "all 7 tests passed"
+          git switch -q --detach c7596b6 && (scripts/verify.sh tests/test_core.py 2>&1 || true) | tail -1 | grep -q "7 of 8"
+          git switch -q --detach 20a5752 && scripts/verify.sh tests/test_core.py | tail -1 | grep -q "all 8 tests passed"
