@@ -1,0 +1,46 @@
+diff --git a/gateway/gemini.py b/gateway/gemini.py
+index 0974bb3..ded3b96 100644
+--- a/gateway/gemini.py
++++ b/gateway/gemini.py
+@@ -59,9 +59,15 @@ class GeminiBackend:
+             if thinking_level is not None
+             else None
+         )
++        system_instruction = (
++            f"Keep your final response concise and within {max_tokens} tokens."
++            if self.thinking_allowance > 0
++            else None
++        )
+         config = types.GenerateContentConfig(
+             max_output_tokens=max_tokens + self.thinking_allowance,
+             thinking_config=thinking_config,
++            system_instruction=system_instruction,
+             http_options=types.HttpOptions(timeout=int(round(self.timeout_s * 1000))),
+         )
+         try:
+diff --git a/gateway/main.py b/gateway/main.py
+index 17f402e..a418b50 100644
+--- a/gateway/main.py
++++ b/gateway/main.py
+@@ -11,13 +11,20 @@ from gateway.config import GatewayConfig
+ from gateway.gemini import GeminiBackend
+ 
+ 
++_RUNTIME_DEFAULTS = {
++    "FAST_THINKING": "low",
++    "STRONG_THINKING": "low",
++}
++
++
+ def _load_config() -> GatewayConfig:
+     loader = getattr(gateway_config, "from_env", None) or getattr(
+         GatewayConfig, "from_env", None
+     )
+     if loader is None:
+         from gateway.config import from_env as loader
+-    return loader(os.environ)
++    env = {**_RUNTIME_DEFAULTS, **os.environ}
++    return loader(env)
+ 
+ 
+ def build_backend(config: GatewayConfig, client) -> GeminiBackend:
