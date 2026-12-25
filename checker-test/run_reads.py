@@ -133,14 +133,14 @@ def one_line_changed(old, new):
 
 def wanted(stage, answers, rows, skill_text, skills_dir, no_planted=False, base=HERE):
     """The reads the stage still owes, as (model, change, arm, n), or Refused."""
+    if stage == "starter":
+        done = {(r["model"], r["change"]) for r in rows if r["kind"] == "read" and r["arm"] == "starter" and r["skill"] == sha(skill_text)}
+        return [(m, c, "starter", 0) for c in STARTER_CHANGES for m in g.MODELS if (m, c) not in done]
     pending = [n for n, c in answers.items() if c.get("pending")]
     if pending and not no_planted:
         raise Refused("change %s, the planted flaw, is not made yet. After 3 tries with none, read without it: --no-planted." % pending[0])
     answers = g.in_test(answers, no_planted)
     skill, used = sha(skill_text), g.rounds(rows)
-    if stage == "starter":
-        done = {(r["model"], r["change"]) for r in rows if r["kind"] == "read" and r["arm"] == "starter" and r["skill"] == skill}
-        return [(m, c, "starter", 0) for c in STARTER_CHANGES for m in g.MODELS if (m, c) not in done]
     held = [r for r in rows if r["kind"] == "read" and r["stage"] == "held-back"]
     if stage == "first":
         if skill not in used:
