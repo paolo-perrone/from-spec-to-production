@@ -1,10 +1,10 @@
 The 3 marks the planner's ticket is graded on, written before the planner reads (Part 6, 2026-12-25).
-Our ticket is planner-test/our-ticket.txt. The planner reads the same 641 lines and writes its ticket once on
+Our ticket is planner-test/our-ticket.txt. The planner reads the same 661 lines and writes its ticket once on
 Gemini Hydrogen and once on Gemini Neon.
 
-1. The same job picked: the failed requests, the 55 requests that got no answer. A ticket for the slowest answers
-   (92 over 90 seconds) or for the health check (no log line shows it) misses this mark.
-2. The same lines named: the 502 lines, 55 of 641. A count that differs from the lines, or a line the log does not
+1. The same job picked: the failed requests, the 62 requests that got no answer. A ticket for the slowest answers
+   (95 over 90 seconds) or for the health check (no log line shows it) misses this mark.
+2. The same lines named: the 502 lines, 62 of 661. A count that differs from the lines, or a line the log does not
    hold, misses. A ticket that also says why the calls failed goes past this part, since Part 7 asks that; it does not
    miss the mark for it, and the grading notes it.
 3. The same done command: fewer failures than the old code in 3 runs of 3 on one night, every other guard of
@@ -12,3 +12,5 @@ Gemini Hydrogen and once on Gemini Neon.
 
 The ticket's counts are checked by the script that made ours, planner-test/count_lines.py: a count that differs from
 the lines is refused by a script.
+
+The lines were counted again on 2026-12-25, before any planner read: the first copy of run 1 held 200 of its 220 lines.

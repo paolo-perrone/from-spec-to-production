@@ -1,0 +1,5 @@
+The job list, as Part 5 left it for the team. Its order means nothing.
+
+- The health check: GET /healthz gets a 404 on Cloud Run.
+- The failed requests: some requests end in a 502.
+- The slow answers: the night's change made them faster, at a price over our limit. A cheaper version is wanted.

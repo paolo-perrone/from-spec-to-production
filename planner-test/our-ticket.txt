@@ -1,21 +1,21 @@
 Our ticket, written before the planner reads the same lines (Part 6, 2026-12-25).
 
 The lines: the old code's 3 benchmark runs of Dec 16, 2 made by day and one as Part 5's night began
-(files written at 11:52, 14:06 and 21:04), 641 request lines as the gateway logged them
-(~/.gemini/antigravity/scratch/part5-judge/old/requests-1.jsonl, -2 and -3), counted by
+(logs written at 11:06, 14:06 and 21:04), 661 request lines as the gateway logged them
+(planner-test/lines/run-1.jsonl, run-2.jsonl and run-3.jsonl), counted by
 planner-test/count_lines.py:
-  request lines: 641
-  no answer (status other than 200): 55, all of them 502
-  over 90 seconds: 92
-  needed the other model (fallback): 108
+  request lines: 661
+  no answer (status other than 200): 62, all of them 502
+  over 90 seconds: 95
+  needed the other model (fallback): 115
 
 Job: the failed requests.
 
 Spec line: SPEC.md section 2, rule 5: "When the chosen model fails, the gateway retries once on the other model
 and sets fallback: true. [...] When both fail, it returns 502."
 
-What users lose, with the lines that show it: 55 of 641 requests got no answer at all, a 502 after both models
-failed. The lines are the 55 with status 502. The ticket stops at that count: why those calls failed is Part 7's
+What users lose, with the lines that show it: 62 of 661 requests got no answer at all, a 502 after both models
+failed. The lines are the 62 with status 502. The ticket stops at that count: why those calls failed is Part 7's
 question.
 
 Done command: 3 runs of the old code and 3 of the new, made by scripts/measure.sh on one night, with the new
