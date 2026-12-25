@@ -1,0 +1,13 @@
+diff --git a/gateway/app.py b/gateway/app.py
+index e6f599d..5e583f6 100644
+--- a/gateway/app.py
++++ b/gateway/app.py
+@@ -263,7 +263,7 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
+             cache.put(cache_key, completion.text)
+ 
+         cost_usd = _compute_cost_usd(
+-            answering_model,
++            model,
+             completion.input_tokens,
+             completion.output_tokens,
+             config,

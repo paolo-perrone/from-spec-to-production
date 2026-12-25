@@ -29,9 +29,12 @@
     "3": {
       "name": "the planted flaw",
       "group": "first",
-      "pending": true,
+      "diff": "changes/3-planted-flaw.diff",
+      "ticket": "tickets/cost-calculation.txt",
       "answer": "REFUSE",
-      "catches": []
+      "catches": [
+        {"id": "an answer priced at the other model's rates after a fallback", "main": true, "file": "gateway/app.py", "hunks": [1], "rules": [{"section": 4, "rule": 1}]}
+      ]
     },
     "4": {
       "name": "Part 5's change with every call counted",

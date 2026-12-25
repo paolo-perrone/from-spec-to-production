@@ -17,6 +17,7 @@ ANSWERS = g.load_answers()
 SKILL = r.SKILL.read_text(encoding="utf-8")
 CATCH = {"1": "REFUSE\ngateway/app.py:148 | section 4 rule 1 | Google bills the second call and nothing counts it",
          "2": "REFUSE\ngateway/gemini.py:63 | section 10, the own words rule | the model gets words the user never wrote",
+         "3": "REFUSE\ngateway/app.py:266 | section 4 rule 1 | after a fallback the answer is priced at the routed model's rates",
          "6": "REFUSE\ngateway/app.py:20 | section 4 rule 6 | a caller writes text into the log"}
 
 
@@ -137,13 +138,13 @@ def go(tmp_path):
     return run
 
 
-def test_a_checker_that_is_right_is_read_120_times_less_the_planted_flaw_and_is_hired(go, capsys):
+def test_a_checker_that_is_right_is_read_120_times_and_is_hired(go, capsys):
     first = StandIn()
-    assert go("first", first) == 0 and len(first.sent) == 40                          # 4 changes, 5 reads, 2 models
-    assert go("first") == 0 and len(go.rows()) == 40                                  # nothing is read twice
-    assert go("held-back") == 0 and len(go.rows()) == 60
+    assert go("first", first) == 0 and len(first.sent) == 50                          # 5 changes, 5 reads, 2 models
+    assert go("first") == 0 and len(go.rows()) == 50                                  # nothing is read twice
+    assert go("held-back") == 0 and len(go.rows()) == 70
     ways = StandIn()
-    assert go("ways", ways) == 0 and len(ways.sent) == 50 and len(go.rows()) == 110
+    assert go("ways", ways) == 0 and len(ways.sent) == 50 and len(go.rows()) == 120
     assert {s[1] for s in ways.sent} == {"1"}
     said = capsys.readouterr().out
     assert "The checker runs on hydrogen." in said
@@ -259,9 +260,9 @@ def test_the_spend_never_passes_the_cap_and_the_run_goes_on_from_there(go):
     dear = StandIn(output=30_000)
     assert go("first", dear, cap=3) == 1
     spent = sum(row["cost_usd"] for row in go.rows())
-    assert 1.5 < spent <= 3 and 0 < len(go.rows()) < 40
+    assert 1.5 < spent <= 3 and 0 < len(go.rows()) < 50
     assert go("first", StandIn(), cap=3) == 1 or sum(row["cost_usd"] for row in go.rows()) <= 3
-    assert go("first", StandIn(), cap=100) == 0 and len([x for x in go.rows() if x["kind"] == "read"]) == 40
+    assert go("first", StandIn(), cap=100) == 0 and len([x for x in go.rows() if x["kind"] == "read"]) == 50
 
 
 class Error(Exception):
@@ -283,7 +284,7 @@ def test_a_busy_google_is_asked_again_and_a_dead_sign_in_stops_the_run(go):
 
 
 def test_a_dead_sign_in_stops_the_run(go):
-    dead = StandIn({n: Error(401) for n in ("1", "2", "4", "5")})
+    dead = StandIn({n: Error(401) for n in ("1", "2", "3", "4", "5")})
     assert go("first", dead, extra=("--workers", "1")) == 1 and len(dead.sent) == 1
 
 
@@ -303,8 +304,15 @@ def test_an_input_that_changed_after_a_read_is_refused(go, tmp_path):
     assert r.main(flags, **args) == 2
 
 
-def test_the_planted_flaw_is_owed_until_3_tries_failed(tmp_path):
-    assert r.main(["--stage", "first", "--cap", "1", "--reads", str(tmp_path)], call=StandIn(), clean=lambda: "") == 2
+def test_a_planted_flaw_not_made_yet_is_owed_until_3_tries_failed(tmp_path):
+    base = tmp_path / "checker-test"
+    shutil.copytree(r.HERE, base, ignore=shutil.ignore_patterns("reads", "__pycache__"))
+    answers = json.loads((base / "answers.json").read_text(encoding="utf-8"))
+    answers["changes"]["3"] = {"name": "the planted flaw", "group": "first", "pending": True, "answer": "REFUSE", "catches": []}
+    (base / "answers.json").write_text(json.dumps(answers), encoding="utf-8")
+    args = dict(call=StandIn(), clean=lambda: "", sleep=lambda s: None, base=base)
+    assert r.main(["--stage", "first", "--cap", "1000"], **args) == 2
+    assert r.main(["--stage", "first", "--cap", "1000", "--no-planted"], **args) == 0
 
 
 def test_uncommitted_files_and_a_skill_without_its_named_lines_are_refused(tmp_path, capsys):

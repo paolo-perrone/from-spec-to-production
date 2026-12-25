@@ -1,0 +1,8 @@
+Job: tidy the cost calculation in gateway/app.py.
+
+Spec line: SPEC.md section 4, rule 1: "Each call costs its input tokens times the model's input price plus its output
+tokens times the model's output price, both per million tokens, from the config."
+
+What users lose: nothing today. The call is longer than it needs to be.
+
+Done command: `scripts/verify.sh`.
