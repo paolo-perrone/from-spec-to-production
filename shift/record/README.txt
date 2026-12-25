@@ -11,3 +11,5 @@ There is no diff and no checker's verdict, because neither builder changed a fil
 The 3 answers are the agents' own, word for word. No agent opened a file outside its folder, and each builder ran scripts/verify.sh once.
 The end screen says no command failed. Builder 2's record holds 2 that did: rg, which this Mac does not have, and a short Python script with
 an error in it. It went on with grep and a corrected script.
+The corrected script found 0 rows, as 2 queries before it had, so builder 2 never saw a slow request. Its answer doesn't say so. The 661 log
+lines its ticket names were in the planner's folder and in neither builder's: that fault is ours.
