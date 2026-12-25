@@ -346,8 +346,13 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    git diff -W <commit>^ <commit> > ../checker/read-1/change.diff
    ```
 
+   `-W` leaves out a function the new lines call when that function stands apart from the one the change edits. Paste the body of each
+   one it leaves out at the end of `change.diff`. That second step is our advice: we only tested the flag.
+
    Do the same for `read-2`. In each folder, write your own `ticket.txt` over ours: only the Job and Done command lines of
    [the blank ticket](ticket.md), because the change is merged already, and nothing about what went wrong.
+   To run a builder and then this checker with nobody at the screen, start from [shift.txt](shift.txt): it saves the builder's change with
+   `-W` for the checker, which the 2 shift files we ran did not.
 6. Have the checker read each change in a new conversation, with the request of step 2. Save each whole answer in
    `../checker-answers/answers/` as CHANGE.READ.txt: `first.1.txt` and `second.1.txt`.
 7. Grade our 4 saved answers, then yours:
