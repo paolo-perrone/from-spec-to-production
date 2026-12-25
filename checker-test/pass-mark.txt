@@ -18,7 +18,8 @@ reader who did not write the answers, and it is a catch only when its reason is 
 refused is read the same way. Each grade the reader overturns is written down with its reason, in reads/rulings.jsonl.
 
 The order. The first 5 changes are read first, each once on each model before any second read, under a small cap, to see
-that a first line reads as a verdict, that line numbers fall in the right file, and what a read costs. Those reads count. If a model misses, one line of the skill file is changed, once, and all
+that a first line reads as a verdict, that line numbers fall in the right file, and what a read costs. Those reads count.
+The findings of the first 5 are read by hand, and the rulings written, before the held-back changes are read. If a model misses, one line of the skill file is changed, once, and all
 5 are read again on both models. The 2 held-back changes are read last, with the final skill, and no line changes after
 them. A model that misses then is not hired, and the issue prints the miss.
 
