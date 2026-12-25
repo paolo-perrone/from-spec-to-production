@@ -68,5 +68,5 @@ Those 4 reach past the agent's own copy of the code.
 
 ## Check the list by day
 
-The rehearsal in the course README's "Give it a night" passes only when the `decide.py` command runs outside the
+The rehearsal in "Give it a night" of [docs/overnight.md](../docs/overnight.md#give-it-a-night) passes only when the `decide.py` command runs outside the
 sandbox with nobody clicking. If the app stops and asks, the list is missing that command.

@@ -1,5 +1,5 @@
 """A stand-in for the Gemini API, so scripts/measure.sh and scripts/decide.py run through a whole night with no model
-and no cost: the README's "Rehearse a whole night for $0" gives the commands, and CI runs them (its last step).
+and no cost: "Rehearse a whole night for $0" in docs/overnight.md gives the commands, and CI runs them (its last step).
 
     python3 examples/fake_gemini.py 8399 & fake=$!
     printf '%s\n' GEMINI_API_KEY=fake GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8399 > <the judge's folder>/env
@@ -11,6 +11,13 @@ seconds on every 50th prompt of bench/prompts.jsonl, and every other call is ans
 answers those 4 prompts in 45 seconds, and examples/night-change.patch, which asks the other model after 40.5, in
 about 40.5: the judge keeps that change for the reason it won on our night. No quality question passes, and a run
 takes about 50 seconds. These numbers are a rehearsal's, never a measurement of Gemini.
+
+examples/rehearse-baseline.sh starts it with one more word, and then every 4th prompt of bench/trial-prompts.jsonl takes 2
+seconds on both models, in place of the 45:
+
+    python3 examples/fake_gemini.py 8399 good      it knows the 3 answers of evals/trial-cases.jsonl
+    python3 examples/fake_gemini.py 8399 wrong     it knows none of them
+    python3 examples/fake_gemini.py 8399 dear      it knows them, and uses 3 times the tokens
 """
 import json
 import sys
@@ -21,6 +28,13 @@ from pathlib import Path
 ANSWER = "Here is how it works, with a query to copy.\n\n```sql\nSELECT id FROM jobs FOR UPDATE SKIP LOCKED LIMIT 1;\n```\n"
 PROMPTS = [json.loads(line)["prompt"] for line in (Path(__file__).parent.parent / "bench" / "prompts.jsonl").open()]
 SLOW, SLOW_MODEL, WAIT_S = set(PROMPTS[49::50]), "gemini-4-neon", 45  # measure.sh's STRONG_MODEL
+MODE = sys.argv[2] if len(sys.argv) > 2 else ""
+KNOWN = {}
+if MODE:
+    ROOT = Path(__file__).parent.parent
+    SLOW, WAIT_S = {json.loads(line)["prompt"] for line in list((ROOT / "bench" / "trial-prompts.jsonl").open())[3::4]}, 2
+    if MODE != "wrong":
+        KNOWN = {c["prompt"]: c["must_contain"] for c in map(json.loads, (ROOT / "evals" / "trial-cases.jsonl").open())}
 
 
 def texts(node):
@@ -34,18 +48,24 @@ class Gemini(BaseHTTPRequestHandler):
     def do_POST(self):
         asked = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
         model = self.path.split("/models/")[-1].split(":")[0]
-        if model == SLOW_MODEL and SLOW.intersection(texts(asked.get("contents", []))):
+        said = texts(asked.get("contents", []))
+        if (MODE or model == SLOW_MODEL) and SLOW.intersection(said):
             time.sleep(WAIT_S)
+        answer = next((KNOWN[x] for x in said if x in KNOWN), "") + ANSWER + "word " * 30
+        tokens = 240 if MODE == "dear" else 80
         reply = json.dumps({
-            "candidates": [{"content": {"role": "model", "parts": [{"text": ANSWER + "word " * 30}]}, "finishReason": "STOP"}],
-            "usageMetadata": {"promptTokenCount": 40, "candidatesTokenCount": 80, "totalTokenCount": 120},
+            "candidates": [{"content": {"role": "model", "parts": [{"text": answer}]}, "finishReason": "STOP"}],
+            "usageMetadata": {"promptTokenCount": 40, "candidatesTokenCount": tokens, "totalTokenCount": 40 + tokens},
             "modelVersion": model,
         }).encode()
-        self.send_response(200)
-        self.send_header("content-type", "application/json")
-        self.send_header("content-length", str(len(reply)))
-        self.end_headers()
-        self.wfile.write(reply)
+        try:
+            self.send_response(200)
+            self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(reply)))
+            self.end_headers()
+            self.wfile.write(reply)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the gateway stopped waiting: its deadline is shorter than this call
 
     def log_message(self, *args):
         pass                                                   # one line per call would bury measure.sh's own output

@@ -1,0 +1,54 @@
+# What each part added
+
+The state of the repo after each issue. Each part's code is at its own tag: [Find your part](../README.md#find-your-part) has the table.
+
+Part 1, [What is Spec-Driven Development?](https://theaiengineer.substack.com/p/what-is-spec-driven-development): the spec and 52 failing tests.
+
+![4 lines of the spec, each beside the test that checks it, and each test failing before any gateway code exists.](images/part-1-spec-lines-and-tests.png)
+
+Part 2, [Make Coding Agents Prove Their Work](https://theaiengineer.substack.com/p/make-coding-agents-prove-their-work): the gateway's endpoints, built by a coding agent. The core check grew from 7 tests to 30: one
+test for cache rule 1, one for the `max_tokens` limit, and 21 the agent wrote for rules the check
+missed, which we read and committed. The other test files cover later parts, so at that tag the whole suite
+still failed.
+
+![One request's path through Part 2's gateway: the endpoint and the model call built, the routing and the cache still placeholders until Part 3, and the line where Part 2's agent filed answers under the model that answered, against cache rule 1.](images/part-2-request-path.png)
+
+Part 3, [How to Run Coding Agents in Parallel](https://theaiengineer.substack.com/p/how-to-run-coding-agents-in-parallel): the routing, the cache and the eval runner, each built and tested by its own agent, at the
+same time, in its own git worktree. Each agent broke its own file one rule at a time and wrote tests
+for the breaks its check missed, 26 in all, which we read and committed. Merged, the code passes the
+73 tests in `tests/test_core.py`, `tests/test_routing.py`, `tests/test_cache.py` and
+`tests/test_evals.py`.
+
+![Who owns what in Part 3: 3 agents, each in its own copy of the repo, each owning one file and its test file. gateway/app.py has no owner.](images/part-3-who-owns-what.png)
+
+Part 4, [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google): the settings, the Gemini calls and the benchmark, each built by its own agent in its own
+worktree, and the Dockerfile by a fourth. Merged, the code passes all 101 tests. The gateway then ran
+privately on Cloud Run, on Gemini 4 Hydrogen and Gemini 4 Neon. The eval screening kept 20 cases both
+models pass, in [evals/cases.jsonl](../evals/cases.jsonl), and the benchmark recorded the first baseline,
+in [results/bench-baseline-1.json](../results/bench-baseline-1.json):
+
+```text
+requests 200   errors 23   p50 28.6 s   p99 172.0 s   uncached p99 172.0 s
+cost per request $0.0300   eval pass rate 0.95 (19 of 20)
+```
+
+Part 5, [How to Run a Coding Agent Overnight](https://theaiengineer.substack.com/p/how-to-run-a-coding-agent-overnight): the judge ([scripts/decide.py](../scripts/decide.py) and
+[scripts/measure.sh](../scripts/measure.sh)), the test that the gateway sends only the user's words
+(`tests/test_prompt_only.py`, so `scripts/verify.sh` passes all 102 tests), the night's goal
+([prompts/night-goal.txt](../prompts/night-goal.txt)), its list of allowed commands
+([prompts/allowed-commands.md](../prompts/allowed-commands.md)) and its log
+([results/part5-night-log.jsonl](../results/part5-night-log.jsonl)), written by a longer judge than the one shipped. The night's
+change is not in the serving code: the 3-of-3 rule kept it, and we haven't merged it, because of its price. The
+serving code has only 2 thread-safety fixes, in `gateway/cache.py` and `gateway/app.py`. The benchmark gained `--client-clock`,
+which times each request itself and counts an empty answer as a failure, `--answers`, which saves each answer for
+`python -m measure.side_by_side`, and `typical_words` and `with_code` in its result. `python -m measure.run accept`
+needs 3 runs a side, where it needed 5, and guards what users get, and `scripts/verify.sh` refuses a folder with no
+commit. CI runs the checks on Python 3.11 to 3.15 with the versions the baseline ran on (`constraints.txt`), and runs
+the gateway, the benchmark and the judge through a whole night against a stand-in for Gemini.
+
+The requests we sent the agent in each part are in [prompts/](../prompts/), word for word, but for one sentence of
+Part 5's goal, changed since. Each part's
+code is tagged: `git checkout part-1`, `git checkout part-2`, `git checkout part-3`,
+`git checkout part-4` or `git checkout part-5` gives you the code as that issue left it. Part 4's commit
+also carries the tag `build-1`, the name Part 4's issue gives it, so `git checkout build-1` gives you the
+same code.

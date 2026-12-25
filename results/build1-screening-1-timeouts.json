@@ -1,0 +1,34 @@
+{
+ "log": {
+  "what": "first eval screening, stopped 2026-12-10 ~11:24 UTC, MODEL_TIMEOUT_S=20 (SPEC default), 15 candidates at once, read from Cloud Logging",
+  "query": "resource.type=cloud_run_revision service llm-gateway, last 60 min, request lines",
+  "kind": "first look from logs, not measure.run",
+  "left_out": "copied into the repo on 2026-12-24: the counts we read from Cloud Run's logs on 2026-12-10, not the logs themselves"
+ },
+ "requests": 1222,
+ "by_model_status": {
+  "gemini-4-hydrogen 502": 288,
+  "gemini-4-hydrogen 200": 363,
+  "gemini-4-neon 200": 271,
+  "gemini-4-neon 502": 300
+ },
+ "median_latency_ms": {
+  "gemini-4-hydrogen": 34594,
+  "gemini-4-neon": 34001
+ },
+ "failed_call_reasons_in_300_of_the_502s": {
+  "gemini-4-neon ServerError 504": 273,
+  "gemini-4-hydrogen ServerError 504": 272,
+  "gemini-4-neon ReadTimeout": 18,
+  "gemini-4-hydrogen ClientError 429": 13,
+  "gemini-4-hydrogen ServerError 500": 10,
+  "gemini-4-neon ServerError 500": 8
+ },
+ "after_fix": {
+  "MODEL_TIMEOUT_S": 90,
+  "one hard candidate": {
+   "fast": "200 in 21.5 s, gemini-4-hydrogen, passed",
+   "best": "200 in 33.7 s, gemini-4-neon, passed"
+  }
+ }
+}

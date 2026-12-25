@@ -7,5 +7,11 @@ __pycache__/
 results/verify-log.jsonl
 results/sweep-verify-log.jsonl
 results/sweep-*.json
+# Your own prompts, answers and adapters (docs/baseline.md), which may hold your users' data.
+my_*
+results/my-*
+*.partial.jsonl
+*.replies.jsonl
+results/bench-*.answers.jsonl
 build/
 *.egg-info/

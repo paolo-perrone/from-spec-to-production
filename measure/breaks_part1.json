@@ -1,0 +1,762 @@
+[
+ {
+  "section": "1",
+  "rule": "An empty prompt returns 422",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "    prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "    prompt: str = Field(..., max_length=32_000)"
+   }
+  ],
+  "break": 1
+ },
+ {
+  "section": "1",
+  "rule": "A prompt over 32,000 characters returns 422",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "    prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "    prompt: str = Field(..., min_length=1)"
+   }
+  ],
+  "break": 2
+ },
+ {
+  "section": "1",
+  "rule": "`max_tokens` over 4,096 returns 422",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "    max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "    max_tokens: int = Field(default=256, ge=1)"
+   }
+  ],
+  "break": 3
+ },
+ {
+  "section": "1",
+  "rule": "`max_tokens` under 1 returns 422",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "    max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "    max_tokens: int = Field(default=256, le=4_096)"
+   }
+  ],
+  "break": 4
+ },
+ {
+  "section": "1",
+  "rule": "`max_tokens` is 256 when the request names none",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "    max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "    max_tokens: int = Field(default=128, ge=1, le=4_096)"
+   }
+  ],
+  "break": 5
+ },
+ {
+  "section": "1",
+  "rule": "An unknown `quality` returns 422",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "    quality: Literal[\"auto\", \"fast\", \"best\"] = \"auto\"",
+    "replace": "    quality: str = \"auto\""
+   }
+  ],
+  "break": 6
+ },
+ {
+  "section": "1",
+  "rule": "`quality` is `auto` when the request names none",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "    quality: Literal[\"auto\", \"fast\", \"best\"] = \"auto\"",
+    "replace": "    quality: Literal[\"auto\", \"fast\", \"best\"] = \"best\""
+   }
+  ],
+  "break": 7
+ },
+ {
+  "section": "1",
+  "rule": "A blocked prompt returns 400 with the reason",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "                    400,\n                    {\n                        \"error\": \"blocked\",\n                        \"reason\": str(exc),",
+    "replace": "                    400,\n                    {\n                        \"error\": \"blocked\",\n                        \"reason\": \"blocked\","
+   }
+  ],
+  "break": 8
+ },
+ {
+  "section": "1",
+  "rule": "A blocked prompt is never retried on the other model",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "            except BlockedError as exc:\n",
+    "replace": "            except BlockedError as exc:\n                if idx == 0:\n                    continue\n"
+   }
+  ],
+  "break": 9
+ },
+ {
+  "section": "1",
+  "rule": "A 400 carries the request ID",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "                        \"reason\": str(exc),\n                        \"request_id\": request_id,",
+    "replace": "                        \"reason\": str(exc),"
+   }
+  ],
+  "break": 10
+ },
+ {
+  "section": "1",
+  "rule": "An answer cut off at the cap is marked `truncated: true`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        truncated = completion.finish_reason == \"MAX_TOKENS\"\n        if not truncated:",
+    "replace": "        truncated = False\n        if completion.finish_reason != \"MAX_TOKENS\":"
+   }
+  ],
+  "break": 11
+ },
+ {
+  "section": "1",
+  "rule": "When no model answers, the status is 502 and the error `upstream_unavailable`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "                502,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "                500,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},"
+   }
+  ],
+  "break": 12,
+  "own_test": "test_core.py::test_no_model_answering_returns_502_without_a_trace"
+ },
+ {
+  "section": "1",
+  "rule": "A 502 carries the request ID",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "                {\"error\": \"upstream_unavailable\"},"
+   }
+  ],
+  "break": 13
+ },
+ {
+  "section": "1",
+  "rule": "A 502 never carries a stack trace",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id, \"trace\": \"Traceback (most recent call last)\"},"
+   }
+  ],
+  "break": 14
+ },
+ {
+  "section": "1",
+  "rule": "A 502 carries the error name and the request ID, and not the models' own error messages",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id, \"detail\": errors},"
+   }
+  ],
+  "break": 15
+ },
+ {
+  "section": "1",
+  "rule": "`GET /healthz` returns 200 `{\"status\": \"ok\"}`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        return {\"status\": \"ok\"}",
+    "replace": "        return {\"status\": \"up\"}"
+   }
+  ],
+  "break": 16
+ },
+ {
+  "section": "1",
+  "rule": "`GET /metrics` counts every request, a failed one included",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        if completion is None:\n            latency_ms = (clock() - start) * 1000.0\n            _record_metrics(latency_ms=latency_ms)\n",
+    "replace": "        if completion is None:\n            latency_ms = (clock() - start) * 1000.0\n"
+   }
+  ],
+  "break": 17
+ },
+ {
+  "section": "2 rule 1",
+  "rule": "`fast` goes to the fast model",
+  "file": "gateway/routing.py",
+  "change": [
+   {
+    "find": "    if quality == \"fast\":\n        return config.fast_model\n",
+    "replace": ""
+   },
+   {
+    "find": "    return config.fast_model\n\n\ndef",
+    "replace": "    return config.strong_model if quality == \"fast\" else config.fast_model\n\n\ndef"
+   }
+  ],
+  "break": 18,
+  "own_test": "test_routing.py::test_fast_quality_uses_the_fast_model"
+ },
+ {
+  "section": "2 rule 1",
+  "rule": "`best` goes to the strong model",
+  "file": "gateway/routing.py",
+  "change": [
+   {
+    "find": "    if quality == \"best\":\n        return config.strong_model\n",
+    "replace": ""
+   }
+  ],
+  "break": 19,
+  "own_test": "test_routing.py::test_best_quality_uses_the_strong_model"
+ },
+ {
+  "section": "2 rule 2",
+  "rule": "`auto` sends a prompt over 2,000 estimated tokens to the strong model",
+  "file": "gateway/routing.py",
+  "change": [
+   {
+    "find": "    if estimate_tokens(prompt) > config.auto_strong_above_tokens:\n        return config.strong_model\n",
+    "replace": ""
+   }
+  ],
+  "break": 20
+ },
+ {
+  "section": "2 rule 2",
+  "rule": "Exactly 2,000 estimated tokens stays on the fast model",
+  "file": "gateway/routing.py",
+  "change": [
+   {
+    "find": "estimate_tokens(prompt) > config",
+    "replace": "estimate_tokens(prompt) >= config"
+   }
+  ],
+  "break": 21
+ },
+ {
+  "section": "2 rule 2",
+  "rule": "The 2,000-token limit is read from the config",
+  "file": "gateway/routing.py",
+  "change": [
+   {
+    "find": "> config.auto_strong_above_tokens:",
+    "replace": "> 2000:"
+   }
+  ],
+  "break": 22
+ },
+ {
+  "section": "2 rule 3",
+  "rule": "The estimate is characters over 4, rounded up",
+  "file": "gateway/routing.py",
+  "change": [
+   {
+    "find": "math.ceil(len(text) / 4)",
+    "replace": "len(text) // 4"
+   }
+  ],
+  "break": 23
+ },
+ {
+  "section": "2 rule 5",
+  "rule": "When the fast model fails, the gateway retries once on the strong one",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        candidates = [model, other_model(model, config)]",
+    "replace": "        candidates = [model] if model == config.fast_model else [model, other_model(model, config)]"
+   }
+  ],
+  "break": 24,
+  "own_test": "test_routing.py::test_a_failing_fast_model_falls_back_to_the_strong_model"
+ },
+ {
+  "section": "2 rule 5",
+  "rule": "When the strong model fails, the gateway retries once on the fast one",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        candidates = [model, other_model(model, config)]",
+    "replace": "        candidates = [model, other_model(model, config)] if model == config.fast_model else [model]"
+   }
+  ],
+  "break": 25
+ },
+ {
+  "section": "2 rule 5",
+  "rule": "An answer from the other model says `fallback: true`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "            fallback = idx > 0",
+    "replace": "            fallback = False"
+   }
+  ],
+  "break": 26,
+  "own_test": "test_routing.py::test_a_failing_fast_model_falls_back_to_the_strong_model"
+ },
+ {
+  "section": "3 rule 1",
+  "rule": "The key holds `max_tokens`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        cache_key = (body.prompt, body.max_tokens, model)",
+    "replace": "        cache_key = (body.prompt, model)"
+   }
+  ],
+  "break": 27
+ },
+ {
+  "section": "3 rule 1",
+  "rule": "The key holds the model the request routes to",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        cache_key = (body.prompt, body.max_tokens, model)",
+    "replace": "        cache_key = (body.prompt, body.max_tokens)"
+   }
+  ],
+  "break": 28
+ },
+ {
+  "section": "3 rule 1",
+  "rule": "After a fallback, the answer is filed under the routed model, not the one that answered",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "            cache.put(cache_key, completion.text)",
+    "replace": "            cache.put((body.prompt, body.max_tokens, answering_model), completion.text)"
+   }
+  ],
+  "break": 29
+ },
+ {
+  "section": "3 rule 2",
+  "rule": "A prompt that differs by one character is a miss",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        cache_key = (body.prompt, body.max_tokens, model)",
+    "replace": "        cache_key = (body.prompt.strip().lower(), body.max_tokens, model)"
+   }
+  ],
+  "break": 30
+ },
+ {
+  "section": "3 rule 2",
+  "rule": "An entry is a miss after `cache_ttl_seconds`",
+  "file": "gateway/cache.py",
+  "change": [
+   {
+    "find": "        if self.clock() >= expires_at:",
+    "replace": "        if False:"
+   }
+  ],
+  "break": 31
+ },
+ {
+  "section": "3 rule 2",
+  "rule": "The cache's lifetime is read from the config",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "Cache(config.cache_ttl_seconds, clock)",
+    "replace": "Cache(3600, clock)"
+   }
+  ],
+  "break": 32
+ },
+ {
+  "section": "3 rule 3",
+  "rule": "A hit returns `cached: true`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "                    \"cached\": True,\n                    \"fallback\": False,\n                    \"truncated\": False,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": 0.0,",
+    "replace": "                    \"cached\": False,\n                    \"fallback\": False,\n                    \"truncated\": False,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": 0.0,"
+   }
+  ],
+  "break": 33
+ },
+ {
+  "section": "3 rule 3",
+  "rule": "A hit costs 0",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": 0.0,\n                    \"request_id\": request_id,",
+    "replace": "                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": 0.001,\n                    \"request_id\": request_id,"
+   }
+  ],
+  "break": 34
+ },
+ {
+  "section": "3 rule 3",
+  "rule": "A hit calls no model",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        if cached_text is not None:\n",
+    "replace": "        if cached_text is not None:\n            backend.generate(model, body.prompt, body.max_tokens)\n"
+   }
+  ],
+  "break": 35
+ },
+ {
+  "section": "3 rule 4",
+  "rule": "A failed request is never cached",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        if completion is None:\n",
+    "replace": "        if completion is None:\n            cache.put(cache_key, \"\")\n"
+   }
+  ],
+  "break": 36
+ },
+ {
+  "section": "3 rule 4",
+  "rule": "An answer cut off at the cap is never cached",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        if not truncated:\n            cache.put",
+    "replace": "        if True:\n            cache.put"
+   }
+  ],
+  "break": 37
+ },
+ {
+  "section": "4 rule 1",
+  "rule": "The cost is the tokens times each model's own prices",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "            answering_model,\n            completion.input_tokens,",
+    "replace": "            config.fast_model,\n            completion.input_tokens,"
+   }
+  ],
+  "break": 38
+ },
+ {
+  "section": "4 rule 2",
+  "rule": "`latency_ms` includes the model's time",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        latency_ms = (clock() - start) * 1000.0\n        severity =",
+    "replace": "        latency_ms = 0.0\n        severity ="
+   }
+  ],
+  "break": 39
+ },
+ {
+  "section": "4 rule 3",
+  "rule": "`p99_ms` uses the nearest-rank method",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "_nearest_rank_percentile(sorted_latencies, 99)",
+    "replace": "_nearest_rank_percentile(sorted_latencies, 95)"
+   }
+  ],
+  "break": 40
+ },
+ {
+  "section": "4 rule 4",
+  "rule": "Every request writes one log line",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        _record_metrics(latency_ms=latency_ms, model=answering_model, cost_usd=cost_usd)\n        _log_request(",
+    "replace": "        _record_metrics(latency_ms=latency_ms, model=answering_model, cost_usd=cost_usd)\n        (lambda **k: None)("
+   }
+  ],
+  "break": 41,
+  "own_test": "test_observability.py::test_each_request_writes_one_json_log_line_without_the_prompt"
+ },
+ {
+  "section": "4 rule 4",
+  "rule": "The prompt never appears in a log",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "            errors=errors,\n            model_version=completion.model_version,",
+    "replace": "            errors=errors + [{\"prompt\": body.prompt}],\n            model_version=completion.model_version,"
+   }
+  ],
+  "break": 42
+ },
+ {
+  "section": "4 rule 4",
+  "rule": "A cache hit writes its log line",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "cost_usd=0.0, cache_hit=True)\n            _log_request(",
+    "replace": "cost_usd=0.0, cache_hit=True)\n            (lambda **k: None)("
+   }
+  ],
+  "break": 43
+ },
+ {
+  "section": "4 rule 4",
+  "rule": "A blocked prompt writes its log line",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "                _record_metrics(latency_ms=latency_ms)\n                _log_request(",
+    "replace": "                _record_metrics(latency_ms=latency_ms)\n                (lambda **k: None)("
+   }
+  ],
+  "break": 44
+ },
+ {
+  "section": "4 rule 4",
+  "rule": "The log line names the model version that answered",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "            model_version=completion.model_version,",
+    "replace": "            model_version=None,"
+   }
+  ],
+  "break": 45
+ },
+ {
+  "section": "4 rule 4",
+  "rule": "The log goes to stdout, where Cloud Run reads it",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "    logger.addHandler(_handler)\n",
+    "replace": "    logger.addHandler(logging.NullHandler())\n"
+   }
+  ],
+  "break": 46
+ },
+ {
+  "section": "4 rule 5",
+  "rule": "A fallback logs `WARNING`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "severity = \"WARNING\" if fallback else \"INFO\"",
+    "replace": "severity = \"INFO\""
+   }
+  ],
+  "break": 47
+ },
+ {
+  "section": "4 rule 5",
+  "rule": "A blocked prompt logs `WARNING`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "                    severity=\"WARNING\",\n                    errors=errors,\n                    model_version=None,",
+    "replace": "                    severity=\"INFO\",\n                    errors=errors,\n                    model_version=None,"
+   }
+  ],
+  "break": 48
+ },
+ {
+  "section": "4 rule 5",
+  "rule": "A 502 logs `ERROR`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "                severity=\"ERROR\",",
+    "replace": "                severity=\"WARNING\","
+   }
+  ],
+  "break": 49
+ },
+ {
+  "section": "4 rule 6",
+  "rule": "An `X-Request-ID` that holds other text is replaced",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "_resolve_request_id(request.headers.get(\"X-Request-ID\"))",
+    "replace": "(request.headers.get(\"X-Request-ID\") or _resolve_request_id(None))"
+   }
+  ],
+  "break": 50
+ },
+ {
+  "section": "4 rule 6",
+  "rule": "An `X-Request-ID` over 64 characters is replaced",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "{1,64}",
+    "replace": "{1,640}"
+   }
+  ],
+  "break": 51
+ },
+ {
+  "section": "4 rule 6",
+  "rule": "The `X-Request-ID` header comes back on a 400 and a 502 too",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "        headers={\"X-Request-ID\": request_id},",
+    "replace": "        headers={\"X-Request-ID\": request_id} if status_code == 200 else {},"
+   }
+  ],
+  "break": 52
+ },
+ {
+  "section": "5",
+  "rule": "An eval case passes whatever the case of its letters",
+  "file": "gateway/evals.py",
+  "change": [
+   {
+    "find": "case[\"must_contain\"].lower() in (answer or \"\").lower()",
+    "replace": "case[\"must_contain\"] in (answer or \"\")"
+   }
+  ],
+  "break": 53,
+  "own_test": "test_evals.py::test_run_eval_ignores_case"
+ },
+ {
+  "section": "6",
+  "rule": "A missing required variable raises an error that names it",
+  "file": "gateway/config.py",
+  "change": [
+   {
+    "find": "_require_str(source, \"STRONG_PRICE_OUT\"), \"STRONG_PRICE_OUT\", allow_zero=True",
+    "replace": "source.get(\"STRONG_PRICE_OUT\", \"0\"), \"STRONG_PRICE_OUT\", allow_zero=True"
+   }
+  ],
+  "break": 54
+ },
+ {
+  "section": "6",
+  "rule": "`CACHE_TTL_SECONDS` overrides the default",
+  "file": "gateway/config.py",
+  "change": [
+   {
+    "find": "                source, \"CACHE_TTL_SECONDS\", cls.cache_ttl_seconds",
+    "replace": "                {}, \"CACHE_TTL_SECONDS\", cls.cache_ttl_seconds"
+   }
+  ],
+  "break": 55
+ },
+ {
+  "section": "7 rule 1",
+  "rule": "The caller's `max_tokens` reaches the model",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "backend.generate(candidate, body.prompt, body.max_tokens)",
+    "replace": "backend.generate(candidate, body.prompt, 256)"
+   }
+  ],
+  "break": 56
+ },
+ {
+  "section": "7 rule 1",
+  "rule": "The model's cap is `max_tokens` plus the thinking allowance",
+  "file": "gateway/gemini.py",
+  "change": [
+   {
+    "find": "max_output_tokens=max_tokens + self.thinking_allowance",
+    "replace": "max_output_tokens=max_tokens"
+   }
+  ],
+  "break": 57
+ },
+ {
+  "section": "7 rule 2",
+  "rule": "Thinking tokens are counted as output",
+  "file": "gateway/gemini.py",
+  "change": [
+   {
+    "find": "output_tokens=candidate_tokens + thought_tokens",
+    "replace": "output_tokens=candidate_tokens"
+   }
+  ],
+  "break": 58
+ },
+ {
+  "section": "7 rule 4",
+  "rule": "The gateway sets no `temperature`",
+  "file": "gateway/gemini.py",
+  "change": [
+   {
+    "find": "            thinking_config=thinking_config,\n",
+    "replace": "            thinking_config=thinking_config,\n            temperature=0.0,\n"
+   }
+  ],
+  "break": 59
+ },
+ {
+  "section": "7 rule 5",
+  "rule": "An answer a filter stopped is a blocked prompt, not an empty answer",
+  "file": "gateway/gemini.py",
+  "change": [
+   {
+    "find": "        if finish_reason in _BLOCKED_FINISH_REASONS:",
+    "replace": "        if False:"
+   }
+  ],
+  "break": 60
+ },
+ {
+  "section": "7 rule 5",
+  "rule": "Every finish reason the spec lists is a block, `PROHIBITED_CONTENT` and `RECITATION` included",
+  "file": "gateway/gemini.py",
+  "change": [
+   {
+    "find": "        \"PROHIBITED_CONTENT\",\n",
+    "replace": ""
+   },
+   {
+    "find": "        \"RECITATION\",\n",
+    "replace": ""
+   }
+  ],
+  "break": 61
+ },
+ {
+  "section": "7 rule 8",
+  "rule": "A client error keeps its type and status, and never its message",
+  "file": "gateway/gemini.py",
+  "change": [
+   {
+    "find": "            raise BackendError(_format_backend_error(exc)) from exc",
+    "replace": "            raise BackendError(str(exc)) from exc"
+   }
+  ],
+  "break": 62,
+  "own_test": "test_gemini.py::test_a_client_error_keeps_its_type_and_status_and_drops_its_message"
+ }
+]

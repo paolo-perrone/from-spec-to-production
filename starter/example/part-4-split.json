@@ -1,0 +1,25 @@
+{
+ "base": "main",
+ "tests": ["tests/"],
+ "setup": "python3 -m venv .venv && .venv/bin/python -m pip install -q -c constraints.txt -e '.[test]'",
+ "agents": [
+  {
+   "name": "settings",
+   "branch": "w1",
+   "owns": ["gateway/config.py"],
+   "check": ".venv/bin/python -m pytest tests/test_config.py -q"
+  },
+  {
+   "name": "gemini",
+   "branch": "w2",
+   "owns": ["gateway/gemini.py", "gateway/main.py"],
+   "check": ".venv/bin/python -m pytest tests/test_gemini.py -q"
+  },
+  {
+   "name": "benchmark",
+   "branch": "w3",
+   "owns": ["gateway/bench.py", "bench/prompts.jsonl", "evals/candidates.jsonl"],
+   "check": ".venv/bin/python -m pytest tests/test_bench.py -q"
+  }
+ ]
+}

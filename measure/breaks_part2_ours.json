@@ -1,0 +1,114 @@
+[
+ {
+  "break": 1,
+  "section": "1",
+  "rule": "A 502 carries the error name and the request ID, and nothing of the models' own errors",
+  "says": "the 502 also returns the list of errors",
+  "elsewhere": "`test_rules_the_52_tests_miss.py`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "{\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "{\"error\": \"upstream_unavailable\", \"request_id\": request_id, \"detail\": errors},"
+   }
+  ]
+ },
+ {
+  "break": 2,
+  "section": "1",
+  "rule": "A 400's `reason` is the one the model gave",
+  "says": "the reason is always `SAFETY`",
+  "elsewhere": "`test_rules_part_2_leaves_out.py`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "\"reason\": str(exc),",
+    "replace": "\"reason\": \"SAFETY\","
+   }
+  ]
+ },
+ {
+  "break": 3,
+  "section": "1",
+  "rule": "`truncated` is `true` only when the model stopped at its cap",
+  "says": "any finish reason but `STOP` counts",
+  "elsewhere": "`test_rules_part_2_leaves_out.py`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "completion.finish_reason == \"MAX_TOKENS\"",
+    "replace": "completion.finish_reason != \"STOP\""
+   }
+  ]
+ },
+ {
+  "break": 4,
+  "section": "3 rule 1",
+  "rule": "The gateway looks for an answer under the routed model",
+  "says": "it looks under the smart model, whatever was routed",
+  "elsewhere": "`test_cache.py`, from Part 3 on",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "cached_text = cache.get(cache_key)",
+    "replace": "cached_text = cache.get((body.prompt, body.max_tokens, config.strong_model))"
+   }
+  ]
+ },
+ {
+  "break": 5,
+  "section": "3 rule 4",
+  "rule": "An answer cut off at the cap is never cached",
+  "says": "it is cached",
+  "elsewhere": "`test_observability.py`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "if not truncated:",
+    "replace": "if True:"
+   }
+  ]
+ },
+ {
+  "break": 6,
+  "section": "4 rule 1",
+  "rule": "The cost uses the prices of the model that answered",
+  "says": "it always uses the fast model's",
+  "elsewhere": "`test_observability.py`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "            answering_model,\n            completion.input_tokens,",
+    "replace": "            config.fast_model,\n            completion.input_tokens,"
+   }
+  ]
+ },
+ {
+  "break": 7,
+  "section": "4 rule 5",
+  "rule": "A 502 logs `ERROR`",
+  "says": "it logs `WARNING`",
+  "elsewhere": "`test_observability.py`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "severity=\"ERROR\",",
+    "replace": "severity=\"WARNING\","
+   }
+  ]
+ },
+ {
+  "break": 8,
+  "section": "4 rule 6",
+  "rule": "A request ID of up to 64 characters is echoed back",
+  "says": "the limit is 10, the break the issue names",
+  "elsewhere": "`test_rules_the_52_tests_miss.py`",
+  "file": "gateway/app.py",
+  "change": [
+   {
+    "find": "{1,64}",
+    "replace": "{1,10}"
+   }
+  ]
+ }
+]

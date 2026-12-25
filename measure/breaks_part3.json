@@ -1,0 +1,586 @@
+[
+ {
+  "break": 1,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 1: \"fast\" goes to fast model",
+  "the_agents_words": "Return config.strong_model for quality == \"fast\"",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -12,3 +12,3 @@\n     if quality == \"fast\":\n-        return config.fast_model\n+        return config.strong_model\n     if quality == \"best\":\n"
+ },
+ {
+  "break": 2,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 1: \"fast\" goes to fast model regardless of length",
+  "the_agents_words": "Remove quality == \"fast\" branch so long prompts fall through to \"auto\" threshold",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_fast_quality_keeps_a_long_prompt_on_the_fast_model"
+  ],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -11,4 +11,2 @@\n     \"\"\"Choose the primary model based on quality and estimated prompt tokens.\"\"\"\n-    if quality == \"fast\":\n-        return config.fast_model\n     if quality == \"best\":\n"
+ },
+ {
+  "break": 3,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 1: \"best\" goes to smart model",
+  "the_agents_words": "Return config.fast_model for quality == \"best\"",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -14,3 +14,3 @@\n     if quality == \"best\":\n-        return config.strong_model\n+        return config.fast_model\n     if estimate_tokens(prompt) > config.auto_strong_above_tokens:\n"
+ },
+ {
+  "break": 4,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 1: \"best\" goes to smart model regardless of length",
+  "the_agents_words": "Return config.fast_model when quality == \"best\" and tokens exceed threshold",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_best_quality_keeps_a_long_prompt_on_the_strong_model"
+  ],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -14,3 +14,3 @@\n     if quality == \"best\":\n-        return config.strong_model\n+        return config.fast_model if estimate_tokens(prompt) > config.auto_strong_above_tokens else config.strong_model\n     if estimate_tokens(prompt) > config.auto_strong_above_tokens:\n"
+ },
+ {
+  "break": 5,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 2: \"auto\" routes above threshold to smart model",
+  "the_agents_words": "Always return config.fast_model for \"auto\"",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -15,4 +15,2 @@\n         return config.strong_model\n-    if estimate_tokens(prompt) > config.auto_strong_above_tokens:\n-        return config.strong_model\n     return config.fast_model\n"
+ },
+ {
+  "break": 6,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 2: \"auto\" routes at/below threshold to fast model",
+  "the_agents_words": "Always return config.strong_model for \"auto\"",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -15,5 +15,3 @@\n         return config.strong_model\n-    if estimate_tokens(prompt) > config.auto_strong_above_tokens:\n-        return config.strong_model\n-    return config.fast_model\n+    return config.strong_model\n \n"
+ },
+ {
+  "break": 7,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 2: \"auto\" keeps exact threshold on fast model",
+  "the_agents_words": "Use >= instead of > against config.auto_strong_above_tokens",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -15,3 +15,3 @@\n         return config.strong_model\n-    if estimate_tokens(prompt) > config.auto_strong_above_tokens:\n+    if estimate_tokens(prompt) >= config.auto_strong_above_tokens:\n         return config.strong_model\n"
+ },
+ {
+  "break": 8,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 2: \"auto\" uses config.auto_strong_above_tokens",
+  "the_agents_words": "Hardcode 2000 instead of config.auto_strong_above_tokens",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_auto_uses_configured_auto_strong_above_tokens_threshold"
+  ],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -15,3 +15,3 @@\n         return config.strong_model\n-    if estimate_tokens(prompt) > config.auto_strong_above_tokens:\n+    if estimate_tokens(prompt) > 2000:\n         return config.strong_model\n"
+ },
+ {
+  "break": 9,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 2 & 3: \"auto\" routes using ceil(chars / 4)",
+  "the_agents_words": "Use len(prompt) // 4 instead of estimate_tokens(prompt) in choose_model",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_auto_sends_first_character_past_limit_to_the_strong_model",
+   "test_auto_uses_configured_auto_strong_above_tokens_threshold"
+  ],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -15,3 +15,3 @@\n         return config.strong_model\n-    if estimate_tokens(prompt) > config.auto_strong_above_tokens:\n+    if len(prompt) // 4 > config.auto_strong_above_tokens:\n         return config.strong_model\n"
+ },
+ {
+  "break": 10,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 3: estimate_tokens rounds up (ceil(chars / 4))",
+  "the_agents_words": "Use len(text) // 4 in estimate_tokens",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -6,3 +6,3 @@\n     \"\"\"Estimate token count for a text string as ceil(characters / 4).\"\"\"\n-    return math.ceil(len(text) / 4)\n+    return len(text) // 4\n \n"
+ },
+ {
+  "break": 11,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 3: estimate_tokens divides chars by 4",
+  "the_agents_words": "Return len(text) directly in estimate_tokens",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -6,3 +6,3 @@\n     \"\"\"Estimate token count for a text string as ceil(characters / 4).\"\"\"\n-    return math.ceil(len(text) / 4)\n+    return len(text)\n \n"
+ },
+ {
+  "break": 12,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 3: estimate_tokens rounds up mod-4 remainders 2 & 3",
+  "the_agents_words": "Only round up when len(text) % 4 == 1",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_token_estimate_rounds_up_all_remainders_and_short_strings"
+  ],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -6,3 +6,3 @@\n     \"\"\"Estimate token count for a text string as ceil(characters / 4).\"\"\"\n-    return math.ceil(len(text) / 4)\n+    return len(text) // 4 + (1 if len(text) % 4 == 1 else 0)\n \n"
+ },
+ {
+  "break": 13,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 3: estimate_tokens rounds up strings shorter than 4 chars",
+  "the_agents_words": "Only round up when len(text) > 4 and len(text) % 4",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_token_estimate_rounds_up_all_remainders_and_short_strings"
+  ],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -6,3 +6,3 @@\n     \"\"\"Estimate token count for a text string as ceil(characters / 4).\"\"\"\n-    return math.ceil(len(text) / 4)\n+    return len(text) // 4 + (1 if len(text) > 4 and len(text) % 4 else 0)\n \n"
+ },
+ {
+  "break": 14,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 3: estimate_tokens counts all characters including whitespace",
+  "the_agents_words": "Use len(text.strip()) instead of len(text)",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_token_estimate_counts_whitespace_characters"
+  ],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -6,3 +6,3 @@\n     \"\"\"Estimate token count for a text string as ceil(characters / 4).\"\"\"\n-    return math.ceil(len(text) / 4)\n+    return math.ceil(len(text.strip()) / 4)\n \n"
+ },
+ {
+  "break": 15,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 4: choose_model returns model names from config",
+  "the_agents_words": "Hardcode \"fast-model\" / \"strong-model\" in choose_model",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_choose_model_uses_configured_model_names"
+  ],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -12,8 +12,8 @@\n     if quality == \"fast\":\n-        return config.fast_model\n+        return \"fast-model\"\n     if quality == \"best\":\n-        return config.strong_model\n+        return \"strong-model\"\n     if estimate_tokens(prompt) > config.auto_strong_above_tokens:\n-        return config.strong_model\n-    return config.fast_model\n+        return \"strong-model\"\n+    return \"fast-model\"\n \n"
+ },
+ {
+  "break": 16,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 4: other_model returns model names from config",
+  "the_agents_words": "Hardcode \"fast-model\" / \"strong-model\" in other_model",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_other_model_uses_configured_model_names"
+  ],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -22,2 +22,2 @@\n     \"\"\"Return the fallback model opposite the given model.\"\"\"\n-    return config.strong_model if model == config.fast_model else config.fast_model\n+    return \"strong-model\" if model == \"fast-model\" else \"fast-model\"\n"
+ },
+ {
+  "break": 17,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 4 & 5: other_model falls back from fast to smart",
+  "the_agents_words": "Always return config.fast_model in other_model",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -22,2 +22,2 @@\n     \"\"\"Return the fallback model opposite the given model.\"\"\"\n-    return config.strong_model if model == config.fast_model else config.fast_model\n+    return config.fast_model\n"
+ },
+ {
+  "break": 18,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 4 & 5: other_model falls back from smart to fast",
+  "the_agents_words": "Always return config.strong_model in other_model",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -22,2 +22,2 @@\n     \"\"\"Return the fallback model opposite the given model.\"\"\"\n-    return config.strong_model if model == config.fast_model else config.fast_model\n+    return config.strong_model\n"
+ },
+ {
+  "break": 19,
+  "agent": "routing",
+  "file": "gateway/routing.py",
+  "rule": "Rule 4 & 5: other_model switches away from failed model",
+  "the_agents_words": "Return model unchanged in other_model",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/routing.py\n+++ b/gateway/routing.py\n@@ -22,2 +22,2 @@\n     \"\"\"Return the fallback model opposite the given model.\"\"\"\n-    return config.strong_model if model == config.fast_model else config.fast_model\n+    return model\n"
+ },
+ {
+  "break": 20,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 1 / 5: Key includes prompt",
+  "the_agents_words": "Dropped prompt (key = key[1:])",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_a_different_prompt_is_a_miss"
+  ],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -14,2 +14,3 @@\n         \"\"\"Return cached text for ``key`` if present and unexpired, else ``None``.\"\"\"\n+        key = key[1:]\n         entry = self._entries.get(key)\n@@ -25,2 +26,3 @@\n         \"\"\"Store ``text`` under ``key`` with a fresh TTL measured from now.\"\"\"\n+        key = key[1:]\n         self._entries[key] = (text, self.clock() + self.ttl_seconds)\n"
+ },
+ {
+  "break": 21,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 1 / 5: Key includes max_tokens",
+  "the_agents_words": "Dropped max_tokens (key = (key[0], key[2]))",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -14,2 +14,3 @@\n         \"\"\"Return cached text for ``key`` if present and unexpired, else ``None``.\"\"\"\n+        key = (key[0], key[2])\n         entry = self._entries.get(key)\n@@ -25,2 +26,3 @@\n         \"\"\"Store ``text`` under ``key`` with a fresh TTL measured from now.\"\"\"\n+        key = (key[0], key[2])\n         self._entries[key] = (text, self.clock() + self.ttl_seconds)\n"
+ },
+ {
+  "break": 22,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 1 / 5: Key includes model",
+  "the_agents_words": "Dropped model (key = key[:2])",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_the_cache_class_treats_a_different_model_as_a_miss"
+  ],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -14,2 +14,3 @@\n         \"\"\"Return cached text for ``key`` if present and unexpired, else ``None``.\"\"\"\n+        key = key[:2]\n         entry = self._entries.get(key)\n@@ -25,2 +26,3 @@\n         \"\"\"Store ``text`` under ``key`` with a fresh TTL measured from now.\"\"\"\n+        key = key[:2]\n         self._entries[key] = (text, self.clock() + self.ttl_seconds)\n"
+ },
+ {
+  "break": 23,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 2: Exact match (case)",
+  "the_agents_words": "Lowercased prompt (key[0].lower())",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_a_different_case_prompt_is_a_miss"
+  ],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -14,2 +14,3 @@\n         \"\"\"Return cached text for ``key`` if present and unexpired, else ``None``.\"\"\"\n+        key = (key[0].lower(), key[1], key[2])\n         entry = self._entries.get(key)\n@@ -25,2 +26,3 @@\n         \"\"\"Store ``text`` under ``key`` with a fresh TTL measured from now.\"\"\"\n+        key = (key[0].lower(), key[1], key[2])\n         self._entries[key] = (text, self.clock() + self.ttl_seconds)\n"
+ },
+ {
+  "break": 24,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 2: Exact match (whitespace)",
+  "the_agents_words": "Stripped prompt (key[0].strip())",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_a_whitespace_different_prompt_is_a_miss"
+  ],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -14,2 +14,3 @@\n         \"\"\"Return cached text for ``key`` if present and unexpired, else ``None``.\"\"\"\n+        key = (key[0].strip(), key[1], key[2])\n         entry = self._entries.get(key)\n@@ -25,2 +26,3 @@\n         \"\"\"Store ``text`` under ``key`` with a fresh TTL measured from now.\"\"\"\n+        key = (key[0].strip(), key[1], key[2])\n         self._entries[key] = (text, self.clock() + self.ttl_seconds)\n"
+ },
+ {
+  "break": 25,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 2: Entries expire after TTL",
+  "the_agents_words": "Removed expiry check in get",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -18,5 +18,2 @@\n         text, expires_at = entry\n-        if self.clock() >= expires_at:\n-            del self._entries[key]\n-            return None\n         return text\n"
+ },
+ {
+  "break": 26,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 2: Uses injected clock",
+  "the_agents_words": "Used time.monotonic() instead of self.clock()",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -1,2 +1,3 @@\n \"\"\"In-memory TTL cache (SPEC.md, section 3).\"\"\"\n+import time\n from typing import Any\n@@ -18,3 +19,3 @@\n         text, expires_at = entry\n-        if self.clock() >= expires_at:\n+        if time.monotonic() >= expires_at:\n             del self._entries[key]\n@@ -25,2 +26,2 @@\n         \"\"\"Store ``text`` under ``key`` with a fresh TTL measured from now.\"\"\"\n-        self._entries[key] = (text, self.clock() + self.ttl_seconds)\n+        self._entries[key] = (text, time.monotonic() + self.ttl_seconds)\n"
+ },
+ {
+  "break": 27,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 2: Uses configured ttl_seconds",
+  "the_agents_words": "Hardcoded 3600 instead of self.ttl_seconds",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -25,2 +25,2 @@\n         \"\"\"Store ``text`` under ``key`` with a fresh TTL measured from now.\"\"\"\n-        self._entries[key] = (text, self.clock() + self.ttl_seconds)\n+        self._entries[key] = (text, self.clock() + 3600)\n"
+ },
+ {
+  "break": 28,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 2: Full ttl_seconds lifetime",
+  "the_agents_words": "Divided self.ttl_seconds / 1000.0",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_an_entry_remains_cached_until_just_before_the_ttl"
+  ],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -25,2 +25,2 @@\n         \"\"\"Store ``text`` under ``key`` with a fresh TTL measured from now.\"\"\"\n-        self._entries[key] = (text, self.clock() + self.ttl_seconds)\n+        self._entries[key] = (text, self.clock() + self.ttl_seconds / 1000.0)\n"
+ },
+ {
+  "break": 29,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 2: Fixed TTL from put (not sliding)",
+  "the_agents_words": "Refreshed expires_at on get hit",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_reading_a_cached_entry_does_not_extend_its_ttl"
+  ],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -21,2 +21,3 @@\n             return None\n+        self._entries[key] = (text, self.clock() + self.ttl_seconds)\n         return text\n"
+ },
+ {
+  "break": 30,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 2: ttl_seconds=0 expires immediately",
+  "the_agents_words": "Used > instead of >= on expires_at check",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_a_zero_ttl_never_serves_from_the_cache"
+  ],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -18,3 +18,3 @@\n         text, expires_at = entry\n-        if self.clock() >= expires_at:\n+        if self.clock() > expires_at:\n             del self._entries[key]\n"
+ },
+ {
+  "break": 31,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 2: put updates existing key",
+  "the_agents_words": "Ignored put when key in self._entries",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_putting_an_existing_key_updates_its_value_and_ttl"
+  ],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -25,2 +25,3 @@\n         \"\"\"Store ``text`` under ``key`` with a fresh TTL measured from now.\"\"\"\n-        self._entries[key] = (text, self.clock() + self.ttl_seconds)\n+        if key not in self._entries:\n+            self._entries[key] = (text, self.clock() + self.ttl_seconds)\n"
+ },
+ {
+  "break": 32,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 3: Hit returns cached text, no model call",
+  "the_agents_words": "Always returned None in get",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -14,10 +14,3 @@\n         \"\"\"Return cached text for ``key`` if present and unexpired, else ``None``.\"\"\"\n-        entry = self._entries.get(key)\n-        if entry is None:\n-            return None\n-        text, expires_at = entry\n-        if self.clock() >= expires_at:\n-            del self._entries[key]\n-            return None\n-        return text\n+        return None\n \n"
+ },
+ {
+  "break": 33,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 3: Repeats stay cached beyond one hit",
+  "the_agents_words": "Popped entry on first get hit",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_multiple_repeated_requests_stay_cached"
+  ],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -14,3 +14,3 @@\n         \"\"\"Return cached text for ``key`` if present and unexpired, else ``None``.\"\"\"\n-        entry = self._entries.get(key)\n+        entry = self._entries.pop(key, None)\n         if entry is None:\n@@ -19,3 +19,2 @@\n         if self.clock() >= expires_at:\n-            del self._entries[key]\n             return None\n"
+ },
+ {
+  "break": 34,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 5: get returns None on miss",
+  "the_agents_words": "Returned \"\" instead of None on miss",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -16,3 +16,3 @@\n         if entry is None:\n-            return None\n+            return \"\"\n         text, expires_at = entry\n@@ -20,3 +20,3 @@\n             del self._entries[key]\n-            return None\n+            return \"\"\n         return text\n"
+ },
+ {
+  "break": 35,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 5: get returns cached text (including \"\")",
+  "the_agents_words": "Returned text or None in get",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_the_cache_class_preserves_an_empty_string_value"
+  ],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -21,3 +21,3 @@\n             return None\n-        return text\n+        return text or None\n \n"
+ },
+ {
+  "break": 36,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 6: Per-instance memory (across tests)",
+  "the_agents_words": "Class-level _entries = {} without clearing",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -7,2 +7,4 @@\n \n+    _entries: dict[Any, tuple[str, float]] = {}\n+\n     def __init__(self, ttl_seconds: int | float, clock) -> None:\n@@ -10,3 +12,2 @@\n         self.clock = clock\n-        self._entries: dict[Any, tuple[str, float]] = {}\n \n"
+ },
+ {
+  "break": 37,
+  "agent": "cache",
+  "file": "gateway/cache.py",
+  "rule": "Rule 6: Per-instance memory (live instances)",
+  "the_agents_words": "Class-level _entries = {} cleared in __init__",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_separate_cache_instances_do_not_share_entries"
+  ],
+  "diff": "--- a/gateway/cache.py\n+++ b/gateway/cache.py\n@@ -7,2 +7,4 @@\n \n+    _entries: dict[Any, tuple[str, float]] = {}\n+\n     def __init__(self, ttl_seconds: int | float, clock) -> None:\n@@ -10,3 +12,3 @@\n         self.clock = clock\n-        self._entries: dict[Any, tuple[str, float]] = {}\n+        self._entries.clear()\n \n"
+ },
+ {
+  "break": 38,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Pass each case's prompt to generate",
+  "the_agents_words": "generate(\"\", \"auto\")",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -8,3 +8,3 @@\n     for case in case_list:\n-        answer = generate(case[\"prompt\"], \"auto\")\n+        answer = generate(\"\", \"auto\")\n         if case[\"must_contain\"].lower() in (answer or \"\").lower():\n"
+ },
+ {
+  "break": 39,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Pass quality=\"auto\" to generate(prompt, quality)",
+  "the_agents_words": "generate(case[\"prompt\"], \"fast\")",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_run_eval_requests_auto_quality"
+  ],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -8,3 +8,3 @@\n     for case in case_list:\n-        answer = generate(case[\"prompt\"], \"auto\")\n+        answer = generate(case[\"prompt\"], \"fast\")\n         if case[\"must_contain\"].lower() in (answer or \"\").lower():\n"
+ },
+ {
+  "break": 40,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Substring match (must_contain appears in answer)",
+  "the_agents_words": "case[\"must_contain\"].lower() == (answer or \"\").lower()",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -9,3 +9,3 @@\n         answer = generate(case[\"prompt\"], \"auto\")\n-        if case[\"must_contain\"].lower() in (answer or \"\").lower():\n+        if case[\"must_contain\"].lower() == (answer or \"\").lower():\n             passed += 1\n"
+ },
+ {
+  "break": 41,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Ignore case when matching",
+  "the_agents_words": "case[\"must_contain\"] in (answer or \"\")",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -9,3 +9,3 @@\n         answer = generate(case[\"prompt\"], \"auto\")\n-        if case[\"must_contain\"].lower() in (answer or \"\").lower():\n+        if case[\"must_contain\"] in (answer or \"\"):\n             passed += 1\n"
+ },
+ {
+  "break": 42,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Ignore case on substring matches (not just exact match)",
+  "the_agents_words": "case[\"must_contain\"] in (answer or \"\") or case[\"must_contain\"].lower() == (answer or \"\").lower()",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_run_eval_ignores_case_for_substrings"
+  ],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -9,3 +9,3 @@\n         answer = generate(case[\"prompt\"], \"auto\")\n-        if case[\"must_contain\"].lower() in (answer or \"\").lower():\n+        if case[\"must_contain\"] in (answer or \"\") or case[\"must_contain\"].lower() == (answer or \"\").lower():\n             passed += 1\n"
+ },
+ {
+  "break": 43,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Handle None answer from generate as failure",
+  "the_agents_words": "case[\"must_contain\"].lower() in answer.lower()",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_run_eval_treats_none_answer_as_failure"
+  ],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -9,3 +9,3 @@\n         answer = generate(case[\"prompt\"], \"auto\")\n-        if case[\"must_contain\"].lower() in (answer or \"\").lower():\n+        if case[\"must_contain\"].lower() in answer.lower():\n             passed += 1\n"
+ },
+ {
+  "break": 44,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Accumulate passed across multiple passing cases",
+  "the_agents_words": "passed = 1 instead of passed += 1",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_run_eval_accumulates_passes_after_a_failure"
+  ],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -10,3 +10,3 @@\n         if case[\"must_contain\"].lower() in (answer or \"\").lower():\n-            passed += 1\n+            passed = 1\n     total = len(case_list)\n"
+ },
+ {
+  "break": 45,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Continue evaluating remaining cases after a failure",
+  "the_agents_words": "else: break",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_run_eval_accumulates_passes_after_a_failure"
+  ],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -11,2 +11,4 @@\n             passed += 1\n+        else:\n+            break\n     total = len(case_list)\n"
+ },
+ {
+  "break": 46,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Continue evaluating remaining cases after a pass",
+  "the_agents_words": "passed += 1; break",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_run_eval_accumulates_passes_after_a_failure"
+  ],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -11,2 +11,3 @@\n             passed += 1\n+            break\n     total = len(case_list)\n"
+ },
+ {
+  "break": 47,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Return total case count in \"cases\"",
+  "the_agents_words": "\"cases\": 2",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_run_eval_accumulates_passes_after_a_failure",
+   "test_run_eval_computes_unrounded_pass_rate_over_total_cases"
+  ],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -13,3 +13,3 @@\n     return {\n-        \"cases\": total,\n+        \"cases\": 2,\n         \"passed\": passed,\n"
+ },
+ {
+  "break": 48,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Support any iterable of cases (e.g. generator)",
+  "the_agents_words": "Iterate cases directly and call len(cases)",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_run_eval_accepts_a_generator_of_cases"
+  ],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -5,5 +5,4 @@\n     \"\"\"Run eval cases with ``auto`` quality and return case count, passes, and pass rate.\"\"\"\n-    case_list = list(cases)\n     passed = 0\n-    for case in case_list:\n+    for case in cases:\n         answer = generate(case[\"prompt\"], \"auto\")\n@@ -11,3 +10,3 @@\n             passed += 1\n-    total = len(case_list)\n+    total = len(cases)\n     return {\n"
+ },
+ {
+  "break": 49,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Compute \"pass_rate\" over total cases",
+  "the_agents_words": "\"pass_rate\": passed / 2 if total else 0.0",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_run_eval_computes_unrounded_pass_rate_over_total_cases"
+  ],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -15,3 +15,3 @@\n         \"passed\": passed,\n-        \"pass_rate\": passed / total if total else 0.0,\n+        \"pass_rate\": passed / 2 if total else 0.0,\n     }\n"
+ },
+ {
+  "break": 50,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Return unrounded float \"pass_rate\"",
+  "the_agents_words": "\"pass_rate\": round(passed / total, 1) if total else 0.0",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_run_eval_computes_unrounded_pass_rate_over_total_cases"
+  ],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -15,3 +15,3 @@\n         \"passed\": passed,\n-        \"pass_rate\": passed / total if total else 0.0,\n+        \"pass_rate\": round(passed / total, 1) if total else 0.0,\n     }\n"
+ },
+ {
+  "break": 51,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Handle empty cases without ZeroDivisionError",
+  "the_agents_words": "\"pass_rate\": passed / total",
+  "caught_by_old_tests": false,
+  "new_test": [
+   "test_run_eval_handles_empty_cases"
+  ],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -15,3 +15,3 @@\n         \"passed\": passed,\n-        \"pass_rate\": passed / total if total else 0.0,\n+        \"pass_rate\": passed / total,\n     }\n"
+ },
+ {
+  "break": 52,
+  "agent": "evals",
+  "file": "gateway/evals.py",
+  "rule": "Return exact keys {\"cases\", \"passed\", \"pass_rate\"}",
+  "the_agents_words": "Add \"failed\": total - passed",
+  "caught_by_old_tests": true,
+  "new_test": [],
+  "diff": "--- a/gateway/evals.py\n+++ b/gateway/evals.py\n@@ -16,2 +16,3 @@\n         \"pass_rate\": passed / total if total else 0.0,\n+        \"failed\": total - passed,\n     }\n"
+ }
+]

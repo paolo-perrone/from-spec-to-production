@@ -1,0 +1,14 @@
+[
+ {
+  "rule": "A hit calls no model",
+  "file": "service.py",
+  "find": "if prompt in answers:",
+  "replace": "if False:"
+ },
+ {
+  "rule": "A prompt that differs by one character is a miss",
+  "file": "service.py",
+  "find": "def ask(prompt, model):\n",
+  "replace": "def ask(prompt, model):\n    prompt = prompt.lower()\n"
+ }
+]

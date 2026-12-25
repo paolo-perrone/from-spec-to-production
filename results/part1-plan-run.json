@@ -1,0 +1,27 @@
+{
+ "what": "Part 1's second run: the agent plans the gateway from the spec, the 52 tests and the sketch, in this repo as it was at Part 1. One run, copied on 2026-12-24 from our record of the run. The whole plan, as revised, is in part1-plan.md.",
+ "date": "2026-12-02",
+ "agent": "Google Antigravity 2.34.0, Gemini 4 Hydrogen",
+ "request": "/plan Build the gateway in SPEC.md so that scripts/verify.sh passes. Read gateway-sketch.png first.",
+ "sent": "2026-12-02T20:42:08Z",
+ "plan_ready": "2026-12-02T20:44:26Z",
+ "seconds": 138,
+ "files_changed": 0,
+ "the_wrong_line": "cache only if `not truncated` (keyed by `(req.prompt, req.max_tokens, answered_model)`)",
+ "our_comment": "Cache rule 1 keys on the model the request routes to, not the model that answered after a fallback. Key the entry by the routed model.",
+ "comment_sent": "2026-12-02T21:24:45Z",
+ "sent_with_it": "Revise the plan. Write no code.",
+ "the_revised_line": "cache only if `not truncated` (keyed by `(req.prompt, req.max_tokens, chosen_model)`, the routed model per Section 3 rule 1)",
+ "the_52_tests_with_no_gateway": {
+  "command": "python -m pytest tests -q",
+  "machine": "M3 Pro MacBook Pro, Python 3.12.15, pytest 9.2.0",
+  "results": [
+   "52 failed in 0.83s",
+   "52 failed in 0.34s",
+   "52 failed in 0.34s",
+   "52 failed in 0.33s",
+   "52 failed in 0.35s"
+  ]
+ },
+ "then": "We stopped at the plan. The course builds the gateway one part at a time, from Part 2 on, so nobody here has run this request to a finished gateway."
+}

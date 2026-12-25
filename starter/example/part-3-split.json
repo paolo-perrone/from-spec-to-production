@@ -1,0 +1,25 @@
+{
+ "base": "part-2",
+ "tests": ["tests/"],
+ "setup": "python3 -m venv .venv && .venv/bin/python -m pip install -q -c constraints.txt -e '.[test]'",
+ "agents": [
+  {
+   "name": "routing",
+   "branch": "bd19878",
+   "owns": ["gateway/routing.py", "tests/test_routing.py"],
+   "check": ".venv/bin/python -m pytest tests/test_routing.py -q"
+  },
+  {
+   "name": "cache",
+   "branch": "21262b3",
+   "owns": ["gateway/cache.py", "tests/test_cache.py"],
+   "check": ".venv/bin/python -m pytest tests/test_cache.py -q"
+  },
+  {
+   "name": "evals",
+   "branch": "3f6c984",
+   "owns": ["gateway/evals.py", "tests/test_evals.py"],
+   "check": ".venv/bin/python -m pytest tests/test_evals.py -q"
+  }
+ ]
+}

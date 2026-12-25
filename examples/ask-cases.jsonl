@@ -1,0 +1,3 @@
+{"prompt": "What is the capital of France?", "must_contain": "Paris"}
+{"prompt": "How many days does a leap year have?", "must_contain": "366"}
+{"prompt": "What does HTTP status 429 mean?", "must_contain": "Too Many Requests"}
