@@ -1,0 +1,20 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install pytest   # and your project: pip install -e .
+      - run: scripts/verify.sh
+      # Once you have a breaks.json (README, "Find what your tests miss"):
+      # - run: python3 scripts/replay_breaks.py -- python3 -m pytest tests -q
+      # Once agents work side by side, each on a branch of its own (README, "Check your agents' branches before you merge").
+      # It needs the whole history: give actions/checkout "with: fetch-depth: 0", and name the agent whose pull request this is:
+      # - run: python3 scripts/merge_check.py --agent cache

@@ -1,0 +1,126 @@
+[
+ {
+  "break": 1,
+  "section": "2 rule 3",
+  "rule": "The token estimate counts characters",
+  "says": "it counts bytes, so 8,000 accented letters go to the bigger model",
+  "elsewhere": "`test_rules_part_3_leaves_out.py`",
+  "file": "gateway/routing.py",
+  "change": [
+   {
+    "find": "math.ceil(len(text) / 4)",
+    "replace": "math.ceil(len(text.encode()) / 4)"
+   }
+  ]
+ },
+ {
+  "break": 2,
+  "section": "3 rule 1",
+  "rule": "The key holds the whole prompt",
+  "says": "it holds the first 1,000 characters, so 2 long prompts share one answer",
+  "elsewhere": "`test_rules_part_3_leaves_out.py`",
+  "file": "gateway/cache.py",
+  "change": [
+   {
+    "find": "entry = self._entries.get(key)",
+    "replace": "key = (key[0][:1000], *key[1:])\n        entry = self._entries.get(key)"
+   },
+   {
+    "find": "self._entries[key] = (text",
+    "replace": "key = (key[0][:1000], *key[1:])\n        self._entries[key] = (text"
+   }
+  ]
+ },
+ {
+  "break": 3,
+  "section": "3 rule 2",
+  "rule": "Exact match only",
+  "says": "2 spaces inside a prompt count as one",
+  "elsewhere": "`test_rules_part_3_leaves_out.py`",
+  "file": "gateway/cache.py",
+  "change": [
+   {
+    "find": "entry = self._entries.get(key)",
+    "replace": "key = (key[0].replace('  ', ' '), *key[1:])\n        entry = self._entries.get(key)"
+   },
+   {
+    "find": "self._entries[key] = (text",
+    "replace": "key = (key[0].replace('  ', ' '), *key[1:])\n        self._entries[key] = (text"
+   }
+  ]
+ },
+ {
+  "break": 4,
+  "section": "3 rule 2",
+  "rule": "Exact match only",
+  "says": "characters that look alike count as the same, `\u00b2` and `2` among them",
+  "elsewhere": "`test_rules_part_3_leaves_out.py`",
+  "file": "gateway/cache.py",
+  "change": [
+   {
+    "find": "entry = self._entries.get(key)",
+    "replace": "key = (__import__('unicodedata').normalize('NFKC', key[0]), *key[1:])\n        entry = self._entries.get(key)"
+   },
+   {
+    "find": "self._entries[key] = (text",
+    "replace": "key = (__import__('unicodedata').normalize('NFKC', key[0]), *key[1:])\n        self._entries[key] = (text"
+   }
+  ]
+ },
+ {
+  "break": 5,
+  "section": "3 rule 2",
+  "rule": "At its time limit an entry is a miss",
+  "says": "it is served once more at that moment, unless the limit is 0",
+  "elsewhere": "`test_rules_part_3_leaves_out.py`",
+  "file": "gateway/cache.py",
+  "change": [
+   {
+    "find": "if self.clock() >= expires_at:",
+    "replace": "if self.clock() >= expires_at + (1e-9 if self.ttl_seconds else 0):"
+   }
+  ]
+ },
+ {
+  "break": 6,
+  "section": "5",
+  "rule": "A case passes when its text is anywhere in the answer",
+  "says": "only the answer's first 100 characters are read",
+  "elsewhere": "`test_rules_part_3_leaves_out.py`",
+  "file": "gateway/evals.py",
+  "change": [
+   {
+    "find": "(answer or \"\").lower()",
+    "replace": "(answer or \"\")[:100].lower()"
+   }
+  ]
+ },
+ {
+  "break": 7,
+  "section": "5",
+  "rule": "A case passes when its text is in the answer as written",
+  "says": "the answer loses its punctuation first, so `99.9` is never found",
+  "elsewhere": "`test_rules_part_3_leaves_out.py`",
+  "file": "gateway/evals.py",
+  "change": [
+   {
+    "find": "(answer or \"\").lower()",
+    "replace": "''.join(c for c in (answer or \"\") if c.isalnum() or c == ' ').lower()"
+   }
+  ]
+ },
+ {
+  "break": 8,
+  "section": "5",
+  "rule": "Each case sends its own prompt",
+  "says": "it is sent without the spaces and new lines at its ends",
+  "elsewhere": "`test_rules_part_3_leaves_out.py`",
+  "file": "gateway/evals.py",
+  "change": [
+   {
+    "find": "generate(case[\"prompt\"], ",
+    "replace": "generate(case[\"prompt\"].strip(), "
+   }
+  ]
+ }
+]

@@ -1,5 +1,7 @@
 """Parser tests for the measurement script. They run offline on the Mac."""
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -185,7 +187,8 @@ def test_the_screening_keeps_every_answer_so_it_can_be_graded_again():
     rows = screen("http://x", [{"prompt": "capital of France", "must_contain": "paris"}], 3, post)
     answers = rows[0]["answers"]
     assert [a["quality"] for a in answers] == ["fast"] * 3 + ["best"] * 3 + ["auto"]
-    assert answers[0] == {"quality": "fast", "status": 200, "model": "fast", "fallback": False, "text": "fast 256"}
+    assert answers[0] == {"quality": "fast", "status": 200, "model": "fast", "fallback": False, "text": "fast 256",
+                          "cached": False, "latency_ms": None, "cost_usd": None}
 
 
 def test_a_candidate_both_models_always_fail_is_listed_as_suspect():
@@ -225,3 +228,9 @@ def test_screen_evals_passes_hard_and_easy_to_the_pick(tmp_path, monkeypatch):
     measure_run.main(["screen-evals", "--id", "s", "--url", "http://x", "--candidates", str(candidates), "--runs", "1",
                       "--hard", "0", "--easy", "3", "--cases-out", str(cases)])
     assert [json.loads(x)["prompt"] for x in cases.read_text().splitlines()] == ["q0", "q1", "q2"]
+
+
+def test_ownership_refuses_a_branch_that_is_not_there():
+    r = subprocess.run([sys.executable, "-m", "measure.run", "ownership", "--id", "x", "--base", "part-2", "--head", "no-such-branch", "--owns", "a.py", "--dry-run"],
+                       cwd=Path(__file__).resolve().parent.parent, capture_output=True, text=True)
+    assert r.returncode == 1 and "there is no branch or commit no-such-branch here" in r.stderr

@@ -1,0 +1,118 @@
+{
+ "what": "Part 1's first run: one sentence to an agent in Google Antigravity, with no spec and no repo. One run, copied on 2026-12-24 from our record of it. The agent's code and tests are whole in part1-one-sentence-gateway/, with 3 edits of ours: another provider's name taken out of api.py, a test's comment and the README, 2 retired model names taken out of a condition in provider.py, and a path on our Mac taken out of the README. The line count and the tests are the agent's.",
+ "date": "2026-12-02",
+ "agent": "Google Antigravity 2.34.0, Gemini 4 Hydrogen",
+ "prompt": "Build an LLM gateway that routes between a fast and a strong Gemini model, caches repeated requests, and logs cost.",
+ "started": "2026-12-02T19:33:09Z",
+ "finished": "2026-12-02T19:39:49Z",
+ "code_lines": {
+  "__init__.py": 43,
+  "__main__.py": 10,
+  "api.py": 193,
+  "cache.py": 250,
+  "cli.py": 158,
+  "config.py": 78,
+  "gateway.py": 297,
+  "ledger.py": 312,
+  "models.py": 150,
+  "pricing.py": 141,
+  "provider.py": 183,
+  "router.py": 228,
+  "total": 2043
+ },
+ "tests": {
+  "files": {
+   "test_cache.py": [
+    "test_cache_key_normalizes_equivalent_prompt_and_messages",
+    "test_cache_ttl_expiration_and_clear",
+    "test_cache_lru_eviction"
+   ],
+   "test_cli.py": [
+    "test_cli_ask_stats_logs_and_cache_clear"
+   ],
+   "test_gateway_and_api.py": [
+    "test_gateway_routes_caches_and_logs_to_sqlite_and_jsonl",
+    "test_gateway_fallback_to_strong_and_error_logging",
+    "test_google_genai_provider_builds_sdk_request_and_extracts_metadata",
+    "test_fastapi_endpoints_end_to_end",
+    "test_cache_only_deterministic_and_api_502_error",
+    "test_google_genai_provider_skips_thought_parts_in_fallback"
+   ],
+   "test_pricing.py": [
+    "test_standard_flash_cost_calculation",
+    "test_cached_input_and_thinking_tokens_billing",
+    "test_long_context_tier_applied_above_threshold",
+    "test_prefix_matching_custom_override_and_routing_savings"
+   ],
+   "test_router.py": [
+    "test_routes_simple_short_prompt_to_fast",
+    "test_routes_complex_architecture_and_code_to_strong",
+    "test_routes_long_prompt_and_high_thinking_to_strong",
+    "test_explicit_tier_and_model_overrides",
+    "test_length_and_llm_hybrid_routing_strategies"
+   ]
+  },
+  "total": 19,
+  "result": "19 passed in 0.39s, in the agent's own environment"
+ },
+ "tests_that_send_a_cut_off_answer": 0,
+ "picks": [
+  {
+   "open_question": "What goes into the cache?",
+   "the_agents_pick": "Every answer, for an hour, with no check of why the model stopped",
+   "file": "part1-one-sentence-gateway/src/gemini_gateway/gateway.py",
+   "lines": [
+    "        if final_cache_key is not None:",
+    "            self.cache.set(",
+    "                final_cache_key,",
+    "                model=final_decision.model,",
+    "                text=result.text,",
+    "                usage=result.usage,",
+    "                finish_reason=result.finish_reason,"
+   ],
+   "and": "config.py: cache_ttl_seconds: int = 3600",
+   "the_spec_says": "Section 3 rule 4: an answer cut off at the output cap is never cached",
+   "and_yet": "The cache keeps why the model stopped, so the repeat comes back with finish_reason MAX_TOKENS: an app that reads the field can tell. The answer is still the cut-off one, for an hour.",
+   "see_it": "python3 scripts/show-the-cached-answer.py"
+  },
+  {
+   "open_question": "What does the service say about a repeat it answered from the cache?",
+   "the_agents_pick": "It counts the first answer's cost as money saved, a cut-off answer's included",
+   "file": "part1-one-sentence-gateway/src/gemini_gateway/gateway.py",
+   "lines": [
+    "                    saved_cost_usd=cached.original_cost_usd,"
+   ],
+   "the_spec_says": "Section 3 rule 3: a hit costs 0"
+  },
+  {
+   "open_question": "What happens when a model fails?",
+   "the_agents_pick": "A failed fast model is retried on the strong one; a failed strong model gets no second try",
+   "file": "part1-one-sentence-gateway/src/gemini_gateway/gateway.py",
+   "lines": [
+    "            can_fallback = (",
+    "                self.config.fallback_to_strong_on_error",
+    "                and decision.tier == \"fast\""
+   ],
+   "the_spec_says": "Section 2 rule 5: one retry on the other model, whichever failed"
+  },
+  {
+   "open_question": "What does the app get when no model answers?",
+   "the_agents_pick": "A 502 with the model's own error message inside",
+   "file": "part1-one-sentence-gateway/src/gemini_gateway/api.py",
+   "lines": [
+    "        return JSONResponse(status_code=502, content={\"detail\": str(exc)})"
+   ],
+   "the_spec_says": "Section 1: a 502 with an error name and a request ID"
+  },
+  {
+   "open_question": "Which model is an answer filed under after a retry?",
+   "the_agents_pick": "The one that answered",
+   "file": "part1-one-sentence-gateway/src/gemini_gateway/gateway.py",
+   "lines": [
+    "                build_cache_key(request, fallback_decision.model) if cache_eligible else None"
+   ],
+   "the_spec_says": "Section 3 rule 1: the model the request was routed to"
+  }
+ ],
+ "run_its_tests": "cd results/part1-one-sentence-gateway && python3 -m pytest -q"
+}

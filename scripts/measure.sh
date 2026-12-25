@@ -11,7 +11,7 @@
 #
 # usd counts every call the gateway makes, the ones it throws away included, and never reads the gateway's own meter:
 # the gateway reaches Google through the counter below, which writes each call's model and tokens to
-# <the run>.calls.jsonl. A call sent round the counter is not counted; README, "What it leaves to you", says which.
+# <the run>.calls.jsonl. A call sent round the counter is not counted; docs/overnight.md, "What it leaves to you", says which.
 #
 # Copy it beside decide.py, outside the repo, and run it from the repo's folder:
 #   ../night/measure.sh        the result and the gateway's log go to ../night/runs/
@@ -19,7 +19,7 @@
 #
 # IT SPENDS MONEY: 220 requests to Gemini, 200 prompts and 20 quality questions. Our runs took 33 to 54 minutes and
 # cost $5 to $7 each. It reads how to reach Gemini from a file named env beside it, one setting a line, so the
-# agent's command needs nothing from your terminal (README, "Give it a night"). In env, PROMPTS and EVALS name other
+# agent's command needs nothing from your terminal (docs/overnight.md, "Give it a night"). In env, PROMPTS and EVALS name other
 # prompt and question files, such as the trial's 20 prompts and 3 questions (bench/trial-prompts.jsonl and
 # evals/trial-cases.jsonl: a run of about 5 minutes and $0.75), and PORT the gateway's port.
 set -euo pipefail

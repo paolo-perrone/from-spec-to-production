@@ -52,14 +52,17 @@ def test_two_runs_with_hashes_compare_by_hash(tmp_path):
     assert compare.main([str(base), str(_run(tmp_path, hashed("b"), "other.json"))]) == 2
 
 
-@pytest.mark.parametrize("change, broke", [
-    (lambda r: r.update(errors=24, error_rate=0.12), "errors rose"),
-    (lambda r: r.update(eval_pass_rate=0.90), "eval pass rate fell"),
-    (lambda r: r.update(cost_usd_per_request=0.0300 * 1.11), "cost per request rose"),
+@pytest.mark.parametrize("change, says, code", [
+    (lambda r: r.update(errors=24, error_rate=0.12), "NOT CLEAR: errors rose", 3),            # 3 runs of the same code were 13 points apart
+    (lambda r: r.update(errors=50, error_rate=0.25), "WORSE: errors rose", 1),
+    (lambda r: r.update(eval_pass_rate=0.80), "NOT CLEAR: eval pass rate fell", 3),
+    (lambda r: r.update(eval_pass_rate=0.75), "WORSE: eval pass rate fell", 1),
+    (lambda r: r.update(cost_usd_per_request=0.0300 * 1.11), "WORSE: cost per request rose", 1),
+    (lambda r: r.update(errors=24, error_rate=0.12, cost_usd_per_request=0.0300 * 1.11), "NOT CLEAR: errors rose", 1),
 ])
-def test_a_guard_that_breaks_exits_1(tmp_path, capsys, change, broke):
-    assert compare.main([str(BASELINE), str(_run(tmp_path, lambda d: change(d["result"])))]) == 1
-    assert "WORSE: " + broke in capsys.readouterr().out
+def test_a_number_that_got_worse_exits_3_within_chance_and_1_beyond_it(tmp_path, capsys, change, says, code):
+    assert compare.main([str(BASELINE), str(_run(tmp_path, lambda d: change(d["result"])))]) == code
+    assert says in capsys.readouterr().out
 
 
 def test_a_slower_p99_alone_and_a_10_percent_cost_rise_still_hold(tmp_path):
@@ -75,7 +78,7 @@ def test_a_run_with_no_cost_is_compared_on_the_rest(tmp_path, capsys):
     base = _run(tmp_path, no_cost, "base.json")
     assert compare.main([str(base), str(_run(tmp_path, no_cost))]) == 0
     out = capsys.readouterr().out
-    assert "Cost not compared" in out and "Held: errors, eval pass rate." in out
+    assert "Cost not compared" in out and "Held: errors and eval pass rate." in out
 
 
 def test_the_readme_pair_compares_a_run_with_the_same_prices_and_no_model_ids(tmp_path):

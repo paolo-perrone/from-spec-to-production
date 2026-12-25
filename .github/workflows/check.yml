@@ -5,8 +5,42 @@ on:
     branches: [main]
     tags: ["part-*", "build-*"]
   pull_request:
+  schedule:
+    - cron: "17 6 * * 1"  # once a week, until GitHub pauses it after 60 days with no commit: a saved part can break when a package changes
 
 jobs:
+  saved-parts:  # the table under "Find your part" in README.md, one row each
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: part-1, files: "", prints: "FAIL: 0 of 52 tests passed. Every test must run and pass."}
+          - {tag: part-2, files: "tests/test_core.py", prints: "OK: all 30 tests passed, tests/ unchanged."}
+          - {tag: part-3, files: "tests/test_core.py tests/test_routing.py tests/test_cache.py tests/test_evals.py", prints: "OK: all 73 tests passed, tests/ unchanged."}
+          - {tag: part-4, files: "", prints: "OK: all 101 tests passed, tests/ unchanged."}
+          - {tag: part-5, files: "", prints: "OK: all 102 tests passed, tests/ unchanged."}
+    env:
+      PRINTS: ${{ matrix.prints }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # the tags
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: README's table, installed once from this page, then the part's tag and its check
+        run: |
+          python -m venv .venv && . .venv/bin/activate && python -m pip install -q -c constraints.txt -e ".[test]"
+          git checkout -q ${{ matrix.tag }}
+          last=$(scripts/verify.sh ${{ matrix.files }} 2>&1 | tail -1) || true
+          echo "$last" && test "$last" = "$PRINTS"
+      - name: The part's own install, for a reader who starts from its tag
+        run: |
+          rm -rf .venv && python -m venv .venv && . .venv/bin/activate
+          if [ -f constraints.txt ]; then python -m pip install -q -c constraints.txt -e ".[test]"; else python -m pip install -q -e ".[test]"; fi
+          last=$(scripts/verify.sh ${{ matrix.files }} 2>&1 | tail -1) || true
+          echo "$last" && test "$last" = "$PRINTS"
   core:
     runs-on: ubuntu-latest
     strategy:
@@ -15,6 +49,8 @@ jobs:
         python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # the tags, for Part 1's shortcuts
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
@@ -25,6 +61,14 @@ jobs:
         run: scripts/verify.sh tests/test_core.py tests/test_routing.py tests/test_cache.py tests/test_evals.py
       - name: Every test passes, Part 4's settings, Gemini and benchmark tests included
         run: scripts/verify.sh
+      - name: The check stops Part 1's 4 shortcuts on a gateway that works
+        run: scripts/try-the-shortcuts.sh
+      - name: The one-sentence gateway still serves a cut-off answer from its cache, and its own 19 tests still pass
+        run: |
+          python scripts/show-the-cached-answer.py | tee ../cached.txt && grep -q "from the cache: True  finish_reason: MAX_TOKENS" ../cached.txt
+          (cd results/part1-one-sentence-gateway && python -m pytest -q -p no:cacheprovider)
+      - name: Part 1's tests still catch 38 of the 62 rules we break, as docs/part-1-rules-and-tests.md says
+        run: python -m measure.part1_rules | tee ../part1.txt && grep -q "catch 38 of 62 broken rules" ../part1.txt && grep -q "added, 62 of 62" ../part1.txt
       - name: Part 5's judge undoes the Dec 11 change before any benchmark run, and leaves the repo clean
         run: |
           git config user.email ci@example.com && git config user.name ci
@@ -35,9 +79,28 @@ jobs:
           grep -q "^UNDONE: the check failed: FAILED tests/test_prompt_only.py" ../demo/out.txt
           git diff --quiet && test -z "$(git status --porcelain)"
       - name: The check catches every one of the agent's 47 breaks
-        run: python -m measure.sweep | tee ../sweep.txt && grep -q "caught 47 of 47" ../sweep.txt && rm results/sweep-*.json  # a new file here would stop the night below
+        run: |  # a new file here would stop the night below
+          python -m measure.sweep | tee ../sweep.txt && grep -q "caught 47 of 47" ../sweep.txt && grep -q "tests: 18 of 47" ../sweep.txt && rm results/sweep-*.json
+      - name: Part 3's old tests catch 21 of the 3 agents' 52 breaks, and the merged code catches them all
+        run: python -m measure.part3_breaks | tee ../part3.txt && grep -q "old tests caught 21 of 52" ../part3.txt && grep -q "73 tests catch 52 of 52" ../part3.txt && grep -q "catch 0 of 8" ../part3.txt
+      - name: The starter's merge check says what its README shows, on the 3 agents' own commits
+        run: |
+          python3 starter/scripts/merge_check.py --split starter/example/part-3-split.json -- .venv/bin/python -m pytest -q tests/test_core.py tests/test_routing.py tests/test_cache.py tests/test_evals.py | tee ../merge.txt
+          grep -q "73 passed" ../merge.txt && grep -q "^clean" ../merge.txt && grep -q "need another agent's file: tests/test_cache.py::test_the_same_prompt" ../merge.txt
+      - name: The agent's first cache key still costs 6 model calls where the fixed one costs 2
+        run: |
+          python -m measure.cache_key_cost | tee ../cost.txt && grep -q "answered:  6 model" ../cost.txt && grep -q "routed model:         2 model" ../cost.txt
       - name: The measuring code's own tests pass, outside tests/
         run: python -m pytest measure -q -p no:cacheprovider
+      - name: Part 4's baseline rehearsed on a stand-in for Gemini, with one later run that holds and 3 that fail
+        run: examples/rehearse-baseline.sh
+      - name: The benchmark's adapter template runs as it is, on the made-up service
+        run: |
+          python examples/ask_service.py 8400 & ask=$!
+          sleep 1
+          python -m gateway.bench --adapter bench/adapter_template.py --url http://localhost:8400 --workers 5 --prompts bench/trial-prompts.jsonl --evals examples/ask-cases.jsonl --out ../ask-1.json | tee ../ask.txt
+          kill "$ask"
+          grep -q "requests 20   errors 1 " ../ask.txt && grep -q "(2 of 3)" ../ask.txt
       - name: The deploy script runs, printing every command it would send to Google Cloud
         run: DRY_RUN=1 deploy/cloud-run.sh setup ci-project && DRY_RUN=1 deploy/cloud-run.sh deploy ci-project
       - name: A whole night on a stand-in for Gemini, with no model called, keeps the night's change for its real reason
@@ -57,3 +120,16 @@ jobs:
           test "$(cat ../rehearsal/runs/*.log | grep -c hedged_slow)" -eq 12
           test "$(cat ../rehearsal/old/*.calls.jsonl | wc -l)" -eq 660
           test "$(cat ../rehearsal/runs/*.calls.jsonl | wc -l)" -eq 672  # the 12 calls the gateway threw away, counted
+  container:  # what deploy/cloud-run.sh has Google build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: The container builds, starts with a key that is not real, and says it is up
+        run: |
+          docker build -t llm-gateway-check .
+          docker run -d --rm --name llm-gateway-check -p 127.0.0.1:8088:8080 -e GEMINI_API_KEY=fake \
+            -e FAST_MODEL=gemini-4-hydrogen -e STRONG_MODEL=gemini-4-neon \
+            -e FAST_PRICE_IN=1.5 -e FAST_PRICE_OUT=7.5 -e STRONG_PRICE_IN=3 -e STRONG_PRICE_OUT=15 llm-gateway-check
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:8088/healthz && break; sleep 1; done
+          curl -sf http://127.0.0.1:8088/healthz | grep -q '"ok"' || { docker logs llm-gateway-check; exit 1; }
+          docker stop llm-gateway-check

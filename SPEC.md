@@ -6,6 +6,14 @@ what each request cost, how long it took and why it failed when it did.
 
 The apps that call it never pick a model, track spend or cache answers themselves.
 
+The 2 models are a fast one and a bigger one, and the bigger one has 4 names. This spec says smart. The settings,
+the code, the tests, the drawing and Part 1's issue say `strong`. A request asks for it with `"quality": "best"`. The
+pages on the baseline say the bigger model.
+
+Sections 1 to 8 are the service, with what it leaves out in section 13: the part to copy for a spec of your
+own, beside the rules for agents in section 11 and what done means in section 14. Sections 9, 10, 12 and 15
+belong to the course: its benchmark, its latency goal, its measurements and who builds what.
+
 ## 1. Endpoints
 
 **`POST /v1/generate`**
@@ -13,13 +21,14 @@ The apps that call it never pick a model, track spend or cache answers themselve
 | field | type | rule |
 |---|---|---|
 | `prompt` | string | 1 to 32,000 characters |
-| `max_tokens` | integer | 1 to 4,096, default 256; the model's cap is this plus the thinking allowance (section 7) |
+| `max_tokens` | integer | 1 to 4,096, default 256; a number written as text (`"12"`), a whole decimal (`12.0`) and `true` are read as integers, and `10.5` is not; the model's cap is this plus the thinking allowance (section 7) |
 | `quality` | string | `"auto"`, `"fast"` or `"best"`, default `"auto"` |
 
 A 200 response returns `text`, `model`, `cached`, `fallback`, `truncated`, `latency_ms`, `cost_usd`
 and `request_id`.
 
-- An invalid body returns 422.
+- An invalid body returns 422, before the gateway's own code runs: it writes no log line, counts in no metric and gets no
+  request ID.
 - A prompt the model declines (a safety filter or block) returns 400 with
   `{"error": "blocked", "reason": ..., "request_id": ...}`. It is never retried on the other model and
   never cached.
@@ -41,8 +50,8 @@ gateway (`deploy/cloud-run.sh`), a call reads whichever instance answers it, as 
 2. `quality: "auto"` goes to the smart model when the prompt's estimated tokens are above
    `auto_strong_above_tokens` (default 2,000), and to the fast model otherwise. Exactly 2,000 stays fast.
 3. The token estimate is `ceil(characters / 4)`, exposed as `estimate_tokens(text)`.
-4. `app.py` calls only `choose_model(quality, prompt, config)`, which returns a model name, and
-   `other_model(model, config)`, which returns the model to fall back to.
+4. `app.py` calls only `choose_model(quality: str, prompt: str, config: GatewayConfig) -> str`, which returns a
+   model name, and `other_model(model: str, config: GatewayConfig) -> str`, which returns the model to fall back to.
 5. When the chosen model fails, the gateway retries once on the other model and sets `fallback: true`.
    When both fail, it returns 502.
 
@@ -50,12 +59,17 @@ gateway (`deploy/cloud-run.sh`), a call reads whichever instance answers it, as 
 
 1. The key is the prompt, `max_tokens` and the model the request routes to. The same prompt routed to
    the other model is a miss.
-2. Exact match only. An entry lives `cache_ttl_seconds` (default 3,600), then it is a miss.
-3. A hit returns `cached: true` and `cost_usd: 0`, and calls no model.
+2. Exact match only. An entry lives `cache_ttl_seconds` (default 3,600) from the moment it was stored, and at that
+   limit it is a miss, so with a limit of 0 no entry is ever served.
+3. A hit returns `cached: true` and `cost_usd: 0`, and calls no model. Its `model` is the routed model, the
+   one the entry is filed under, and its `fallback` is `false`, even when the other model wrote the text
+   after a fallback: the cache keeps the text and not who wrote it.
 4. A failed request is never cached, and neither is an answer cut off at the output cap: the cache
    would replay the broken text for `cache_ttl_seconds` as a clean 200, with no error anywhere.
-5. `app.py` calls only `Cache(ttl_seconds, clock)`, `get(key)`, which returns the cached text or
-   `None`, and `put(key, text)`. The key is the tuple `(prompt, max_tokens, model)`.
+5. `app.py` calls only `Cache(ttl_seconds: float, clock)`, where `clock()` returns seconds as a float,
+   `get(key: tuple[str, int, str]) -> str | None`, which returns the cached text or `None`, and
+   `put(key: tuple[str, int, str], text: str) -> None`. The key is the tuple
+   `(prompt, max_tokens, routed model)`, never the model that answered after a fallback.
 6. The cache lives in one instance's memory. On Cloud Run with several instances each keeps its own,
    so the production hit rate is lower than a single process shows; the benchmark reports the rate it
    sees.
@@ -70,7 +84,8 @@ each agent replaces the inside of one file without touching `app.py`.
    both per million tokens, from the config. Token counts are the ones the model call returns. A call that
    fails or times out is recorded at $0, though Google may bill it, so `cost_usd` and `/metrics` can run low.
 2. `latency_ms` is the time from receiving the request to sending the response, read from the
-   clock the app is given.
+   clock the app is given. The code falls short of this when more than 40 requests reach one instance at once: the others
+   wait for a thread before their clock starts.
 3. `p50_ms` and `p99_ms` use the nearest-rank method over every request since start.
 4. Every request writes one JSON line on the `gateway` logger with `request_id`, `model`, `cached`,
    `fallback`, `truncated`, `status`, `latency_ms`, `cost_usd`, `severity`, `errors` and
@@ -92,7 +107,10 @@ each agent replaces the inside of one file without touching `app.py`.
 
 `run_eval(cases, generate)` takes cases shaped `{"prompt": ..., "must_contain": ...}` and a
 `generate(prompt, quality)` function, and returns `{"cases", "passed", "pass_rate"}`. A case passes
-when its `must_contain` text appears in the answer, ignoring case.
+when its `must_contain` text appears in the answer, ignoring case. `run_eval` calls `generate` with quality `"auto"`,
+so an eval also reads the routing. `cases` is any iterable, a generator included. An answer of `None` fails its case,
+and an empty list of cases gives a `pass_rate` of 0.0. Part 3's agents settled those 4, and the limit of 0 in section 3,
+in their tests before a line here said so.
 
 The screening rule, written before the first real run so the set drops when routing gets worse: run
 about 150 real prompts 5 times on each model, then keep 10 that `"auto"` sends to the smart model where
@@ -117,7 +135,7 @@ thinking, drops it.
 ## 6. Config (`gateway/config.py`)
 
 `GatewayConfig` holds the two model names, each model's prices, `auto_strong_above_tokens`,
-`cache_ttl_seconds`, `model_timeout_s` (default 20), `fast_thinking` and `strong_thinking` (default
+`cache_ttl_seconds`, `model_timeout_s` (default 20, and 90 on Cloud Run), `fast_thinking` and `strong_thinking` (default
 `"medium"`) and `thinking_allowance_tokens` (default 8,192). `from_env(env)` builds it from:
 
 | variable | required | meaning |
@@ -129,6 +147,13 @@ thinking, drops it.
 
 A missing required variable raises `ConfigError` naming the variable, so a bad deploy fails at start,
 never on the first request.
+
+The 20-second deadline was a guess, and real traffic broke it: 588 of the first 1,222 screening requests failed, most because
+both models ran out of time. `deploy/cloud-run.sh` sets `MODEL_TIMEOUT_S=90`. The default stays 20 because the tests and the
+issues name it, so set the variable wherever you run the gateway, and start your own spec from a time you measured.
+
+`FAST_MODEL` and `STRONG_MODEL` must be 2 different models. The code doesn't check it: with one model in both, each answer is priced at
+the `STRONG_` prices and the fallback asks the model that just failed. `deploy/cloud-run.sh` refuses it.
 
 ## 7. The Gemini backend (`gateway/gemini.py`)
 
@@ -147,8 +172,9 @@ client.
 2. Input tokens are `usage_metadata.prompt_token_count`. Output tokens are `candidates_token_count`
    plus `thoughts_token_count`: Google bills thinking tokens at the output rate
    (ai.google.dev/gemini-api/docs/pricing, read 2026-11-21). Prices go in the config from that page on
-   the day of the run, because they change: Gemini 4's input and output rates both double on
-   2026-12-01 (ai.google.dev/gemini-api/docs/pricing, read 2026-11-21).
+   the day of the run, because they change: Gemini 4's input and output rates were both due to double on
+   2026-12-01 (ai.google.dev/gemini-api/docs/pricing, read 2026-11-21). Parts 4 and 5 ran after that day, and
+   each result file holds the prices its run used.
 3. The `model_version` the response reports is passed through on the `Completion`, because the name
    the gateway sends is not always the model that answers. On the Gemini API (an API key, the route a
    reader may use on a laptop), Google reroutes retired names without an error: from 2026-12-01,
@@ -226,14 +252,23 @@ out of its numbers.
 `bench/adapter_template.py`, says how a prompt becomes that service's request and where the answer sits
 in its reply. Without it the benchmark speaks this gateway. A service that reports no time of its own
 is timed on the client and the result says so (`latency_from`); one that reports no cost leaves
-`cost_usd_per_request` empty; a missing or empty answer counts as an error.
+`cost_usd_per_request` empty; any 2xx status is an answer, and a missing or empty answer counts as an error.
 
 `python -m gateway.bench --url URL --out results/DATE.json` runs it against a live gateway with
 `bench/prompts.jsonl`, 200 prompts mixing short and long ones, every one unique so the cache cannot flatter the result, and the 20 eval cases. Every run is
 kept in `results/` with the prices it used, because prices change during the course (Gemini 4's
-input and output rates both double on 2026-12-01), and `results/` is where the month's numbers come from.
-A run also records its commit, its Python version and a SHA-256 hash of the prompt and eval files,
-refuses an `--out` that exists, and ends on 2 summary lines: requests, errors, p50, p99 and uncached p99,
+input and output rates were both due to double on 2026-12-01), and `results/` is where the month's numbers come from.
+A run also records the commit of the folder it ran from, its Python version and a SHA-256 hash of the prompt and eval files.
+`--note` says what the service runs, because the gateway doesn't report its own commit or settings. The run writes each reply to
+`<out>.partial.jsonl` as it lands. It stops, with exit code 1 and no result, when 10 requests in a row never reach the service or get a
+401, 403 or 404, when an adapter can't read the first 5 replies, when the costs of the first 5 answers can't come from the prices
+given, once the answers cost `--max-usd`, or when no prompt got an answer. An eval case with no answer counts as failed, and
+`eval_no_answer` says how many there were.
+The result holds `answered`, how many answers the p99 rests on, `p90_ms`,
+`p99_wall_ms`, the p99 of the time the benchmark's machine waited with failed requests included, `fallbacks`, and `lost`, the
+requests that never reached the service. Those count as no error of it, except with `--client-clock`, where the service runs on
+the same machine and a dropped connection is its own.
+It refuses an `--out` that exists, and ends on 2 summary lines: requests, errors, p50, p99 and uncached p99,
 then the cost per request and the eval pass rate.
 
 ## 10. The latency goal (Part 5)
@@ -270,7 +305,10 @@ all 6 runs are equally likely to come out in any order, so this rule keeps it ab
 arithmetic: 1 over 6 choose 3). That figure does not hold for a night, which judges several tries against the same
 3 old runs, made hours earlier. The guards are read on the same 6 runs: the new runs' mean
 `eval_pass_rate` no lower than the old runs', their mean `cost_usd_per_request` no more than 10%
-above, and their mean `error_rate` no higher. `python -m measure.run accept` applies the rule to result
+above, and their mean `error_rate` no higher. This rule is strict on purpose, and it loses most real wins: on made-up runs
+that vary as our 3 old runs did, a change that halves the p99 and touches nothing else is kept about 1 time in 4, because
+equal code fails the error guard and the eval guard each about half the time (`python -m measure.rule_odds`). So a change
+undone on one of those 2 guards alone is worth a person's look at the numbers. `python -m measure.run accept` applies the rule to result
 files with guards 1, 2, 4 and 5, on `p99_ms_uncached`, and only when the runs alternate old and new in time
 (section 12). A night can't alternate, so its 3 old runs come first. `scripts/decide.py` applies the rule with
 guards 1, 2, 4 and 5, reading cost, length and code share on each new run, not on the mean, so one run's noise can undo a change that
@@ -280,12 +318,17 @@ all 3. After a KEPT it makes no try: the 3 old runs no longer measure the code.
 
 ## 11. Rules for every agent
 
-1. `tests/` changes only by hand. `scripts/verify.sh` fails when `tests/` differs from the last commit.
+1. An agent never changes or deletes a test that is in `tests/`, and never commits a change to `tests/` or to
+   `scripts/verify.sh`: a person reads the diff and makes that commit. An agent adds a test only when its request asks
+   for one, in the file the request names, as Part 2's and Part 3's do. `scripts/verify.sh` fails when
+   `tests/` differs from the last commit, new files and files hidden from git included.
    It then runs the tests with no options from any config file and no plugin an installed package
    registers, and passes only when the number of
    tests passed equals the number of `def test_` functions in `tests/`, with none skipped, deselected or
    expected to fail, and it refuses any `conftest.py` outside `tests/`. So an agent cannot pass by
-   editing, skipping or filtering out a test, or by changing what the tests report.
+   editing, skipping or filtering out a test it leaves uncommitted, or by changing what the tests report from
+   outside them. An edit that is committed unread passes, and so can code in `gateway/` that tampers with
+   the tests while they run it.
 2. Gemini models only, in code, config, prompts and screenshots. No other model provider appears
    anywhere in the project.
 3. An agent that finds a test contradicting this spec stops, names the test and the spec line, and
@@ -303,14 +346,17 @@ the time, the commit, the Python version and the exact command. Nothing is overw
 2. `ownership`: the files an agent changed outside the ones it owns (Part 3).
 3. `verify-log`: runs, refusals and runs until the first pass, read from `results/verify-log.jsonl`,
    which `scripts/verify.sh` appends to on every run, refusals included (Parts 2 and 8). The replays of
-   `python -m measure.sweep` log to `results/sweep-verify-log.jsonl` instead, so they never count as an
+   `python -m measure.sweep` run in throwaway clones with a log of their own, so they never count as an
    agent's runs.
 4. `note`: an observation only a person can make, such as a comment on the agent's plan or a time a
    person stepped in, timestamped (Parts 1 and 8).
 5. `bench-history`: every benchmark run in time order (Parts 5 and 8).
 6. `screen-evals`: runs each candidate prompt 5 times on each model through the gateway, plus once on
    `"auto"`, writes the 20 kept cases to `evals/cases.jsonl` and records every candidate's counts and
-   every answer (Part 4, section 5). It refuses to overwrite an existing case file. Each candidate's row
+   every answer (Part 4, section 5; the record of Part 4's own screening is older and holds the counts only). It
+   refuses to overwrite an existing case file, and writes none when it finds fewer hard or easy cases than asked.
+   `python -m measure.screen_report` picks a set from the record then, with no new call. `--adapter`, given once for each
+   model setup, screens a service of the reader's own. Each candidate's row
    also goes to `results/<id>.rows.jsonl` the moment the candidate finishes, so a stopped screening keeps
    what it measured.
 7. `accept`: reads 3 old and 3 new benchmark results and records whether the change is kept by
@@ -320,16 +366,23 @@ the time, the commit, the Python version and the exact command. Nothing is overw
 
 `python -m measure.compare BASELINE NEW` reads 2 benchmark results and prints their numbers side by
 side. It refuses, with exit code 2, 2 runs with a different `workers`, prices, prompt or eval file (by
-hash when both runs recorded one), or `latency_from`. It exits 1 when `error_rate` rose,
-`eval_pass_rate` fell or `cost_usd_per_request` rose more than 10%, the guards of section 10 on one run
-each. It gives no verdict on the p99: one run against one is a difference, never a verdict.
+hash when both runs recorded one), or `latency_from`. It exits 1 when `error_rate` rose or
+`eval_pass_rate` fell by more than 3 runs of unchanged code moved, 0.13 and 0.15, and 3, not clear, when by no more. It exits 1
+when `cost_usd_per_request` rose more than 10%, or `typical_words` or `with_code` fell by more than a
+fifth when both runs recorded them: guards 1, 2, 4 and 5 of section 10 on one run each. It refuses, as `accept` does, a run with
+answers from the service's cache: no 2 prompts are the same, so those answers are an earlier run's. `--max-errors` and `--max-p99` add limits of
+the reader's own on the new run. It gives no verdict on the p99: one run against one is a difference, never a verdict.
 
 The measuring code's tests live in `measure/`, outside `tests/`, so they never count toward a part's
 done line. CI runs them.
 
 ## 13. Not in this version
 
-Streaming, authentication, semantic caching, more than two models, rate limiting.
+Which app sent a request: no log line and no metric names the caller, so with several apps on one gateway nothing says whose
+requests cost what. Streaming, authentication, semantic caching, more than two models, rate limiting, a limit on the cache's size:
+an expired entry leaves the memory only when the same request comes in again, or when the instance stops. Identical requests that
+arrive together are not joined: until the first answer is stored, each one calls the model. The list of times
+behind `/metrics` has no limit either, and grows by one number a request until the instance stops.
 
 ## 14. Done means
 

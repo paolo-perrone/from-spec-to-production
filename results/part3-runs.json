@@ -1,0 +1,112 @@
+{
+ "what": "The run behind Part 3's numbers: 3 agents in Google Antigravity on Gemini 4 Hydrogen, each in its own git worktree of this repo at part-2. Copied on 2026-12-24 from our record of the run; the times are UTC.",
+ "date": "2026-12-05",
+ "requests": "prompts/run-3-agents-in-parallel.md",
+ "sent": "2026-12-05T13:03:26Z",
+ "agents": {
+  "routing": {
+   "plan_ready": "2026-12-05T13:04:42Z",
+   "our_go": "2026-12-05T13:05:15Z",
+   "done": "2026-12-05T13:10:48Z",
+   "seconds_of_work": 409,
+   "seconds_of_reading_before_the_plan": 76,
+   "seconds_of_install": 21,
+   "seconds_from_go_to_first_check": 54,
+   "first_check": "OK: all 8 tests passed",
+   "files_outside_its_own": 0,
+   "breaks": 19,
+   "caught_by_its_old_tests": 10,
+   "new_tests": 8,
+   "check_with_its_new_tests": "OK: all 16 tests passed",
+   "tokens": {
+    "new_input": 366476,
+    "input_from_the_cache": 6247715,
+    "output": 45605
+   }
+  },
+  "cache": {
+   "plan_ready": "2026-12-05T13:04:04Z",
+   "our_go": "2026-12-05T13:05:15Z",
+   "done": "2026-12-05T13:11:37Z",
+   "seconds_of_work": 420,
+   "seconds_of_reading_before_the_plan": 38,
+   "seconds_of_install": 36,
+   "seconds_from_go_to_first_check": 67,
+   "first_check": "FAIL: 6 of 7 tests passed, the test that needs gateway/routing.py named in its report",
+   "files_outside_its_own": 0,
+   "breaks": 18,
+   "caught_by_its_old_tests": 7,
+   "new_tests": 11,
+   "check_with_its_new_tests": "FAIL: 17 of 18 tests passed (only the crossing test)",
+   "tokens": {
+    "new_input": 301977,
+    "input_from_the_cache": 6050526,
+    "output": 56188
+   }
+  },
+  "evals": {
+   "plan_ready": "2026-12-05T13:04:19Z",
+   "our_go": "2026-12-05T13:04:49Z",
+   "done": "2026-12-05T13:09:54Z",
+   "seconds_of_work": 358,
+   "seconds_of_reading_before_the_plan": 53,
+   "seconds_of_install": 25,
+   "seconds_from_go_to_first_check": 55,
+   "first_check": "OK: all 2 tests passed",
+   "files_outside_its_own": 0,
+   "breaks": 15,
+   "caught_by_its_old_tests": 4,
+   "new_tests": 7,
+   "check_with_its_new_tests": "OK: all 9 tests passed",
+   "tokens": {
+    "new_input": 309826,
+    "input_from_the_cache": 6420465,
+    "output": 37417
+   }
+  }
+ },
+ "merge": {
+  "started": "2026-12-05T13:12:35Z",
+  "conflicts": 0,
+  "check": "OK: all 73 tests passed, tests/ unchanged.",
+  "checked": "2026-12-05T13:12:36Z"
+ },
+ "side_by_side": {
+  "seconds": 550,
+  "as_the_issue_says_it": "9 minutes 10 seconds",
+  "from": "2026-12-05T13:03:26Z",
+  "to": "2026-12-05T13:12:36Z",
+  "includes": "our reading of 3 plans before each go, then of each agent's changes to its tests, our 3 commits, the 3 merges (about a second in all) and the check"
+ },
+ "one_agent_for_all_3_jobs": {
+  "seconds": [
+   997,
+   1141
+  ],
+  "as_the_issue_says_it": "17 to 19 minutes",
+  "how": "an estimate, not a run. The 3 agents worked 409 + 420 + 358 = 1,187 seconds. One agent installs once and reads the spec once. The low end takes out the 2 longest installs (36 and 25 seconds) and the 2 longest readings (76 and 53): 997. The high end takes out only the 2 shortest installs (21 and 25): 1,141.",
+  "what_it_leaves_out": "our reading of that agent's plan and changes, which the 550 seconds of the 3 agents hold. So the real gap is wider than these 2 numbers show, by a time we never measured"
+ },
+ "breaks": {
+  "total": 52,
+  "caught_by_the_old_tests": 21,
+  "caught_on_the_merged_code": 52,
+  "count_them_again": "python -m measure.part3_breaks",
+  "table": "docs/part-3-breaks.md"
+ },
+ "cache_key_on_the_merged_code": {
+  "setup": "the fast model failing, one prompt sent 3 times",
+  "model_calls": 2,
+  "count_it_again": "python -m measure.cache_key_cost"
+ },
+ "plans_and_reports": "results/part3-agent-reports.md",
+ "new_tests_that_settle_what_the_spec_left_open": {
+  "test_run_eval_requests_auto_quality": "the eval runner calls generate with auto",
+  "test_run_eval_treats_none_answer_as_failure": "an answer of None fails its case",
+  "test_run_eval_accepts_a_generator_of_cases": "cases can come from a generator",
+  "test_run_eval_handles_empty_cases": "an empty list of cases scores 0.0",
+  "test_a_zero_ttl_never_serves_from_the_cache": "an entry with a time limit of 0 is never served"
+ },
+ "how_they_were_started": "one conversation each, in the same second, from a script of ours that uses a tool inside the Antigravity app that Google's docs don't describe, so the script is not here",
+ "check_logs": "results/part3-agent-verify-logs.jsonl. Its commit d3781cb is our own copy of 82194e6, the same files under another name"
+}

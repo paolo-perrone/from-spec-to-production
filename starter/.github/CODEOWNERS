@@ -1,0 +1,21 @@
+# A pull request that changes one of these waits for this person's review. Swap in your GitHub name, and list the
+# same paths as LOCKED in scripts/verify.sh. The last line keeps an agent from changing these rules themselves.
+/tests/             @your-name
+/SPEC.md            @your-name
+/scripts/verify.sh  @your-name
+/conftest.py        @your-name
+/pytest.py          @your-name
+/pytest.ini         @your-name
+/.pytest.ini        @your-name
+/pytest.toml        @your-name
+/.pytest.toml       @your-name
+/pyproject.toml     @your-name
+/setup.cfg          @your-name
+/tox.ini            @your-name
+/AGENTS.md          @your-name
+/breaks.json        @your-name
+/split.json         @your-name
+/scripts/replay_breaks.py  @your-name
+/scripts/merge_check.py    @your-name
+/scripts/crossing_tests.py    @your-name
+/.github/           @your-name

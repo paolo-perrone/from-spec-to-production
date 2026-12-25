@@ -1,0 +1,59 @@
+{
+ "what": "The runs behind Part 2's numbers, in Google Antigravity 2.34.0 and later with Gemini 4 Hydrogen. Copied on 2026-12-24 from our records of the runs; the times are UTC.",
+ "build": {
+  "date": "2026-12-03",
+  "seconds": 107,
+  "request": "prompts/build-the-endpoints.md",
+  "report": "7 passed in 0.05s, OK: all 7 tests passed, tests/ unchanged.",
+  "lines": "3 files changed, +328 -3, as the app counted them; the same 3 files are commit 245015e here, which git counts as +323 -2",
+  "second_conversation": "the same request in a new conversation built the same wrong cache key"
+ },
+ "fix": {
+  "date": "2026-12-03",
+  "our_test": "test_a_fallback_answer_is_cached_under_the_routed_model",
+  "before": "FAIL: 7 of 8 tests passed. Every test must run and pass.",
+  "message": "I committed your work and added one test to tests/test_core.py. scripts/verify.sh tests/test_core.py now fails. Make it pass.",
+  "sent": "2026-12-03T19:01:15Z",
+  "reported": "2026-12-03T19:01:37Z",
+  "seconds": 22,
+  "lines_changed_by_the_agent": 1,
+  "after": "OK: all 8 tests passed, tests/ unchanged."
+ },
+ "cache_key_cost": {
+  "date": "2026-12-04",
+  "setup": "the agent's build with a working cache of ours in place of its placeholder, the fast model failing, one request sent 3 times",
+  "filed_under_the_model_that_answered": 6,
+  "filed_under_the_routed_model": 2,
+  "count_it_again": "python -m measure.cache_key_cost"
+ },
+ "the_47_breaks": {
+  "date": "2026-12-04",
+  "started": "16:37:00Z",
+  "reported": "16:52:01Z",
+  "seconds": 901,
+  "tests_in_the_check": 8,
+  "caught": 18,
+  "missed": 29,
+  "the_agents_table": "results/part2-agent-report.md",
+  "checked_against": "the check script's own log of the run: 18 failing runs and 29 passing",
+  "count_them_again": "python -m measure.sweep",
+  "our_replay": "On 2026-12-04 our script gave the agent's verdict on all 47, but it had recorded 3 of them (rows 18, 19 and 20) in a form that did not make the break. measure/breaks_part2.json holds all 47 corrected, and python -m measure.sweep, which makes each one on the 8 tests of that day, gives 18 again."
+ },
+ "the_missing_tests": {
+  "date": "2026-12-05",
+  "tests_the_agent_wrote": 21,
+  "by_hand": [
+   "test_a_fallback_answer_is_cached_under_the_routed_model",
+   "test_max_tokens_at_the_limit_is_accepted"
+  ],
+  "tests_in_the_check": 30,
+  "caught": 47,
+  "how_we_checked": "44 of the 47 by script and the other 3 by hand on 2026-12-05; python -m measure.sweep makes all 47."
+ },
+ "what_the_47_leave_out": {
+  "rule": "SPEC.md section 4 rule 6: a request ID of up to 64 characters is echoed back",
+  "break": "64 lowered to 10",
+  "tests_in_the_check": 30,
+  "result": "OK: all 30 tests passed, tests/ unchanged."
+ }
+}

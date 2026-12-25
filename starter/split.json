@@ -1,0 +1,19 @@
+{
+ "base": "main",
+ "tests": ["tests/"],
+ "setup": "python3 -m venv .venv && .venv/bin/python -m pip install -q -e . pytest",
+ "agents": [
+  {
+   "name": "routing",
+   "branch": "w1",
+   "owns": ["gateway/routing.py", "tests/test_routing.py"],
+   "check": ".venv/bin/python -m pytest tests/test_routing.py -q"
+  },
+  {
+   "name": "cache",
+   "branch": "w2",
+   "owns": ["gateway/cache.py", "tests/test_cache.py"],
+   "check": ".venv/bin/python -m pytest tests/test_cache.py -q"
+  }
+ ]
+}

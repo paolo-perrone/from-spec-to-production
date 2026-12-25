@@ -10,13 +10,18 @@ ROOT = Path(__file__).resolve().parent.parent
 PRICES = ["--fast-price-in", "1.5", "--fast-price-out", "7.5", "--strong-price-in", "3", "--strong-price-out", "15"]
 
 
-def test_the_summary_of_the_baseline_file_is_the_2_lines_the_readme_prints():
+@pytest.fixture(autouse=True)
+def a_service_that_is_there(monkeypatch):
+    monkeypatch.setattr(bench, "_unreachable", lambda url: None)  # these tests replace the requests themselves
+
+
+def test_the_summary_of_the_baseline_file_is_the_2_lines_the_baseline_page_prints():
     result = json.loads((ROOT / "results" / "bench-baseline-1.json").read_text())["result"]
     assert bench.summary_lines(result, 20) == [
         "requests 200   errors 23   p50 28.6 s   p99 172.0 s   uncached p99 172.0 s",
         "cost per request $0.0300   eval pass rate 0.95 (19 of 20)",
     ]
-    assert "\n".join(bench.summary_lines(result, 20)) in (ROOT / "README.md").read_text()
+    assert "\n".join(bench.summary_lines(result, 20)) in (ROOT / "docs" / "baseline.md").read_text()
 
 
 def test_an_existing_result_is_never_overwritten_and_no_request_is_sent(tmp_path, monkeypatch):

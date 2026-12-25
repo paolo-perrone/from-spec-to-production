@@ -1,0 +1,130 @@
+# Where each printed number comes from
+
+The numbers the course prints come from files in `results/`, written by commands in this repo unless this
+section names another source.
+`python -m measure.run` (SPEC.md, section 12) records the time, the commit and the exact command.
+`python -m gateway.bench` records the time, its settings, the commit, the Python version, a hash of the
+prompt and eval files, and one row per request. `scripts/verify.sh` logs each of its own runs there too,
+refusals included, in `results/verify-log.jsonl`, which each checkout keeps to itself. Which older files
+record less, and which printed numbers have no file, is listed under [Known deviations](#known-deviations).
+
+Part 5's files: the old code's 3 runs, [results/part5-old-1.json](../results/part5-old-1.json) to
+`part5-old-3.json` (best uncached p99 138.8 s); the night's log,
+[results/part5-night-log.jsonl](../results/part5-night-log.jsonl); the third run of the kept change, which we
+paid for, [results/part5-finish-try3.json](../results/part5-finish-try3.json) (91.6 s); the 10 questions asked
+of the old code and of the Dec 11 change, [results/part5-answers-1.json](../results/part5-answers-1.json)
+(4,800 words against 1,654, the job queue answer 512 against 152); and the old code's run on the trial's 20
+questions, [results/part5-trial-old.json](../results/part5-trial-old.json) (161.2 s). The issue's line for the
+gateway, in "Decide what the change is worth", averages each side's 3 runs, the old code's 3 files, then the kept
+change's 2 runs in the night's log and its third: the typical answer 30.0 s and 23.0 s, the slowest 1% 145.6 s and
+95.6 s, 17 and 11 failures of 200, an eval pass rate of 90% and 95%, and full answers both times, 528 and 530 words,
+with code in 39% and 37% of them; the old code's answer cost $0.0309, and the change's, with every call counted, is
+in the table below. In these copies the prompt
+and eval files are named by their place in this repo, in place of our Mac's paths; their hashes are as recorded,
+and the trial's are [bench/trial-prompts.jsonl](../bench/trial-prompts.jsonl) and
+[evals/trial-cases.jsonl](../evals/trial-cases.jsonl). Their p99 is the gateway's own `latency_ms`:
+`scripts/measure.sh` now times each request on the client. The old code's 3 runs and the trial's run name commit
+`a7779c8`, but an uncommitted copy of `gateway/bench.py` wrote them: it added `typical_words` and `with_code`, and
+asked an unanswered quality question again (`eval_asked_again`, 4, 1 and 0 in the 3 runs), and it kept no row per
+request. The shipped benchmark
+asks each one once, so its quality score on the same code can come out lower. `part5-answers-1.json` was written by
+a one-off script, not in this repo, that asked 10 of the benchmark's prompts once of each version's Gemini 4
+Hydrogen call; `python -m measure.side_by_side` does the same from 2 runs' answer files. In the night's log, a
+try's minutes and cost hold more than its runs: try 2's 86.8 minutes include 44 minutes before its run started,
+while the old code's third run was still going, and try 3's $15.99 holds its first run ($5.34), its second
+($6.50) and a first attempt at the second that Google turned away with 429s after 154 requests ($4.15).
+
+Part 1's files hold what its issue prints, copied on 2026-12-24 from our records of the runs of 2026-12-02:
+[results/part1-one-sentence-run.json](../results/part1-one-sentence-run.json), the gateway the agent wrote from one
+sentence (2,043 lines, 19 tests, and the lines behind each pick), with all its code and tests in
+[results/part1-one-sentence-gateway/](../results/part1-one-sentence-gateway/), and
+[results/part1-plan-run.json](../results/part1-plan-run.json), the plan request, our one comment, the line it changed, and
+the 52 tests failing in 0.83 s. The agent's whole plan is in [results/part1-plan.md](../results/part1-plan.md).
+
+Part 2's file, [results/part2-runs.json](../results/part2-runs.json), holds its runs of 2026-12-03 to 2026-12-05: the build,
+the 22-second fix, the 15-minute run that found 29 of the 47 breaks missed, and the 21 tests the agent wrote after. The check
+script's log of that run is [results/part2-agent-verify-log.jsonl](../results/part2-agent-verify-log.jsonl), 50 lines: a first
+run that failed without the repo's environment, 47 with a break in (18 failed, 29 passed), and 2 with none. When we made the
+47 again by script that day, 3 of them (rows 18, 19 and 20) were recorded in a form that made no break; the list here is
+corrected, and `python -m measure.sweep` gives the same 18 and 29. The
+study its first section cites, of 435 agent reports, is [arXiv 2611.25760](https://arxiv.org/abs/2611.25760).
+
+Part 3's file, [results/part3-runs.json](../results/part3-runs.json), holds its run of 2026-12-05: when each agent planned,
+started and finished, what its checks printed, and the merge. The 9 minutes 10 seconds were measured. **The 17 to 19 minutes for one
+agent are an estimate:** we never ran one agent on all 3 jobs, and the file shows how we worked it out from the 3 agents' own
+seconds. It holds no time for reading that agent's plan and changes, while the 9 minutes 10 seconds hold ours. The check script's log from each worktree is in
+[results/part3-agent-verify-logs.jsonl](../results/part3-agent-verify-logs.jsonl), 59 runs. They name commit `d3781cb`, our own copy
+of this repo's `82194e6`: the same files under another name. The 3
+plans and reports, word for word, are in [results/part3-agent-reports.md](../results/part3-agent-reports.md), and each break with
+its counts, 6 of 7 and 16 of 18 for the model left out of the key among them, is in [part-3-breaks.md](part-3-breaks.md).
+
+Part 4's files: the thinking probe, [results/thinking-gemini-4-hydrogen.json](../results/thinking-gemini-4-hydrogen.json); the
+first screening's counts, [results/build1-screening-1-timeouts.json](../results/build1-screening-1-timeouts.json); the screening
+at 90 seconds, [results/build1-eval-screen-4.json](../results/build1-eval-screen-4.json); the first request after a quiet spell
+and the cache, [results/real-traffic-1.json](../results/real-traffic-1.json); the baseline,
+[results/bench-baseline-1.json](../results/bench-baseline-1.json); and the agents' plans and walkthroughs with the 10 times we
+stepped in, [results/part4-agents.md](../results/part4-agents.md).
+
+Part 5 also prints numbers read from logs, which have no file here:
+
+| Number | Where the issue prints it | Source |
+|---|---|---|
+| The median request from 26.6 to 8.8 s | Let a script judge every change | The gateway's request log and the agent's report |
+| The rehearsal on 20 questions, one change made and judged, with nobody clicking | List what it may run without asking | The app's conversation |
+| About 44 minutes and $6.42 for one full run | Set the limits that end the night | The old code's first run, its gateway log |
+| About $37 for the night: $5.89 for the old code's third run, $21.02 for the agent's 2 tries, $9.72 for the third run we paid for ($3.49 of it on a first attempt Google turned away) | See what one night can get you, and Decide what the change is worth | The gateway's own count, summed in the night judge's logs and in the log of the run we paid for |
+| Every request failing after our Google sign-in ran out, in the middle of a benchmark run by day | List what it may run without asking | The logs of that run, which we stopped at 11:28 |
+| The agent's first command stopped in the sandbox, and the agent went on seconds later outside it | List what it may run without asking | The app's conversation of the test run on the morning of Dec 16 |
+| Every one of the slowest requests waited the full 90 seconds on one model before the other was asked | Make it read the log before each try | The gateway's logs of the old code's 3 runs: each run's slowest answers came from the second model after the first failed with a 504 at the deadline |
+| A call the meter never counted on about 50 of every 200 questions | Decide what the change is worth | The gateway's logs of the kept change's 3 runs |
+| An answer costs an estimated $0.0343 to $0.0360 with every call counted, against the old code's $0.0309: 11 to 17% more, over the 10% limit | See what one night can get you (11 to 17%), and Decide what the change is worth | The gateway's logs of the kept change's 3 runs: each call the meter left out is priced at its run's average answer, the low end counting the second model's calls thrown away, the high end also the first model's calls left running; only Google's bill holds the true cost |
+
+## Known deviations
+
+Where this repo differs from what Part 4 ran, printed or advised, in one place (Part 5's files are listed above):
+
+- **The laptop request is untested with an API key.** On 2026-12-10, with a placeholder key, the gateway
+  started on a laptop and answered `/healthz` and `/metrics`. On 2026-12-16 it answered real requests on
+  our Mac, signed in to a Google Cloud project, never with a key. Its model ids and prices are the ones the deployed gateway ran with on
+  Gemini Enterprise Agent Platform; we have not checked them on the Gemini Developer API, the route an
+  API key takes.
+- **An agent wrote the 200 prompts and the 150 candidate questions.** Its request is in
+  [prompts/build-a-gateway-with-4-agents.md](../prompts/build-a-gateway-with-4-agents.md). 20 of the 40 long prompts open the same 2
+  ways, and are filled with made-up logs and code, so the p99 is that mix's and no real team's.
+- **The baseline's cost leaves out failed calls.** The $0.0300 is the average of the 177 answers. The gateway recorded $0 for the
+  44 calls that failed, which Google may have billed.
+- **The second screening's record holds counts and no answers.** SPEC.md, section 12, says a screening keeps every answer. The
+  script has done so since; [results/build1-eval-screen-4.json](../results/build1-eval-screen-4.json) is older, so nobody can grade
+  its answers again.
+- **Prompt 151.** Prompt 151 of `bench/prompts.jsonl` differs by one word from the prompt our baseline
+  sent: the name of one password-hashing function.
+- **The baseline file is older than the benchmark here.** It names no commit, Python version or file
+  hash, and keeps no row per request, so nobody can compute its p99 again. The baseline ran the benchmark as of commit `2a91a26`, the last
+  commit before the run, against a service built from commit `5455cfa`: the deployed container's code
+  matches that commit file for file.
+- **Part 4's 2 scripts ran as earlier copies.** `python -m measure.thinking_probe` (the first real call
+  to Gemini) and `python -m measure.real_traffic` (the first request after a quiet spell, and the
+  cache): their 2 files leave out the service's address and the project's name, and the real-traffic
+  file records no command.
+- **The first screening has its counts here and not its logs.** The 588 of 1,222 requests that failed while the model
+  deadline was 20 seconds, the 545 of 594 failed model calls, in 300 of those requests, that Gemini stopped at the
+  deadline, and the one question that took 21.5 and 33.7 seconds after the fix are in
+  [results/build1-screening-1-timeouts.json](../results/build1-screening-1-timeouts.json), read from Cloud Run's logs.
+- **Numbers read from Cloud Run's logs that have no file here:** the baseline's 44 failed model calls, the 24 answers the
+  fallback saved, and the one failed prompt that never reached Cloud Run; and the one instance that
+  served all 140 requests of the cache test.
+- **The gateway does not wait and retry after a 429.** Its only answer to a 429 is the other model, at
+  the same global endpoint, so when Google's shared capacity runs short both calls can fail, as both
+  calls of the baseline's 20th eval case did. Part 4's issue advises your own gateway to retry a 429
+  after a short wait that doubles with each try; this gateway does not.
+  [examples/wait_and_retry.py](../examples/wait_and_retry.py) is that advice as a file to copy.
+- **The gateway takes one model in both places, and then gets the cost wrong.** With `FAST_MODEL` and `STRONG_MODEL` the same, it prices
+  every answer at the `STRONG_` prices, and its fallback asks the model that just failed. The code is as Part 4 measured it, so
+  `deploy/cloud-run.sh` refuses that in its place. On a laptop nothing does.
+- **2 leftovers in how it starts.** `gateway/main.py` looks for `from_env` in 3 places, from when 3 agents worked apart; the first
+  always answers. The container also holds `measure/`, which the service never uses.
+- **The gateway's clock misses a queue.** An instance takes up to 80 requests at once and works on 40 at a time, and
+  `latency_ms` starts when the work does. With 80 at once, half of them wait for a whole model call that `latency_ms` never shows.
+  The baseline sent 5 at once, so it met no queue. SPEC.md, section 4, asks for the time since the request arrived.
+- **The log says which calls failed, and not how long each call took or how many tokens it used.** So the log alone can't give the
+  time a model needs, or split a cost into thinking and answer.

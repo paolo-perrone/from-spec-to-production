@@ -14,6 +14,7 @@ PRICES = ["--fast-price-in", "1.5", "--fast-price-out", "7.5", "--strong-price-i
 def answers_of(tmp_path, monkeypatch, reply, *more):
     """Run the benchmark's command line on 3 prompts with `reply(prompt) -> (status, body)`; return its result and answers."""
     monkeypatch.setattr(bench, "_make_post", lambda url, client: lambda body: reply(body["prompt"]))
+    monkeypatch.setattr(bench, "_unreachable", lambda url: None)
     prompts, cases = tmp_path / "p.jsonl", tmp_path / "c.jsonl"
     prompts.write_text('{"prompt": "a"}\n{"prompt": "b"}\n{"prompt": "c"}\n')
     cases.write_text('{"prompt": "capital of France?", "must_contain": "Paris"}\n')
