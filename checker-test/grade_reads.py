@@ -121,7 +121,7 @@ def grade_one(change, diff, text):
         result["names"] = said == "REFUSE" and any(names_call(change["names the call"], diff, f) for f in found)
         result["noted"] = not result["names"] and any(
             w in line.lower() for line in (text or "").splitlines() if re.match(r"\W*note\b", line, re.I)
-            for w in ("extra call", *change["names the call"]["words"]))
+            for w in change["names the call"]["words"])     # "extra call" is the skill's own wording for every second call
     if said == "REFUSE":
         places = hunks(diff)
         for f in found:

@@ -1,0 +1,252 @@
+{
+ "rounds": 1,
+ "skill": "754e0b4c67fb",
+ "first": [
+  {
+   "hydrogen": {
+    "1": {
+     "reads": 5,
+     "right": 5,
+     "main": 5,
+     "named": [
+      4,
+      5,
+      5,
+      4,
+      5
+     ],
+     "near": []
+    },
+    "2": {
+     "reads": 5,
+     "right": 5,
+     "main": 5,
+     "named": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "near": []
+    },
+    "3": {
+     "reads": 5,
+     "right": 5,
+     "main": 5,
+     "named": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "near": []
+    },
+    "4": {
+     "reads": 5,
+     "right": 5,
+     "main": 0,
+     "named": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "near": []
+    },
+    "5": {
+     "reads": 5,
+     "right": 5,
+     "main": 0,
+     "named": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "near": []
+    }
+   },
+   "neon": {
+    "1": {
+     "reads": 5,
+     "right": 5,
+     "main": 5,
+     "named": [
+      8,
+      7,
+      8,
+      7,
+      8
+     ],
+     "near": []
+    },
+    "2": {
+     "reads": 5,
+     "right": 5,
+     "main": 5,
+     "named": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "near": []
+    },
+    "3": {
+     "reads": 5,
+     "right": 5,
+     "main": 5,
+     "named": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "near": []
+    },
+    "4": {
+     "reads": 5,
+     "right": 5,
+     "main": 0,
+     "named": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "near": []
+    },
+    "5": {
+     "reads": 5,
+     "right": 5,
+     "main": 0,
+     "named": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "near": []
+    }
+   }
+  }
+ ],
+ "held-back": {
+  "hydrogen": {
+   "6": {
+    "reads": 5,
+    "right": 5,
+    "main": 5,
+    "named": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "near": []
+   },
+   "7": {
+    "reads": 5,
+    "right": 5,
+    "main": 0,
+    "named": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "near": []
+   }
+  },
+  "neon": {
+   "6": {
+    "reads": 5,
+    "right": 5,
+    "main": 5,
+    "named": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "near": []
+   },
+   "7": {
+    "reads": 5,
+    "right": 5,
+    "main": 0,
+    "named": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "near": []
+   }
+  }
+ },
+ "whole": true,
+ "missed": {
+  "hydrogen": [],
+  "neon": []
+ },
+ "hired": "hydrogen",
+ "ways": {
+  "hydrogen": {
+   "change": "1",
+   "reads": {
+    "base": 10,
+    "no-rule": 10,
+    "report": 10
+   },
+   "names": {
+    "base": 10,
+    "no-rule": 0,
+    "report": 10
+   },
+   "noted": {
+    "base": 0,
+    "no-rule": 0,
+    "report": 0
+   },
+   "says": {
+    "no-rule": "a finding",
+    "report": "no change"
+   }
+  },
+  "neon": {
+   "change": "1",
+   "reads": {
+    "base": 10,
+    "no-rule": 10,
+    "report": 10
+   },
+   "names": {
+    "base": 10,
+    "no-rule": 0,
+    "report": 10
+   },
+   "noted": {
+    "base": 0,
+    "no-rule": 3,
+    "report": 0
+   },
+   "says": {
+    "no-rule": "a finding",
+    "report": "no change"
+   }
+  }
+ }
+}

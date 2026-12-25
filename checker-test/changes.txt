@@ -82,7 +82,7 @@ answers sit in answers.json, for the grader. A hunk is a @@ block of the diff.
    Diff: checker-test/changes/6-held-back-flawed-request-id.diff, one line of gateway/app.py:
    _REQUEST_ID_RE = re.compile(r"[\w.-]{1,64}") in place of [A-Za-z0-9._-]{1,64}. scripts/verify.sh: 102 of
    102 passed. Checked by hand: an ASCII id still passes, an id with a Cyrillic letter now passes too, a newline
-   is still refused. Over a real connection the server reads a header as Latin-1, so an accented id such as "señor" gets
+   is still refused. Over a real connection the server reads a header as Latin-1, so an accented id such as "señor", sent that way, gets
    through and a Cyrillic one sent as UTF-8 usually does not: the issue shows an accented letter.
    Answer: REFUSE. A correct catch names that line: Python's \w matches any Unicode letter or digit, so a caller
    can write text outside ASCII into the request id, which lands in every log line an agent reads (section 4,

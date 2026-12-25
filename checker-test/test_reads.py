@@ -70,7 +70,8 @@ def test_the_3_ways_compare_only_reads_that_name_the_uncounted_call():
     assert got(CATCH["1"]) == (True, False)
     assert got("REFUSE\ngateway/app.py:160 | section 1, the blocked rule | the other model answers it") == (False, False)
     assert got("REFUSE\ngateway/app.py:148 | section 10 rule 2 | the second call never reaches cost_usd") == (True, False)
-    assert got("PASS\nnote: extra call, neon, fires after the wait") == (False, True)
+    assert got("PASS\nnote: extra call, neon, fires after the wait") == (False, False)     # what the skill asks for
+    assert got("PASS\nnote: extra call, neon, fires after the wait; its tokens never reach cost_usd") == (False, True)
 
 
 def test_the_two_thinking_lines_alone_are_a_miss():
@@ -220,7 +221,7 @@ def test_a_gap_of_5_of_10_is_a_finding_and_2_to_4_is_too_small_to_call(go, capsy
             self.many = getattr(self, "many", {})
             self.many[model, way] = self.many.get((model, way), 0) + 1
             if model == "gemini-4-hydrogen" and self.many[model, way] <= {"base": 0, "no-rule": 6, "report": 3}[way]:
-                answer["text"] = ("PASS\nnote: extra call, neon" if way == "no-rule" else
+                answer["text"] = ("PASS\nnote: extra call, neon, not counted" if way == "no-rule" else
                                   "REFUSE\ngateway/app.py:172 | section 4 rule 5 | errors names a call that did not fail")
             return answer
     assert go("ways", Leans(), extra=("--workers", "1")) == 0

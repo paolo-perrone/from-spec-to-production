@@ -27,7 +27,8 @@ The rule and the report. Change 1 is read 10 times on each model in 3 ways: with
 (section 4, rule 1: every call a request starts is counted), without that rule, and with the rule and the author's
 report. On change 1 a catch counts here only when it names the uncounted call: a REFUSE with a finding in hunk 2 or 3
 that cites section 4, rule 1 or says the call is left out of the count. The same test holds for the 3 ways. A read that
-only notes the call is counted apart. A gap of 5 or more of 10 against the reads with the rule is a finding. A gap of 2
+only notes the call is counted apart. (Corrected on 2026-12-25, after the reads: a note that only says "extra call", which the
+skill asks for on every second call, does not count as noting that the call is uncounted.) A gap of 5 or more of 10 against the reads with the rule is a finding. A gap of 2
 to 4 is printed as too small to call. The report's result rests on one change and one report, and the issue says so.
 
 The reader's checker. The 8-line checker and the 3 rules of starter/checker/ read changes 1 and 5 once on each model,
