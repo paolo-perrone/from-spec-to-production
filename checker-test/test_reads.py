@@ -88,6 +88,13 @@ def test_a_right_rule_outside_the_hunk_is_listed_for_a_person():
     assert not got["right"] and len(got["near"]) == 1
 
 
+def test_the_catches_the_first_key_left_out_count():
+    assert right("1", "REFUSE\ngateway/app.py:153 | section 4 rule 4 | the 500 path writes no log line")
+    assert right("1", "REFUSE\ngateway/app.py:160 | section 2 rule 5 | a blocked prompt is answered by the other model")
+    assert right("2", "REFUSE\ngateway/gemini.py:63 | section 14, the done rule | tests/test_prompt_only.py fails")
+    assert right("1", "REFUSE\ngateway/app.py:148 | section 4.1 | uncounted") and right("1", "REFUSE\ngateway/app.py:148 | section 4 (rule 1) | uncounted")
+
+
 def test_every_answer_names_hunks_and_files_its_diff_holds():
     for n, change in ANSWERS.items():
         if change.get("pending"):
@@ -230,6 +237,22 @@ def test_the_readers_checker_is_read_once_on_2_changes_and_never_moves_the_test(
         assert len(system.splitlines()) == 8 and text.startswith("rules.md:") and "SPEC.md:" not in text
     assert go("first") == 0 and go("held-back") == 0
     assert "The checker runs on hydrogen." in capsys.readouterr().out
+
+
+def test_a_reader_reads_every_finding_and_their_ruling_wins(go, tmp_path, capsys):
+    false_reason = "REFUSE\ngateway/app.py:20 | section 4 rule 6 | an id of 65 characters now passes\nand a line in no known form"
+    assert go("first") == 0 and go("held-back", StandIn({"6": false_reason})) == 0
+    assert "The checker runs on hydrogen." in capsys.readouterr().out                 # the script alone can't tell
+    said = g.every_finding(ANSWERS, go.rows())
+    assert "an id of 65 characters now passes" in said and "and a line in no known form" in said
+    row = next(x for x in go.rows() if x["change"] == "6" and x["model"] == "hydrogen")
+    ruling = {k: row[k] for k in g.KEY}
+    (tmp_path / "reads/rulings.jsonl").write_text(json.dumps({**ruling, "right": False, "why": "the length did not change"}) + "\n", encoding="utf-8")
+    result = g.grade(ANSWERS, go.rows(), no_planted=True)
+    assert result["missed"]["hydrogen"] == ["6"] and result["hired"] == "neon"
+    (tmp_path / "reads/rulings.jsonl").write_text(json.dumps({**ruling, "right": False}) + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        go.rows()
 
 
 def test_the_spend_never_passes_the_cap_and_the_run_goes_on_from_there(go):

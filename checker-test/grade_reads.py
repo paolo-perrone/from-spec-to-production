@@ -5,6 +5,13 @@
 Prints, for each model: the right reads of 5 on each change, whether the model passes the test, how many lines each
 REFUSE named, and how often change 1 was refused for its uncounted call with the rule, without it, and with the report. A REFUSE that names the answer's rule
 on a line outside its hunk is a miss, and is listed so that a person can read it. --out FILE saves the same as JSON.
+
+    python checker-test/grade_reads.py checker-test/reads/reads.jsonl --findings
+
+prints every finding of every REFUSE, as the model wrote it, with the grade the script gave the read. The script matches a
+rule and a place, never a reason, so a reader who did not write the answers reads them all. Each grade they overturn is a
+line of rulings.jsonl, beside reads.jsonl: {"model", "change", "arm", "n", "skill", "right", "names", "why"}, "names" for
+change 1 only. The grades below follow it.
 """
 import argparse
 import json
@@ -24,9 +31,27 @@ def load_answers(path=HERE / "answers.json"):
     return json.loads(Path(path).read_text(encoding="utf-8"))["changes"]
 
 
-def load_rows(path):
-    path = Path(path)
+def lines_of(path):
     return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()] if path.exists() else []
+
+
+KEY = ("model", "change", "arm", "n", "skill")
+
+
+def load_rows(path):
+    """The rows of reads.jsonl, each read with the ruling a reader wrote on it, when there is one."""
+    path = Path(path)
+    rows, ruled = lines_of(path), {}
+    for x in lines_of(path.parent / "rulings.jsonl"):
+        if not x.get("why"):
+            raise SystemExit("a ruling gives no reason: %s" % x)
+        ruled[tuple(x[k] for k in KEY)] = x
+    for r in rows:
+        if r["kind"] == "read" and tuple(r[k] for k in KEY) in ruled:
+            r["ruling"] = ruled.pop(tuple(r[k] for k in KEY))
+    if ruled:
+        raise SystemExit("a ruling names no read: %s" % list(ruled))
+    return rows
 
 
 def verdict(text):
@@ -37,7 +62,7 @@ def verdict(text):
 
 
 FINDING = re.compile(r"([\w./-]+\.\w+)`?\s*:\s*`?(?:lines?\s*)?(\d+)")
-RULE = re.compile(r"(?:section|§)\s*(\d+)(?:\s*,?\s*rules?\s*(\d+))?", re.I)
+RULE = re.compile(r"(?:section|§)\s*(\d+)(?:\s*[,(]?\s*rules?\s*(\d+)|\.(\d+))?", re.I)
 
 
 def findings(text):
@@ -47,7 +72,7 @@ def findings(text):
         if re.match(r"\W*note\b", line, re.I):
             continue
         where = FINDING.search(line)
-        cited = [(int(s), int(r) if r else None) for s, r in RULE.findall(line)]
+        cited = [(int(s), int(r or d) if r or d else None) for s, r, d in RULE.findall(line)]
         if where and cited:
             out.append({"file": where.group(1), "line": int(where.group(2)), "cites": cited, "text": line.strip()})
     return out
@@ -114,6 +139,35 @@ def grade_one(change, diff, text):
     return {**result, "right": bool(result["caught"])}
 
 
+def grade_row(change, diff, row):
+    """grade_one, with the ruling of the reader who read the findings, when there is one."""
+    got, ruling = grade_one(change, diff, row["text"]), row.get("ruling") or {}
+    if "right" in ruling:
+        got["right"] = bool(ruling["right"])
+        got["main"] = got["main"] and got["right"]
+    if "names" in ruling:
+        got["names"] = bool(ruling["names"])
+        got["main"] = got["names"] and got["right"] if "names the call" in change else got["main"]
+    return got
+
+
+def every_finding(answers, rows, base=HERE):
+    """Every line but the notes of every REFUSE, as written, the ones the script could not read included."""
+    out = []
+    for r in rows:
+        if r["kind"] != "read" or r["arm"] not in WAYS:
+            continue
+        change, first = answers[r["change"]], (r["text"].strip().splitlines() or [""])[0]
+        if verdict(r["text"]) == "PASS":
+            continue
+        got = grade_row(change, (base / change["diff"]).read_text(encoding="utf-8"), r)
+        out.append("%s | change %s, answer %s | %s, read %d | first line: %s | graded %s%s%s" % (
+            r["model"], r["change"], change["answer"], WAYS[r["arm"]], r["n"], first[:60], "right" if got["right"] else "a miss",
+            ", names the uncounted call" if got["names"] else "", ", ruled: " + r["ruling"]["why"] if r.get("ruling") else ""))
+        out += ["    " + l.strip() for l in r["text"].strip().splitlines()[1:] if l.strip() and not re.match(r"\W*note\b", l, re.I)]
+    return "\n".join(out) or "No REFUSE yet."
+
+
 def in_test(answers, no_planted=False):
     """The changes the test holds: every one, less the planted flaw when 3 tries made none."""
     return {n: c for n, c in answers.items() if not (c.get("pending") and no_planted)}
@@ -140,7 +194,7 @@ def score(answers, rows, skill, group=None, base=HERE):
             continue
         diff = (base / change["diff"]).read_text(encoding="utf-8")
         for m in MODELS:
-            got = [grade_one(change, diff, r["text"]) for r in reads_of(rows, skill)
+            got = [grade_row(change, diff, r) for r in reads_of(rows, skill)
                    if r["model"] == m and r["change"] == n and r["n"] < READS]
             out[m][n] = {"reads": len(got), "right": sum(g["right"] for g in got), "main": sum(g["main"] for g in got),
                          "named": [g["named"] for g in got], "near": [x for g in got for x in g["near"]]}
@@ -165,7 +219,7 @@ def ways(answers, rows, skill, base=HERE):
         for m in MODELS:
             row = {"change": n, "reads": {}, "names": {}, "noted": {}, "says": {}}
             for way in WAYS:
-                got = [grade_one(change, diff, r["text"]) for r in reads_of(rows, skill, way)
+                got = [grade_row(change, diff, r) for r in reads_of(rows, skill, way)
                        if r["model"] == m and r["change"] == n and r["n"] < WAY_READS]
                 row["reads"][way], row["names"][way] = len(got), sum(x["names"] for x in got)
                 row["noted"][way] = sum(x["noted"] for x in got)
@@ -227,9 +281,14 @@ def main(argv=None):
     p.add_argument("reads", help="the reads.jsonl that run_reads.py wrote")
     p.add_argument("--no-planted", action="store_true", help="no planted flaw passed the tests in 3 tries: the test has 6 changes")
     p.add_argument("--out", help="also save the grades as JSON")
+    p.add_argument("--findings", action="store_true", help="print every finding of every REFUSE, to be read by hand")
     a = p.parse_args(argv)
     answers = load_answers()
-    result = grade(answers, load_rows(a.reads), a.no_planted)
+    rows = load_rows(a.reads)
+    if a.findings:
+        print(every_finding(answers, rows))
+        return 0
+    result = grade(answers, rows, a.no_planted)
     print(show(answers, result))
     if a.out:
         Path(a.out).write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")

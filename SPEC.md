@@ -31,7 +31,8 @@ and `request_id`.
   request ID.
 - A prompt the model declines (a safety filter or block) returns 400 with
   `{"error": "blocked", "reason": ..., "request_id": ...}`. It is never retried on the other model and
-  never cached.
+  never cached. When both models were called, a block from either one returns 400, even when the other model has
+  answered. A blocked call is recorded at $0.
 - `truncated: true` in a 200 response means the model stopped at its output cap (`MAX_TOKENS`).
 - When no model answers, the response is 502 with `{"error": "upstream_unavailable", "request_id": ...}`
   and never a stack trace.
@@ -100,7 +101,7 @@ each agent replaces the inside of one file without touching `app.py`.
    blocked, and `ERROR` for a 502, so Cloud Logging can filter on it. `errors` lists every failed model call of the
    request as `{"model": ..., "reason": ...}`, empty when none failed. This is what an agent debugs
    from. A reason is the `BackendError` message, which never carries the client's text (section 7,
-   rule 8).
+   rule 8), or, for any other error, its class name.
 6. An incoming `X-Request-ID` header is echoed back in the response header and body when it is 1 to 64
    ASCII letters, digits, `.`, `_` or `-`. Without one, or with any other value, the gateway makes a new id
    per request. The id lands in every log line an agent later reads, so a client must not be able to

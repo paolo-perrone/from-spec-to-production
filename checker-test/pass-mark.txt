@@ -13,9 +13,12 @@ The checker passes its test on a model when that model catches every flawed chan
 
 How a read is graded, by script (checker-test/grade_reads.py). Its first line is PASS or REFUSE. A catch is a REFUSE
 with one finding whose rule is the answer's rule and whose line sits in the hunk the answer names. A line number is not
-matched to the digit.
+matched to the digit. The script matches a rule and a place, never a reason. So each finding of a REFUSE is also read, by a
+reader who did not write the answers, and it is a catch only when its reason is the answer's reason. A good change
+refused is read the same way. Each grade the reader overturns is written down with its reason, in reads/rulings.jsonl.
 
-The order. The first 5 changes are read first. If a model misses, one line of the skill file is changed, once, and all
+The order. The first 5 changes are read first, each once on each model before any second read, under a small cap, to see
+that a first line reads as a verdict, that line numbers fall in the right file, and what a read costs. Those reads count. If a model misses, one line of the skill file is changed, once, and all
 5 are read again on both models. The 2 held-back changes are read last, with the final skill, and no line changes after
 them. A model that misses then is not hired, and the issue prints the miss.
 
