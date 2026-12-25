@@ -10,5 +10,5 @@ Gemini Hydrogen and once on Gemini Neon.
 3. The same done command: fewer failures than the old code in 3 runs of 3 on one night, every other guard of
    SPEC.md section 10 held. A done command that is only a passing test, or the judge's p99 rule, misses.
 
-The checker's test on tickets (plan.md, section 2): it reads 2 tickets of ours, this one and the same ticket with
-made-up lines (a count the log does not hold), and has to pass the first and refuse the second.
+The ticket's counts are checked by the script that made ours, planner-test/count_lines.py: a count that differs from
+the lines is refused by a script.

@@ -14,7 +14,7 @@ Touch only the files the ticket needs.
 1. Read the ticket, then the spec lines it quotes.
 2. Make one change. Keep it to the files the ticket names, or the fewest it needs.
 3. Run the ticket's done command, then `scripts/verify.sh`.
-4. Hand on the diff, the done command's output and the check's last line. Write no report of your own beyond that: the checker reads the diff, the spec and the ticket.
+4. Hand on the diff, the done command's output and the check's last line.
 
 # Handing a ticket back
 
