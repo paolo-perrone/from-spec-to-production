@@ -46,8 +46,10 @@ the words in Antigravity's review pane and leave a comment.
 
    The line to wait for is `OK: all 52 tests passed, tests/ unchanged.`, or 76 tests when you added the 24.
 
-We stopped at the plan ourselves, which took a Gemini 4 Hydrogen agent 2 minutes and 18 seconds. The course builds the
-gateway one part at a time from Part 2 on, so we can't tell you how long the whole build takes.
+For the issue we stopped at the plan, which took a Gemini 4 Hydrogen agent 2 minutes and 18 seconds. On 2026-12-25 we let a Gemini
+Helium agent finish: it planned in 69 seconds, built the whole gateway in 51 more, and passed all 76 tests on its first check.
+[Its plan, its report and what that run doesn't say](../results/part1-finished-build.md) are here, with
+[its code](../results/part1-finished-build/).
 
 ## Compare it with ours
 
