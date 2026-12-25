@@ -53,7 +53,8 @@ gateway (`deploy/cloud-run.sh`), a call reads whichever instance answers it, as 
 4. `app.py` calls only `choose_model(quality: str, prompt: str, config: GatewayConfig) -> str`, which returns a
    model name, and `other_model(model: str, config: GatewayConfig) -> str`, which returns the model to fall back to.
 5. When the chosen model fails, the gateway retries once on the other model and sets `fallback: true`.
-   When both fail, it returns 502.
+   It may also start the other model's call before the chosen one fails, after a wait set in the config,
+   and take whichever answers first. A request makes 2 model calls at most. When both fail, it returns 502.
 
 ## 3. Cache (`gateway/cache.py`)
 
@@ -80,8 +81,9 @@ each agent replaces the inside of one file without touching `app.py`.
 
 ## 4. Cost, latency, metrics and logs
 
-1. `cost_usd` is input tokens times the model's input price plus output tokens times its output price,
-   both per million tokens, from the config. Token counts are the ones the model call returns. A call that
+1. `cost_usd` adds up every model call the request made that returned token counts, a call whose answer
+   was thrown away included: for each, input tokens times the model's input price plus output tokens times
+   its output price, both per million tokens, from the config. Token counts are the ones each call returns. A call that
    fails or times out is recorded at $0, though Google may bill it, so `cost_usd` and `/metrics` can run low.
 2. `latency_ms` is the time from receiving the request to sending the response, read from the
    clock the app is given. The code falls short of this when more than 40 requests reach one instance at once: the others
