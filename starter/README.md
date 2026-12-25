@@ -345,11 +345,13 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    git diff -W <commit>^ <commit> > ../checker/read-1/change.diff
    ```
 
-   Do the same for `read-2`. Beside each diff, write your own `ticket.txt` over ours: what the change was meant to do, and nothing about
+   Do the same for `read-2`. Beside each diff, write your own `ticket.txt` over ours ([ticket.md](ticket.md) is a blank one): what the change was meant to do, and nothing about
    what went wrong.
 6. Have the checker read each change in a new conversation, with the request of step 2.
 7. Fill in `score-table.md`, one row for each change. The checker passes when it refuses the first change for the reason in your key, and passes
    the second. When it misses the fault, make the rule plainer. When it refuses the good change, read the rule it names: that rule says too much.
+   With 5 changes or more, let [scripts/checker_test.py](scripts/checker_test.py) grade the saved answers against your key:
+   `python3 $course/starter/scripts/checker_test.py key.txt answers`. Copy [our key](example/checker/key.txt) to see its form.
 
 What we ran is less than this. By script, this file read the 2 changes of step 2, numbers 1 and 5 of [our test](../checker-test/changes.txt), once on
 each of our 2 models, always with a ticket, and all 4 answers were right. We have never run it inside Antigravity or under `/goal`, nor sent the
