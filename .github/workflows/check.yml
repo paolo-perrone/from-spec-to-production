@@ -12,16 +12,27 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.12", "3.13"]
+        python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the sweep reads Part 2's fixed build, commit 20a5752
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e ".[test]"
+      - run: pip install -c constraints.txt -e ".[test]"
       - name: The core check passes
         run: scripts/verify.sh tests/test_core.py
       - name: Part 3's check passes on the 3 agents' merged work
         run: scripts/verify.sh tests/test_core.py tests/test_routing.py tests/test_cache.py tests/test_evals.py
+      - name: The 3 tests of the endpoints that needed the merge pass too
+        run: scripts/verify.sh tests/test_core.py tests/test_routing.py tests/test_cache.py tests/test_evals.py tests/test_observability.py
+      - name: One cache test needs the routing agent's file, as README shows
+        run: |
+          git checkout -q part-2 -- gateway/routing.py
+          scripts/verify.sh tests/test_cache.py 2>&1 | tee ../alone.txt || true
+          git checkout -q HEAD -- gateway/routing.py
+          grep -q "FAIL: 17 of 18 tests passed" ../alone.txt
+          scripts/verify.sh tests/test_cache.py
       - name: The check catches every one of the agent's 47 breaks
         run: python -m measure.sweep | tee sweep.txt && grep -q "caught 47 of 47" sweep.txt

@@ -1,5 +1,19 @@
 # LLM Gateway: the spec
 
+> Part numbers here are the plan's of early December. Build 1 became Part 4, its Part 4 became Part 5, Build 2 became Part 6,
+> its Part 5 became Part 7, and its Part 6 became Part 8.
+>
+> This is the spec the 3 agents built from, kept as it was. 6 lines of it are wrong or unfinished, and
+> [the main page's version](https://github.com/paolo-perrone/from-spec-to-production/blob/main/SPEC.md) corrects them. For a spec of
+> your own, start from that one:
+> 1. Sections 2 and 3 name the calls between the files without their types.
+> 2. Section 5 says the project ships 20 eval cases. They come in Part 4.
+> 3. Section 8 says Cloud Run checks `/healthz`. Cloud Run answers that path itself with a 404, as Part 4 found.
+> 4. Section 11, rule 1, says `tests/` changes only by hand. The 3 requests ask each agent to add tests to its own file, which a person
+>    then reads and commits. None of our agents stopped at this rule. One of yours may.
+> 5. Section 15 gives the cost, the metrics, the logs and the request IDs to Build 1. Part 2's agent built them, and they are here.
+> 6. Section 15 also names the tags `build-2` and `part-6`. `build-2` never came: every part's tag is `part-` and its number.
+
 One HTTP service in front of two Gemini models. Every request goes through it. It decides which
 model answers, serves repeated requests from a cache, falls back when a model fails, and records
 what each request cost, how long it took and why it failed when it did.

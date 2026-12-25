@@ -4,7 +4,7 @@ Each subcommand writes results/<id>.json with what was measured and how: the tim
 Python version and the exact command. Prose is written from these files, never from memory.
 
   python -m measure.run tests --id part1-one-line-run --repo ../one-line-gateway
-  python -m measure.run ownership --id part3-routing --base part-2 --head routing-agent --owns gateway/routing.py
+  python -m measure.run ownership --id part3-routing --base 82194e6 --head bd19878 --owns gateway/routing.py tests/test_routing.py
   python -m measure.run verify-log --id part2-loop
   python -m measure.run note --id part1-plan-comments --text "comment 1: ..."
   python -m measure.run bench-history --id part6-month
@@ -213,6 +213,9 @@ def main(argv=None):
         log["repo_commit"] = _git("rev-parse", "--short", "HEAD", cwd=a.repo)
         return write(a.id, {"log": log, "result": parse_pytest_summary(out)}, False)
     if a.cmd == "ownership":
+        for ref in (a.base, a.head):
+            if _git("rev-parse", "-q", "--verify", ref + "^{commit}") is None:
+                sys.exit(f"there is no branch or commit {ref} here")
         changed = (_git("diff", "--name-only", f"{a.base}...{a.head}") or "").splitlines()
         return write(a.id, {"log": log, "result": {"changed": changed, "outside_ownership": outside_ownership(changed, a.owns)}}, a.dry_run)
     if a.cmd == "verify-log":
