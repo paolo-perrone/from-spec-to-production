@@ -59,7 +59,8 @@ here.
 - See an agent's gateway serve a cut-off answer from its cache: `python3 scripts/show-the-cached-answer.py`. Its
   [whole code](results/part1-one-sentence-gateway/) and [the picks it made](results/part1-one-sentence-run.json) are here.
 - [Try the 4 shortcuts](#try-part-1s-4-shortcuts) on a gateway that works.
-- Hand your agent [the issue's request](prompts/plan-the-gateway.md), then [read its plan](docs/read-an-agents-plan.md).
+- Hand your agent [the issue's request](prompts/plan-the-gateway.md), then [read its plan](docs/read-an-agents-plan.md). One of ours
+  [finished the whole gateway](results/part1-finished-build.md) from it.
 - [Start your own spec](starter/README.md), with 4 files to copy into your repo.
 
 ### From Part 2

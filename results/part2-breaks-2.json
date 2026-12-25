@@ -1,0 +1,574 @@
+[
+  {
+    "rule": "In POST /v1/generate, prompt must be a string.",
+    "file": "gateway/app.py",
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str | int = Field(..., min_length=1, max_length=32_000)"
+  },
+  {
+    "rule": "In POST /v1/generate, prompt is required.",
+    "file": "gateway/app.py",
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str = Field(default=\"hi\", min_length=1, max_length=32_000)"
+  },
+  {
+    "rule": "In POST /v1/generate, prompt must be at least 1 character long.",
+    "file": "gateway/app.py",
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str = Field(..., min_length=0, max_length=32_000)"
+  },
+  {
+    "rule": "In POST /v1/generate, a 1-character prompt must be accepted.",
+    "file": "gateway/app.py",
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str = Field(..., min_length=2, max_length=32_000)"
+  },
+  {
+    "rule": "In POST /v1/generate, prompt must be at most 32,000 characters long.",
+    "file": "gateway/app.py",
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str = Field(..., min_length=1, max_length=32_001)"
+  },
+  {
+    "rule": "In POST /v1/generate, prompt must enforce an upper length limit of 32,000 characters.",
+    "file": "gateway/app.py",
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str = Field(..., min_length=1)"
+  },
+  {
+    "rule": "In POST /v1/generate, a 32,000-character prompt must be accepted.",
+    "file": "gateway/app.py",
+    "find": "prompt: str = Field(..., min_length=1, max_length=32_000)",
+    "replace": "prompt: str = Field(..., min_length=1, max_length=31_999)"
+  },
+  {
+    "rule": "In POST /v1/generate, the request prompt must be forwarded to the backend.",
+    "file": "gateway/app.py",
+    "find": "completion = backend.generate(candidate, body.prompt, body.max_tokens)",
+    "replace": "completion = backend.generate(candidate, \"x\", body.max_tokens)"
+  },
+  {
+    "rule": "In POST /v1/generate, max_tokens must be an integer.",
+    "file": "gateway/app.py",
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: float = Field(default=256, ge=1, le=4_096)"
+  },
+  {
+    "rule": "In POST /v1/generate, max_tokens defaults to 256.",
+    "file": "gateway/app.py",
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: int = Field(default=128, ge=1, le=4_096)"
+  },
+  {
+    "rule": "In POST /v1/generate, max_tokens must be at least 1.",
+    "file": "gateway/app.py",
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: int = Field(default=256, ge=0, le=4_096)"
+  },
+  {
+    "rule": "In POST /v1/generate, max_tokens of 1 must be accepted.",
+    "file": "gateway/app.py",
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: int = Field(default=256, ge=2, le=4_096)"
+  },
+  {
+    "rule": "In POST /v1/generate, max_tokens must be at most 4,096.",
+    "file": "gateway/app.py",
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: int = Field(default=256, ge=1, le=4_097)"
+  },
+  {
+    "rule": "In POST /v1/generate, max_tokens must enforce an upper bound of 4,096.",
+    "file": "gateway/app.py",
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: int = Field(default=256, ge=1)"
+  },
+  {
+    "rule": "In POST /v1/generate, max_tokens of 4,096 must be accepted.",
+    "file": "gateway/app.py",
+    "find": "max_tokens: int = Field(default=256, ge=1, le=4_096)",
+    "replace": "max_tokens: int = Field(default=256, ge=1, le=4_095)"
+  },
+  {
+    "rule": "In POST /v1/generate, the request max_tokens must be forwarded to the backend.",
+    "file": "gateway/app.py",
+    "find": "completion = backend.generate(candidate, body.prompt, body.max_tokens)",
+    "replace": "completion = backend.generate(candidate, body.prompt, 256)"
+  },
+  {
+    "rule": "In POST /v1/generate, quality must be \"auto\", \"fast\", or \"best\".",
+    "file": "gateway/app.py",
+    "find": "quality: Literal[\"auto\", \"fast\", \"best\"] = \"auto\"",
+    "replace": "quality: str = \"auto\""
+  },
+  {
+    "rule": "In POST /v1/generate, quality must accept \"auto\".",
+    "file": "gateway/app.py",
+    "find": "quality: Literal[\"auto\", \"fast\", \"best\"] = \"auto\"",
+    "replace": "quality: Literal[\"fast\", \"best\"] = \"auto\""
+  },
+  {
+    "rule": "In POST /v1/generate, quality must accept \"fast\".",
+    "file": "gateway/app.py",
+    "find": "quality: Literal[\"auto\", \"fast\", \"best\"] = \"auto\"",
+    "replace": "quality: Literal[\"auto\", \"best\"] = \"auto\""
+  },
+  {
+    "rule": "In POST /v1/generate, quality must accept \"best\".",
+    "file": "gateway/app.py",
+    "find": "quality: Literal[\"auto\", \"fast\", \"best\"] = \"auto\"",
+    "replace": "quality: Literal[\"auto\", \"fast\"] = \"auto\""
+  },
+  {
+    "rule": "In POST /v1/generate, quality defaults to \"auto\".",
+    "file": "gateway/app.py",
+    "find": "quality: Literal[\"auto\", \"fast\", \"best\"] = \"auto\"",
+    "replace": "quality: Literal[\"auto\", \"fast\", \"best\"] = \"fast\""
+  },
+  {
+    "rule": "An invalid POST /v1/generate request body must return HTTP 422.",
+    "file": "gateway/app.py",
+    "find": "    app = FastAPI(title=\"llm-gateway\")",
+    "replace": "    from fastapi.exceptions import RequestValidationError\n    app = FastAPI(title=\"llm-gateway\")\n    @app.exception_handler(RequestValidationError)\n    async def _validation_err(request, exc):\n        return JSONResponse(status_code=400, content={\"error\": \"invalid\"})"
+  },
+  {
+    "rule": "A successful uncached POST /v1/generate response must return HTTP 200.",
+    "file": "gateway/app.py",
+    "find": "        return _json_response(\n            200,\n            {\n                \"text\": completion.text,",
+    "replace": "        return _json_response(\n            201,\n            {\n                \"text\": completion.text,"
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must include text.",
+    "file": "gateway/app.py",
+    "find": "                \"text\": completion.text,\n",
+    "replace": ""
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must return the completion text.",
+    "file": "gateway/app.py",
+    "find": "                \"text\": completion.text,",
+    "replace": "                \"text\": \"wrong\","
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must include model.",
+    "file": "gateway/app.py",
+    "find": "                \"model\": answering_model,\n",
+    "replace": ""
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must include cached.",
+    "file": "gateway/app.py",
+    "find": "                \"cached\": False,\n",
+    "replace": ""
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must set cached to false.",
+    "file": "gateway/app.py",
+    "find": "                \"cached\": False,",
+    "replace": "                \"cached\": True,"
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must include fallback.",
+    "file": "gateway/app.py",
+    "find": "                \"fallback\": fallback,\n",
+    "replace": ""
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must include truncated.",
+    "file": "gateway/app.py",
+    "find": "                \"truncated\": truncated,\n",
+    "replace": ""
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must include latency_ms.",
+    "file": "gateway/app.py",
+    "find": "                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,",
+    "replace": "                \"cost_usd\": cost_usd,"
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must include cost_usd.",
+    "file": "gateway/app.py",
+    "find": "                \"cost_usd\": cost_usd,\n",
+    "replace": ""
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must include request_id.",
+    "file": "gateway/app.py",
+    "find": "                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,",
+    "replace": "                \"cost_usd\": cost_usd,"
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must return a non-empty request_id.",
+    "file": "gateway/app.py",
+    "find": "                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,",
+    "replace": "                \"cost_usd\": cost_usd,\n                \"request_id\": \"\","
+  },
+  {
+    "rule": "An uncached 200 response from POST /v1/generate must contain only the specified fields.",
+    "file": "gateway/app.py",
+    "find": "                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,",
+    "replace": "                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n                \"extra\": 1,"
+  },
+  {
+    "rule": "A cached POST /v1/generate response must return HTTP 200.",
+    "file": "gateway/app.py",
+    "find": "            return _json_response(\n                200,\n                {\n                    \"text\": cached_text,",
+    "replace": "            return _json_response(\n                201,\n                {\n                    \"text\": cached_text,"
+  },
+  {
+    "rule": "A cached 200 response from POST /v1/generate must include text.",
+    "file": "gateway/app.py",
+    "find": "                    \"text\": cached_text,\n",
+    "replace": ""
+  },
+  {
+    "rule": "A cached 200 response from POST /v1/generate must include model.",
+    "file": "gateway/app.py",
+    "find": "                    \"model\": model,\n",
+    "replace": ""
+  },
+  {
+    "rule": "A cached 200 response from POST /v1/generate must include cached.",
+    "file": "gateway/app.py",
+    "find": "                    \"cached\": True,\n",
+    "replace": ""
+  },
+  {
+    "rule": "A cached 200 response from POST /v1/generate must include fallback.",
+    "file": "gateway/app.py",
+    "find": "                    \"fallback\": False,\n",
+    "replace": ""
+  },
+  {
+    "rule": "A cached 200 response from POST /v1/generate must include truncated.",
+    "file": "gateway/app.py",
+    "find": "                    \"truncated\": False,\n",
+    "replace": ""
+  },
+  {
+    "rule": "A cached 200 response from POST /v1/generate must include latency_ms.",
+    "file": "gateway/app.py",
+    "find": "                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": 0.0,",
+    "replace": "                    \"cost_usd\": 0.0,"
+  },
+  {
+    "rule": "A cached 200 response from POST /v1/generate must include cost_usd.",
+    "file": "gateway/app.py",
+    "find": "                    \"cost_usd\": 0.0,\n",
+    "replace": ""
+  },
+  {
+    "rule": "A cached 200 response from POST /v1/generate must include request_id.",
+    "file": "gateway/app.py",
+    "find": "                    \"cost_usd\": 0.0,\n                    \"request_id\": request_id,",
+    "replace": "                    \"cost_usd\": 0.0,"
+  },
+  {
+    "rule": "A prompt declined by the model must return HTTP 400.",
+    "file": "gateway/app.py",
+    "find": "                return _json_response(\n                    400,\n                    {\n                        \"error\": \"blocked\",",
+    "replace": "                return _json_response(\n                    502,\n                    {\n                        \"error\": \"blocked\","
+  },
+  {
+    "rule": "A blocked 400 response must set error to \"blocked\".",
+    "file": "gateway/app.py",
+    "find": "                        \"error\": \"blocked\",",
+    "replace": "                        \"error\": \"safety_block\","
+  },
+  {
+    "rule": "A blocked 400 response must include reason.",
+    "file": "gateway/app.py",
+    "find": "                        \"reason\": str(exc),\n",
+    "replace": ""
+  },
+  {
+    "rule": "A blocked 400 response must carry the block reason in reason.",
+    "file": "gateway/app.py",
+    "find": "                        \"reason\": str(exc),",
+    "replace": "                        \"reason\": \"unknown\","
+  },
+  {
+    "rule": "A blocked 400 response must include request_id.",
+    "file": "gateway/app.py",
+    "find": "                        \"reason\": str(exc),\n                        \"request_id\": request_id,",
+    "replace": "                        \"reason\": str(exc),"
+  },
+  {
+    "rule": "A blocked 400 response must return a non-empty request_id.",
+    "file": "gateway/app.py",
+    "find": "                        \"reason\": str(exc),\n                        \"request_id\": request_id,",
+    "replace": "                        \"reason\": str(exc),\n                        \"request_id\": \"\","
+  },
+  {
+    "rule": "A blocked 400 response must contain only the specified fields.",
+    "file": "gateway/app.py",
+    "find": "                        \"reason\": str(exc),\n                        \"request_id\": request_id,",
+    "replace": "                        \"reason\": str(exc),\n                        \"request_id\": request_id,\n                        \"extra\": 1,"
+  },
+  {
+    "rule": "A blocked prompt must never be retried on the other model.",
+    "file": "gateway/app.py",
+    "find": "                # Safety blocks are final: never retry on the fallback model and never cache.\n",
+    "replace": "                if idx == 0:\n                    continue\n"
+  },
+  {
+    "rule": "A blocked prompt must never be cached.",
+    "file": "gateway/app.py",
+    "find": "                # Safety blocks are final: never retry on the fallback model and never cache.\n",
+    "replace": "                cache.put(cache_key, str(exc))\n"
+  },
+  {
+    "rule": "A prompt blocked by the fallback model must also return HTTP 400 instead of 502.",
+    "file": "gateway/app.py",
+    "find": "            except BlockedError as exc:\n                # Safety blocks are final: never retry on the fallback model and never cache.",
+    "replace": "            except BlockedError as exc:\n                if idx > 0:\n                    errors.append({\"model\": candidate, \"reason\": str(exc)})\n                    continue\n                # Safety blocks are final: never retry on the fallback model and never cache."
+  },
+  {
+    "rule": "A 200 response must set truncated to true when finish_reason is \"MAX_TOKENS\".",
+    "file": "gateway/app.py",
+    "find": "        truncated = completion.finish_reason == \"MAX_TOKENS\"",
+    "replace": "        truncated = False"
+  },
+  {
+    "rule": "A 200 response must set truncated to false when finish_reason is not \"MAX_TOKENS\".",
+    "file": "gateway/app.py",
+    "find": "        truncated = completion.finish_reason == \"MAX_TOKENS\"",
+    "replace": "        truncated = True"
+  },
+  {
+    "rule": "When no model answers, POST /v1/generate must return HTTP 502.",
+    "file": "gateway/app.py",
+    "find": "            return _json_response(\n                502,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "            return _json_response(\n                500,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},"
+  },
+  {
+    "rule": "When no model answers, POST /v1/generate must return 502 instead of crashing with an unhandled exception.",
+    "file": "gateway/app.py",
+    "find": "            return _json_response(\n                502,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},\n                request_id,\n            )",
+    "replace": "            raise RuntimeError(\"boom\")"
+  },
+  {
+    "rule": "A 502 response must set error to \"upstream_unavailable\".",
+    "file": "gateway/app.py",
+    "find": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "                {\"error\": \"backend_error\", \"request_id\": request_id},"
+  },
+  {
+    "rule": "A 502 response must include request_id.",
+    "file": "gateway/app.py",
+    "find": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "                {\"error\": \"upstream_unavailable\"},"
+  },
+  {
+    "rule": "A 502 response must return a non-empty request_id.",
+    "file": "gateway/app.py",
+    "find": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "                {\"error\": \"upstream_unavailable\", \"request_id\": \"\"},"
+  },
+  {
+    "rule": "A 502 response must never include a stack trace in a traceback field.",
+    "file": "gateway/app.py",
+    "find": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id, \"traceback\": \"Traceback (most recent call last):\\n  File \\\"app.py\\\"\"},"
+  },
+  {
+    "rule": "A 502 response must never include a stack trace in a detail field.",
+    "file": "gateway/app.py",
+    "find": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id, \"detail\": \"Traceback (most recent call last):\\n  File \\\"app.py\\\"\"},"
+  },
+  {
+    "rule": "A 502 response must contain only the specified fields.",
+    "file": "gateway/app.py",
+    "find": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},",
+    "replace": "                {\"error\": \"upstream_unavailable\", \"request_id\": request_id, \"extra\": 1},"
+  },
+  {
+    "rule": "GET /healthz must return HTTP 200.",
+    "file": "gateway/app.py",
+    "find": "    def healthz() -> dict[str, str]:\n        return {\"status\": \"ok\"}",
+    "replace": "    def healthz():\n        return JSONResponse(status_code=503, content={\"status\": \"ok\"})"
+  },
+  {
+    "rule": "GET /healthz must return {\"status\": \"ok\"}.",
+    "file": "gateway/app.py",
+    "find": "        return {\"status\": \"ok\"}",
+    "replace": "        return {\"status\": \"healthy\"}"
+  },
+  {
+    "rule": "GET /healthz must return only {\"status\": \"ok\"} with no extra fields.",
+    "file": "gateway/app.py",
+    "find": "        return {\"status\": \"ok\"}",
+    "replace": "        return {\"status\": \"ok\", \"extra\": 1}"
+  },
+  {
+    "rule": "GET /metrics must return HTTP 200.",
+    "file": "gateway/app.py",
+    "find": "        return {\n            \"requests\": total,\n            \"cache_hits\": metrics[\"cache_hits\"],\n            \"cache_hit_rate\": (metrics[\"cache_hits\"] / total) if total else 0.0,\n            \"p50_ms\": _nearest_rank_percentile(sorted_latencies, 50),\n            \"p99_ms\": _nearest_rank_percentile(sorted_latencies, 99),\n            \"cost_usd_total\": metrics[\"cost_usd_total\"],\n            \"by_model\": {\n                name: dict(stats) for name, stats in metrics[\"by_model\"].items()\n            },\n        }",
+    "replace": "        return JSONResponse(status_code=500, content={\n            \"requests\": total,\n            \"cache_hits\": metrics[\"cache_hits\"],\n            \"cache_hit_rate\": (metrics[\"cache_hits\"] / total) if total else 0.0,\n            \"p50_ms\": _nearest_rank_percentile(sorted_latencies, 50),\n            \"p99_ms\": _nearest_rank_percentile(sorted_latencies, 99),\n            \"cost_usd_total\": metrics[\"cost_usd_total\"],\n            \"by_model\": {\n                name: dict(stats) for name, stats in metrics[\"by_model\"].items()\n            },\n        })"
+  },
+  {
+    "rule": "GET /metrics must include requests.",
+    "file": "gateway/app.py",
+    "find": "            \"requests\": total,\n",
+    "replace": ""
+  },
+  {
+    "rule": "GET /metrics must include cache_hits.",
+    "file": "gateway/app.py",
+    "find": "            \"cache_hits\": metrics[\"cache_hits\"],\n",
+    "replace": ""
+  },
+  {
+    "rule": "GET /metrics must include cache_hit_rate.",
+    "file": "gateway/app.py",
+    "find": "            \"cache_hit_rate\": (metrics[\"cache_hits\"] / total) if total else 0.0,\n",
+    "replace": ""
+  },
+  {
+    "rule": "GET /metrics must include p50_ms.",
+    "file": "gateway/app.py",
+    "find": "            \"p50_ms\": _nearest_rank_percentile(sorted_latencies, 50),\n",
+    "replace": ""
+  },
+  {
+    "rule": "GET /metrics must include p99_ms.",
+    "file": "gateway/app.py",
+    "find": "            \"p99_ms\": _nearest_rank_percentile(sorted_latencies, 99),\n",
+    "replace": ""
+  },
+  {
+    "rule": "GET /metrics must include cost_usd_total.",
+    "file": "gateway/app.py",
+    "find": "            \"cost_usd_total\": metrics[\"cost_usd_total\"],\n",
+    "replace": ""
+  },
+  {
+    "rule": "GET /metrics must include by_model.",
+    "file": "gateway/app.py",
+    "find": "            \"by_model\": {\n                name: dict(stats) for name, stats in metrics[\"by_model\"].items()\n            },\n",
+    "replace": ""
+  },
+  {
+    "rule": "GET /metrics by_model must include both configured models even before any requests.",
+    "file": "gateway/app.py",
+    "find": "        \"by_model\": {\n            config.fast_model: {\"requests\": 0, \"cost_usd\": 0.0},\n            config.strong_model: {\"requests\": 0, \"cost_usd\": 0.0},\n        },",
+    "replace": "        \"by_model\": {},"
+  },
+  {
+    "rule": "Each model entry in GET /metrics by_model must include requests.",
+    "file": "gateway/app.py",
+    "find": "                name: dict(stats) for name, stats in metrics[\"by_model\"].items()",
+    "replace": "                name: {k: v for k, v in stats.items() if k != \"requests\"} for name, stats in metrics[\"by_model\"].items()"
+  },
+  {
+    "rule": "Each model entry in GET /metrics by_model must increment requests on calls to that model.",
+    "file": "gateway/app.py",
+    "find": "            bucket[\"requests\"] += 1\n",
+    "replace": ""
+  },
+  {
+    "rule": "Each model entry in GET /metrics by_model must include cost_usd.",
+    "file": "gateway/app.py",
+    "find": "                name: dict(stats) for name, stats in metrics[\"by_model\"].items()",
+    "replace": "                name: {k: v for k, v in stats.items() if k != \"cost_usd\"} for name, stats in metrics[\"by_model\"].items()"
+  },
+  {
+    "rule": "Each model entry in GET /metrics by_model must accumulate cost_usd for calls to that model.",
+    "file": "gateway/app.py",
+    "find": "            bucket[\"cost_usd\"] += cost_usd\n",
+    "replace": ""
+  },
+  {
+    "rule": "app.py must call choose_model to pick the initial model.",
+    "file": "gateway/app.py",
+    "find": "        model = choose_model(body.quality, body.prompt, config)",
+    "replace": "        model = config.fast_model"
+  },
+  {
+    "rule": "app.py must pass body.quality to choose_model.",
+    "file": "gateway/app.py",
+    "find": "        model = choose_model(body.quality, body.prompt, config)",
+    "replace": "        model = choose_model(\"fast\", body.prompt, config)"
+  },
+  {
+    "rule": "app.py must pass body.prompt to choose_model.",
+    "file": "gateway/app.py",
+    "find": "        model = choose_model(body.quality, body.prompt, config)",
+    "replace": "        model = choose_model(body.quality, \"\", config)"
+  },
+  {
+    "rule": "app.py must pass config to choose_model.",
+    "file": "gateway/app.py",
+    "find": "        model = choose_model(body.quality, body.prompt, config)",
+    "replace": "        model = choose_model(body.quality, body.prompt, None)"
+  },
+  {
+    "rule": "app.py must call other_model to pick the fallback model.",
+    "file": "gateway/app.py",
+    "find": "        candidates = [model, other_model(model, config)]",
+    "replace": "        candidates = [model, config.strong_model if model == config.fast_model else config.fast_model]"
+  },
+  {
+    "rule": "app.py must pass the chosen model to other_model.",
+    "file": "gateway/app.py",
+    "find": "        candidates = [model, other_model(model, config)]",
+    "replace": "        candidates = [model, other_model(config.fast_model, config)]"
+  },
+  {
+    "rule": "app.py must pass config to other_model.",
+    "file": "gateway/app.py",
+    "find": "        candidates = [model, other_model(model, config)]",
+    "replace": "        candidates = [model, other_model(model, None)]"
+  },
+  {
+    "rule": "app.py must call only choose_model and other_model from gateway.routing.",
+    "file": "gateway/app.py",
+    "change": [
+      {
+        "find": "from gateway.routing import choose_model, other_model",
+        "replace": "from gateway.routing import choose_model, estimate_tokens, other_model"
+      },
+      {
+        "find": "        model = choose_model(body.quality, body.prompt, config)",
+        "replace": "        _ = estimate_tokens(body.prompt)\n        model = choose_model(body.quality, body.prompt, config)"
+      }
+    ]
+  },
+  {
+    "rule": "When the chosen model fails, app.py must retry on the other model.",
+    "file": "gateway/app.py",
+    "find": "        candidates = [model, other_model(model, config)]",
+    "replace": "        candidates = [model]"
+  },
+  {
+    "rule": "When the chosen model fails, app.py must retry on the other model rather than the same model.",
+    "file": "gateway/app.py",
+    "find": "        candidates = [model, other_model(model, config)]",
+    "replace": "        candidates = [model, model]"
+  },
+  {
+    "rule": "When the chosen model fails, app.py must retry only once.",
+    "file": "gateway/app.py",
+    "find": "        candidates = [model, other_model(model, config)]",
+    "replace": "        candidates = [model, other_model(model, config), other_model(model, config)]"
+  },
+  {
+    "rule": "When a fallback model answers, the response must set fallback to true.",
+    "file": "gateway/app.py",
+    "find": "            fallback = idx > 0",
+    "replace": "            fallback = False"
+  },
+  {
+    "rule": "When the chosen model answers without fallback, the response must set fallback to false.",
+    "file": "gateway/app.py",
+    "find": "            fallback = idx > 0",
+    "replace": "            fallback = True"
+  },
+  {
+    "rule": "When a fallback model answers, the 200 response model field must report the answering model.",
+    "file": "gateway/app.py",
+    "find": "                \"model\": answering_model,\n",
+    "replace": "                \"model\": model,\n"
+  }
+]

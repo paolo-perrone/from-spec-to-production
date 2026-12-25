@@ -41,6 +41,10 @@ sentence (2,043 lines, 19 tests, and the lines behind each pick), with all its c
 [results/part1-plan-run.json](../results/part1-plan-run.json), the plan request, our one comment, the line it changed, and
 the 52 tests failing in 0.83 s. The agent's whole plan is in [results/part1-plan.md](../results/part1-plan.md).
 
+2 runs were made after the issues, on 2026-12-25, and no issue prints them: [an agent that finished Part 1's
+gateway](../results/part1-finished-build.md), and [one that saved 94 breaks of Part 2's in a file](../results/part2-breaks-2.md), which our script
+made again with the same result.
+
 Part 2's file, [results/part2-runs.json](../results/part2-runs.json), holds its runs of 2026-12-03 to 2026-12-05: the build,
 the 22-second fix, the 15-minute run that found 29 of the 47 breaks missed, and the 21 tests the agent wrote after. The check
 script's log of that run is [results/part2-agent-verify-log.jsonl](../results/part2-agent-verify-log.jsonl), 50 lines: a first
@@ -99,20 +103,25 @@ Where this repo differs from what Part 4 ran, printed or advised, in one place (
 - **Prompt 151.** Prompt 151 of `bench/prompts.jsonl` differs by one word from the prompt our baseline
   sent: the name of one password-hashing function.
 - **The baseline file is older than the benchmark here.** It names no commit, Python version or file
-  hash, and keeps no row per request, so nobody can compute its p99 again. The baseline ran the benchmark as of commit `2a91a26`, the last
+  hash, and keeps no row per request. The gateway's own log lines of that run do:
+  [results/bench-baseline-1-log.jsonl](../results/bench-baseline-1-log.jsonl), copied from Cloud Run on 2026-12-25, holds 219 of its 220
+  requests, 199 prompts and then the 20 eval cases. A test in `measure/` computes the p50, the p99 and the cost again from it, and gets
+  the recorded numbers to the last digit. The baseline ran the benchmark as of commit `2a91a26`, the last
   commit before the run, against a service built from commit `5455cfa`: the deployed container's code
   matches that commit file for file.
 - **Part 4's 2 scripts ran as earlier copies.** `python -m measure.thinking_probe` (the first real call
   to Gemini) and `python -m measure.real_traffic` (the first request after a quiet spell, and the
   cache): their 2 files leave out the service's address and the project's name, and the real-traffic
   file records no command.
-- **The first screening has its counts here and not its logs.** The 588 of 1,222 requests that failed while the model
-  deadline was 20 seconds, the 545 of 594 failed model calls, in 300 of those requests, that Gemini stopped at the
-  deadline, and the one question that took 21.5 and 33.7 seconds after the fix are in
-  [results/build1-screening-1-timeouts.json](../results/build1-screening-1-timeouts.json), read from Cloud Run's logs.
-- **Numbers read from Cloud Run's logs that have no file here:** the baseline's 44 failed model calls, the 24 answers the
-  fallback saved, and the one failed prompt that never reached Cloud Run; and the one instance that
-  served all 140 requests of the cache test.
+- **The first screening's counts were read while it ran.** Its 1,222 log lines, 588 of them failures, are in
+  [results/build1-screening-1-log.jsonl](../results/build1-screening-1-log.jsonl), copied from Cloud Run on 2026-12-25. The 545 of 594
+  failed model calls that Gemini stopped at the 20-second deadline are a first look at 300 of the failures, and the one question that
+  took 21.5 and 33.7 seconds after the fix came later: both are in
+  [results/build1-screening-1-timeouts.json](../results/build1-screening-1-timeouts.json). Count all 588 with
+  `python -m measure.failed_calls results/build1-screening-1-log.jsonl`.
+- **The failed prompt that is in no log.** The baseline lost 23 of 200 prompts. The log holds 22 of them, with the 44 model calls that
+  failed behind them, and the 24 answers the fallback saved. The other prompt never reached Cloud Run.
+- **One number read from Cloud Run's logs has no file here:** the one instance that served all 140 requests of the cache test.
 - **The gateway does not wait and retry after a 429.** Its only answer to a 429 is the other model, at
   the same global endpoint, so when Google's shared capacity runs short both calls can fail, as both
   calls of the baseline's 20th eval case did. Part 4's issue advises your own gateway to retry a 429
