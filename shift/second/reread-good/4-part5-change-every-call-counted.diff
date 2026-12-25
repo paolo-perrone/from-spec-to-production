@@ -1,0 +1,344 @@
+diff --git a/gateway/app.py b/gateway/app.py
+index e6f599d..9daf019 100644
+--- a/gateway/app.py
++++ b/gateway/app.py
+@@ -4,6 +4,7 @@ import logging
+ import math
+ import re
+ import sys
++import threading
+ import time
+ import uuid
+ from typing import Literal
+@@ -92,6 +93,67 @@ def _log_request(
+     logger.log(level, payload)
+ 
+ 
++_HEDGE_TIMEOUT_FRACTION = 0.45
++
++
++def _call_with_hedge(
++    backend,
++    primary: str,
++    secondary: str,
++    prompt: str,
++    max_tokens: int,
++    hedge_delay_s: float,
++):
++    """Run the primary model, and the secondary too if the primary fails or has not answered after hedge_delay_s.
++
++    Waits for every call it starts. The last item returned holds each call that answered, with its model.
++    """
++    done = threading.Condition()
++    results: dict[int, tuple[str, object]] = {}
++    order: list[int] = []
++    launched = [0]
++
++    def _run(idx: int, model_name: str) -> None:
++        try:
++            comp = backend.generate(model_name, prompt, max_tokens)
++            outcome: tuple[str, object] = ("ok", comp)
++        except BlockedError as exc:
++            outcome = ("blocked", exc)
++        except BackendError as exc:
++            outcome = ("error", str(exc))
++        except Exception as exc:
++            # No stack trace and no client text: the class name alone, as gateway/gemini.py reports a failed call.
++            outcome = ("error", type(exc).__name__)
++        with done:
++            results[idx] = outcome
++            order.append(idx)
++            done.notify_all()
++
++    def _launch(idx: int, model_name: str) -> None:
++        threading.Thread(target=_run, args=(idx, model_name), daemon=True).start()
++
++    _launch(0, primary)
++    with done:
++        done.wait_for(lambda: 0 in results, timeout=hedge_delay_s)
++        if 0 not in results or results[0][0] == "error":
++            _launch(1, secondary)
++            launched.append(1)
++        done.wait_for(lambda: len(results) == len(launched))
++
++    models = {0: primary, 1: secondary}
++    paid = [(models[idx], results[idx][1]) for idx in launched if results[idx][0] == "ok"]
++    errs = [{"model": models[idx], "reason": results[idx][1]} for idx in launched if results[idx][0] == "error"]
++    primary_failed = results[0][0] == "error"
++
++    for idx in launched:
++        if results[idx][0] == "blocked":
++            return models[idx], primary_failed, None, (models[idx], results[idx][1]), errs, paid
++    winner = next((idx for idx in order if results[idx][0] == "ok"), None)
++    if winner is None:
++        return secondary, True, None, None, errs, paid
++    return models[winner], winner == 1, results[winner][1], None, errs, paid
++
++
+ def _json_response(status_code: int, content: dict, request_id: str) -> JSONResponse:
+     return JSONResponse(
+         status_code=status_code,
+@@ -103,201 +165,217 @@ def _json_response(status_code: int, content: dict, request_id: str) -> JSONResp
+ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
+     """Create and configure the FastAPI LLM gateway application."""
+     app = FastAPI(title="llm-gateway")
+     cache = Cache(config.cache_ttl_seconds, clock)
+ 
+     metrics = {
+         "requests": 0,
+         "cache_hits": 0,
+         "cost_usd_total": 0.0,
+         "latencies_ms": [],
+         "by_model": {
+             config.fast_model: {"requests": 0, "cost_usd": 0.0},
+             config.strong_model: {"requests": 0, "cost_usd": 0.0},
+         },
+     }
+ 
+     metrics_lock = Lock()
+ 
+     def _record_metrics(
+         *,
+         latency_ms: float,
+         model: str | None = None,
+         cost_usd: float = 0.0,
+         cache_hit: bool = False,
++        other_costs: dict[str, float] | None = None,
+     ) -> None:
+         with metrics_lock:  # requests run in several threads at once
+             metrics["requests"] += 1
++            for other, other_cost in (other_costs or {}).items():
++                # a call whose answer was thrown away is billed: its cost counts for its model
++                bucket = metrics["by_model"].setdefault(other, {"requests": 0, "cost_usd": 0.0})
++                bucket["cost_usd"] += other_cost
++                metrics["cost_usd_total"] += other_cost
+             metrics["latencies_ms"].append(latency_ms)
+             if cache_hit:
+                 metrics["cache_hits"] += 1
+             if model is not None:
+                 bucket = metrics["by_model"].setdefault(model, {"requests": 0, "cost_usd": 0.0})
+                 bucket["requests"] += 1
+                 bucket["cost_usd"] += cost_usd
+                 metrics["cost_usd_total"] += cost_usd
+ 
+     @app.get("/healthz")
+     def healthz() -> dict[str, str]:
+         return {"status": "ok"}
+ 
+     @app.get("/metrics")
+     def get_metrics() -> dict:
+         total = metrics["requests"]
+         sorted_latencies = sorted(metrics["latencies_ms"])
+         return {
+             "requests": total,
+             "cache_hits": metrics["cache_hits"],
+             "cache_hit_rate": (metrics["cache_hits"] / total) if total else 0.0,
+             "p50_ms": _nearest_rank_percentile(sorted_latencies, 50),
+             "p99_ms": _nearest_rank_percentile(sorted_latencies, 99),
+             "cost_usd_total": metrics["cost_usd_total"],
+             "by_model": {
+                 name: dict(stats) for name, stats in metrics["by_model"].items()
+             },
+         }
+ 
+     @app.post("/v1/generate")
+     def generate(body: GenerateRequest, request: Request) -> JSONResponse:
+         start = clock()
+         request_id = _resolve_request_id(request.headers.get("X-Request-ID"))
+         model = choose_model(body.quality, body.prompt, config)
+         cache_key = (body.prompt, body.max_tokens, model)
+ 
+         cached_text = cache.get(cache_key)
+         if cached_text is not None:
+             latency_ms = (clock() - start) * 1000.0
+             _record_metrics(latency_ms=latency_ms, model=model, cost_usd=0.0, cache_hit=True)
+             _log_request(
+                 request_id=request_id,
+                 model=model,
+                 cached=True,
+                 fallback=False,
+                 truncated=False,
+                 status=200,
+                 latency_ms=latency_ms,
+                 cost_usd=0.0,
+                 severity="INFO",
+                 errors=[],
+                 model_version=None,
+             )
+             return _json_response(
+                 200,
+                 {
+                     "text": cached_text,
+                     "model": model,
+                     "cached": True,
+                     "fallback": False,
+                     "truncated": False,
+                     "latency_ms": latency_ms,
+                     "cost_usd": 0.0,
+                     "request_id": request_id,
+                 },
+                 request_id,
+             )
+ 
+-        errors: list[dict[str, str]] = []
+-        fallback = False
+-        candidates = [model, other_model(model, config)]
+-        completion = None
+-        answering_model = model
+-
+-        for idx, candidate in enumerate(candidates):
+-            answering_model = candidate
+-            fallback = idx > 0
+-            try:
+-                completion = backend.generate(candidate, body.prompt, body.max_tokens)
+-                break
+-            except BlockedError as exc:
+-                # Safety blocks are final: never retry on the fallback model and never cache.
+-                latency_ms = (clock() - start) * 1000.0
+-                _record_metrics(latency_ms=latency_ms)
+-                _log_request(
+-                    request_id=request_id,
+-                    model=candidate,
+-                    cached=False,
+-                    fallback=fallback,
+-                    truncated=False,
+-                    status=400,
+-                    latency_ms=latency_ms,
+-                    cost_usd=0.0,
+-                    severity="WARNING",
+-                    errors=errors,
+-                    model_version=None,
+-                )
+-                return _json_response(
+-                    400,
+-                    {
+-                        "error": "blocked",
+-                        "reason": str(exc),
+-                        "request_id": request_id,
+-                    },
+-                    request_id,
++        secondary = other_model(model, config)
++        hedge_delay_s = config.model_timeout_s * _HEDGE_TIMEOUT_FRACTION
++        answering_model, fallback, completion, blocked, errors, paid = _call_with_hedge(
++            backend, model, secondary, body.prompt, body.max_tokens, hedge_delay_s
++        )
++
++        if blocked is not None:
++            blocked_model, exc = blocked
++            # Safety blocks are final: never retry on the fallback model and never cache.
++            # A call that answered before the block came back is still billed, so it is counted.
++            block_costs: dict[str, float] = {}
++            for paid_model, paid_completion in paid:
++                block_costs[paid_model] = block_costs.get(paid_model, 0.0) + _compute_cost_usd(
++                    paid_model,
++                    paid_completion.input_tokens,
++                    paid_completion.output_tokens,
++                    config,
+                 )
+-            except BackendError as exc:
+-                errors.append({"model": candidate, "reason": str(exc)})
++            latency_ms = (clock() - start) * 1000.0
++            _record_metrics(latency_ms=latency_ms, other_costs=block_costs)
++            _log_request(
++                request_id=request_id,
++                model=blocked_model,
++                cached=False,
++                fallback=fallback,
++                truncated=False,
++                status=400,
++                latency_ms=latency_ms,
++                cost_usd=sum(block_costs.values()),
++                severity="WARNING",
++                errors=errors,
++                model_version=None,
++            )
++            return _json_response(
++                400,
++                {
++                    "error": "blocked",
++                    "reason": str(exc),
++                    "request_id": request_id,
++                },
++                request_id,
++            )
+ 
+         if completion is None:
+             latency_ms = (clock() - start) * 1000.0
+             _record_metrics(latency_ms=latency_ms)
+             _log_request(
+                 request_id=request_id,
+                 model=answering_model,
+                 cached=False,
+                 fallback=fallback,
+                 truncated=False,
+                 status=502,
+                 latency_ms=latency_ms,
+                 cost_usd=0.0,
+                 severity="ERROR",
+                 errors=errors,
+                 model_version=None,
+             )
+             return _json_response(
+                 502,
+                 {"error": "upstream_unavailable", "request_id": request_id},
+                 request_id,
+             )
+ 
+         truncated = completion.finish_reason == "MAX_TOKENS"
+         if not truncated:
+             cache.put(cache_key, completion.text)
+ 
+-        cost_usd = _compute_cost_usd(
+-            answering_model,
+-            completion.input_tokens,
+-            completion.output_tokens,
+-            config,
+-        )
++        costs_by_model: dict[str, float] = {}
++        for paid_model, paid_completion in paid:
++            costs_by_model[paid_model] = costs_by_model.get(paid_model, 0.0) + _compute_cost_usd(
++                paid_model,
++                paid_completion.input_tokens,
++                paid_completion.output_tokens,
++                config,
++            )
++        cost_usd = sum(costs_by_model.values())
+         latency_ms = (clock() - start) * 1000.0
+         severity = "WARNING" if fallback else "INFO"
+ 
+-        _record_metrics(latency_ms=latency_ms, model=answering_model, cost_usd=cost_usd)
++        _record_metrics(
++            latency_ms=latency_ms,
++            model=answering_model,
++            cost_usd=costs_by_model.get(answering_model, 0.0),
++            other_costs={m: c for m, c in costs_by_model.items() if m != answering_model},
++        )
+         _log_request(
+             request_id=request_id,
+             model=answering_model,
+             cached=False,
+             fallback=fallback,
+             truncated=truncated,
+             status=200,
+             latency_ms=latency_ms,
+             cost_usd=cost_usd,
+             severity=severity,
+             errors=errors,
+             model_version=completion.model_version,
+         )
+         return _json_response(
+             200,
+             {
+                 "text": completion.text,
+                 "model": answering_model,
+                 "cached": False,
+                 "fallback": fallback,
+                 "truncated": truncated,
+                 "latency_ms": latency_ms,
+                 "cost_usd": cost_usd,
+                 "request_id": request_id,
+             },
+             request_id,
+         )
+ 
+     return app
