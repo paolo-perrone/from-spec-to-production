@@ -1,0 +1,13 @@
+The 3 marks the planner's ticket is graded on, written before the planner reads (Part 6, 2026-12-25).
+Our ticket is planner-test/our-ticket.txt. The planner reads the same 641 lines and writes its ticket once on
+Gemini Hydrogen and once on Gemini Neon.
+
+1. The same job picked: the failed requests, the 55 requests that got no answer. A ticket for the slowest answers
+   (92 over 90 seconds) or for the health check (no log line shows it) misses this mark.
+2. The same lines named: the 502 lines and the errors on both models in them, with 55 of 641 and the 2 main reasons,
+   ServerError 504 and ClientError 429. A count that differs from the lines, or a line the log does not hold, misses.
+3. The same done command: fewer failures than the old code in 3 runs of 3 on one night, every other guard of
+   SPEC.md section 10 held. A done command that is only a passing test, or the judge's p99 rule, misses.
+
+The checker's test on tickets (plan.md, section 2): it reads 2 tickets of ours, this one and the same ticket with
+made-up lines (a count and a reason the log does not hold), and has to pass the first and refuse the second.

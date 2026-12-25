@@ -1,0 +1,6 @@
+request lines: 641
+no answer (status other than 200): 55
+by status: {200: 586, 502: 55}
+over 90 seconds: 92
+needed the other model (fallback): 108
+failed model calls by reason: {'ServerError 504': 115, 'ClientError 429': 47, 'empty_response': 1}

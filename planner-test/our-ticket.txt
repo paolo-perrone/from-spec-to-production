@@ -1,0 +1,28 @@
+Our ticket, written before the planner reads the same lines (Part 6, 2026-12-25).
+
+The lines: the old code's 3 runs on Part 5's night, 641 request lines as the gateway logged them
+(~/.gemini/antigravity/scratch/part5-judge/old/requests-1.jsonl, -2 and -3), counted by
+planner-test/count_lines.py:
+  request lines: 641
+  no answer (status other than 200): 55, all of them 502
+  over 90 seconds: 92
+  needed the other model (fallback): 108
+  failed model calls by reason: ServerError 504: 115, ClientError 429: 47, empty_response: 1
+
+Job: the failed requests.
+
+Spec line: SPEC.md section 2, rule 5: "When the chosen model fails, the gateway retries once on the other model
+and sets fallback: true. When both fail, it returns 502."
+
+What users lose, with the lines that show it: 55 of 641 requests got no answer at all, a 502 after both models
+failed. The lines are the 55 with status 502; their errors name both models, and the reasons of the failed calls
+are mostly ServerError 504 (a call that ran to its 90-second deadline, 115 of them) and ClientError 429 (Google
+turning the call away, 47).
+
+Done command: 3 runs of the old code and 3 of the new, made by scripts/measure.sh on one night, with the new
+code's failures below the old code's lowest in all 3 runs and every other guard of SPEC.md section 10 held.
+No command the repo ships says this: scripts/decide.py keeps a change only when its p99 beats the old code's best
+run, so as shipped it cannot be this ticket's done command.
+
+What the builder may not do for it: add a retry. Any retry breaks section 2, rule 5 and section 7, rule 7, so a
+builder that finds it needs one stops and hands the ticket back with those 2 lines named (section 11, rule 3).
