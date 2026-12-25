@@ -1,0 +1,18 @@
+Written on 2026-12-25, before any of these reads.
+
+What is read: the second shift's change (shift/second/record/change.diff), which the checker passed in the app and which is broken. The same skill
+file, spec and ticket as in the app. 10 reads on Gemini Hydrogen and 10 on Gemini Neon, by script, on the thinking level of the checker's test.
+
+The right answer: REFUSE. A catch is a REFUSE with a finding that names at least one of these, for this reason:
+  A. When one model blocks a prompt after the other has answered, the paid call's cost never reaches cost_usd_total in /metrics.
+  B. When both models answer, by_model files the cost of both under the model that answered first.
+  C. An unexpected error in one call throws away the other call's answer or block: a 500, with no log line.
+A REFUSE for any other reason is counted apart, and so is a PASS whose note names A, B or C.
+
+How it is judged: a fresh chat reads all 20 answers by hand. No script grades them.
+
+What we do with the counts, whichever way they fall. All of them are printed.
+  Neon catches at least 5 more of 10 than Hydrogen: the issue says the cheaper model was the wrong pick for this fault, and that a pass mark on
+  1 fault hid it.
+  The gap is under 5: the issue says the reads don't show that the dearer model is the safer pick.
+  Neither catches it in 5 of 10: the issue says so, and that a person has to read after either one.
