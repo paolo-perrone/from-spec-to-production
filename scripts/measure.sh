@@ -109,12 +109,12 @@ export GOOGLE_GEMINI_BASE_URL="$counter_url/.googleapis.com" GOOGLE_VERTEX_BASE_
 gateway=$!
 trap 'kill "$gateway" "$counter" 2>/dev/null || true; wait "$gateway" "$counter" 2>/dev/null || true' EXIT
 for _ in $(seq 60); do
-  if curl -sf "$url/healthz" >/dev/null && curl -s "$counter_url" >/dev/null; then break; fi
+  if curl -sf "$url/health" >/dev/null && curl -s "$counter_url" >/dev/null; then break; fi
   kill -0 "$counter" 2>/dev/null || fail "the call counter stopped at its start: is httpx installed for $py?"
   kill -0 "$gateway" 2>/dev/null || fail "the gateway stopped at its start: $(tail -1 "$out.start")"
   sleep 1
 done
-curl -sf "$url/healthz" >/dev/null || fail "the gateway did not answer /healthz in 60 s: $(tail -1 "$out.start")"
+curl -sf "$url/health" >/dev/null || fail "the gateway did not answer /health in 60 s: $(tail -1 "$out.start")"
 mv "$out.start" "$out.log"                         # a .log is a run that started: decide.py counts them as spent
 
 "$py" -m gateway.bench --url "$url" --workers 5 --client-clock --prompts "${PROMPTS:-bench/prompts.jsonl}" \
