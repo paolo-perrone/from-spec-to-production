@@ -28,8 +28,14 @@ if text.count(cut) != 1:
 sys.stdout.write(text.replace(cut, ""))'
 }
 results() { python3 "$repo/shift/cut_results.py" "$1"; }  # PAGE: that page, piped in, without what a shift did, or a stop
-spec() {  # the spec without Part 5's verdict on its change, and without what the shifts did
-  without SPEC.md "; the night's change, not merged: with every call counted, an answer costs an estimated 11 to 17% more, over the 10% limit" | results SPEC.md
+spec() {  # the spec without Part 5's verdict on its change, and without what the shifts did, with the one sentence this shift's test needs
+  without SPEC.md "; the night's change, not merged: with every call counted, an answer costs an estimated 11 to 17% more, over the 10% limit" | results SPEC.md | python3 -c '
+import sys
+text, at = sys.stdin.read(), "a fake Gemini client and a fake clock."
+if text.count(at) != 1:
+    sys.exit("SPEC.md does not hold the sentence on the fake clock exactly once")
+# The repo keeps tests/test_second_call.py out of tests/, so its spec has no such sentence. The folders of this shift hold that test.
+sys.stdout.write(text.replace(at, at + " One file is the exception on the clock:\n`tests/test_second_call.py` times real calls of 2 seconds at most, because a fake clock can\x27t time 2 calls that run at once."))'
 }
 
 # The builder: the repo at that commit, less the paths above.
