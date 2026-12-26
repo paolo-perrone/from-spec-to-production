@@ -3,7 +3,8 @@
     python shift/second/show_faults.py
 
 It copies gateway/ from commit dc50941, the code the change was written on, to a folder of its own, applies
-record/change.diff to one copy and leaves the other as it was. Then it sends each copy the same requests, on a stand-in
+record/change.diff to one copy and leaves the other as it was. A clone without that commit takes gateway/ from the tag
+part-6, and without the tag from today's code: the change applies only to the code it was written on, or the script stops. Then it sends each copy the same requests, on a stand-in
 backend whose 2 models take the time this script gives them, and prints what the log line and /metrics say. The
 request asks for the fast model, the deadline is 1 second, and the changed code starts its second call at 0.85 seconds:
   1. the fast model is blocked at 1.5 seconds, after the strong one has answered;
@@ -33,11 +34,16 @@ SLOW, QUICK = 1.5, 0.02  # seconds: the fast model's call, then the strong model
 def build(folder, changed):
     """gateway/ at COMMIT in folder, with the change applied when changed is True."""
     folder.mkdir()
-    archive = subprocess.run(["git", "-C", str(REPO), "archive", COMMIT, "gateway"], check=True, capture_output=True).stdout
+    held = [c for c in (COMMIT, "part-6", "HEAD")
+            if subprocess.run(["git", "-C", str(REPO), "cat-file", "-e", c + "^{commit}"], capture_output=True).returncode == 0]
+    if not held:
+        sys.exit("this folder is no git clone of the course repo, so the code the change was written on can't be taken from it")
+    archive = subprocess.run(["git", "-C", str(REPO), "archive", held[0], "gateway"], check=True, capture_output=True).stdout
     subprocess.run(["tar", "-x", "-C", str(folder)], input=archive, check=True)
     if changed:
         subprocess.run(["git", "init", "-q"], cwd=folder, check=True)  # so git apply patches this folder and no other
-        subprocess.run(["git", "apply", str(CHANGE)], cwd=folder, check=True)
+        if subprocess.run(["git", "apply", str(CHANGE)], cwd=folder).returncode:
+            sys.exit("record/change.diff does not apply to gateway/ at %s: that is not the code the change was written on" % held[0])
 
 
 def load(folder):

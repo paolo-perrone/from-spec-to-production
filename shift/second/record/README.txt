@@ -18,5 +18,5 @@ The PASS was wrong. Our own runs afterwards, on a stand-in for Gemini and on cas
 covers all 3:
 1. When one model blocks a prompt after the other has answered, the log line holds the cost of the paid call and /metrics holds $0.
 2. When both models answer, /metrics files the cost of both calls under the model that answered first.
-3. When one call raises an error the backend doesn't know, the reply is a 500 with no log line. The old code answered 200. It should be rare,
-   because the Gemini backend turns the client's errors into its own.
+3. When the second call raises an error the backend doesn't know, the reply is a 500 with no log line. The old code made no second call
+   there and answered 200. It should be rare, because the Gemini backend turns the client's errors into its own.
