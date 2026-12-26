@@ -176,3 +176,106 @@ def test_it_says_in_one_line_why_it_cannot_judge(repo, tmp_path):
                               (repo, [diff, "--at", "nowhere"], "has no commit nowhere"), (other, [diff], "none of the files this diff changes")]:
         code, out = run(folder, *args)
         assert code == 2 and out.startswith("Can't judge: ") and why in out and out.count("\n") == 1, out
+
+
+def bodies(folder, *args):
+    """(exit code, stdout, stderr, {name: (label, body)}) of --bodies"""
+    r = subprocess.run([sys.executable, str(SCRIPT), *map(str, args), "--bodies"], cwd=folder, capture_output=True, text=True, encoding="utf-8")
+    assert "Traceback" not in r.stderr, r.stderr
+    return r.returncode, r.stdout, r.stderr, pasted_functions(r.stdout)
+
+
+def pasted_functions(text):
+    parts = re.split(r"^(\S+), line (\d+):\n", text, flags=re.M)[1:]
+    return {re.search(r"(?:def|function) (\w+)", code)[1]: (f"{file}:{line}", code.strip("\n")) for file, line, code in zip(parts[::3], parts[1::3], parts[2::3])}
+
+
+def test_bodies_prints_record_metrics_for_the_plain_diff_of_the_0_dollar_change():
+    code, out, err, got = bodies(ROOT, ZERO / "record" / "change.diff", "--at", "927aae2")
+    assert code == 1 and out.startswith("\n" + make_inputs.TITLE + "\n\ngateway/app.py, line 51:\ndef _compute_cost_usd(") and called_functions.TITLE == make_inputs.TITLE
+    assert "\n\ngateway/app.py, line 121:\n    def _record_metrics(\n" in out and out.endswith("\n") and not out.endswith("\n\n")
+    assert got["_record_metrics"][1].endswith('metrics["cost_usd_total"] += cost_usd')
+    assert set(got) == {"_compute_cost_usd", "_log_request", "_json_response", "_record_metrics", "other_model"} and set(listed(err)) == {"generate", "clock"}
+    assert "Bodies printed: 5. Left to you: 2." in err and "a body may be old and its line number off: gateway/app.py in 927aae2" in err
+
+
+# of the functions make_inputs.py pasted, those --bodies leaves to the reader, because the repo defines the name more than once
+LEFT = {"1": {"generate"}, "2": {"from_env"}, "4": {"generate"}, "8": {"generate"}}
+
+
+@pytest.mark.parametrize("n", make_inputs.CHANGES)
+def test_bodies_prints_the_same_text_we_pasted_after_our_8_changes(tmp_path, n):
+    base, plain, _, _ = make_inputs.CHANGES[n]
+    diff, _, pasted = (ROOT / "starter-test" / "changes" / make_inputs.NAMES.get(n, Path(plain).name)).read_text(encoding="utf-8").partition("\n" + make_inputs.TITLE)
+    (tmp_path / "change.diff").write_text(diff + "\n", encoding="utf-8")
+    _, out, err, got = bodies(ROOT, tmp_path / "change.diff", "--at", base)
+    ours = pasted_functions(pasted)
+    assert {name: code for name, (_, code) in got.items()} == {name: code for name, (_, code) in ours.items() if name not in LEFT.get(n, set())}
+    assert set(listed(err)) == LEFT.get(n, set()) | EXTRA.get(n, set()) and bool(out) == bool(got)
+    (tmp_path / "change.diff").write_text(diff + "\n" + out, encoding="utf-8")
+    code, out, err, got = bodies(ROOT, tmp_path / "change.diff", "--at", base)
+    assert out == "" and set(listed(err)) == LEFT.get(n, set()) | EXTRA.get(n, set())
+
+
+def test_bodies_can_be_appended_to_the_diff_it_reads(repo):
+    diff = change(repo, {"a.py": "x = 1\n", "b.js": "class A {\n  render(x) {\n    return 'é'\n  }\n}\n"}, {"a.py": "x = a.render(1)\n"})
+    before, command = diff.read_text(encoding="utf-8"), f'"{sys.executable}" "{SCRIPT}" "{diff}" --bodies >> "{diff}"'
+    r = subprocess.run(command, shell=True, cwd=repo, capture_output=True, text=True, encoding="utf-8")
+    after = before + f"\n{called_functions.TITLE}\n\nb.js, line 2:\n  render(x) {{\n    return 'é'\n  }}\n"
+    assert r.returncode == 1 and diff.read_text(encoding="utf-8") == after, r.stderr
+    assert "Called on an object, so check that it is the right one: render at b.js:2" in r.stderr
+    r = subprocess.run(command, shell=True, cwd=repo, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0 and diff.read_text(encoding="utf-8") == after and "1 the diff shows" in r.stderr
+
+
+def test_bodies_come_from_the_commit_or_from_the_files_of_now(repo):
+    diff = change(repo, {"a.py": "x = 1\n", "b.py": "def cost():\n    return 1\n"}, {"a.py": "x = cost()\n"})
+    (repo / "b.py").write_text("\n\ndef cost():\n    return 2\n")
+    assert bodies(repo, diff, "--at", "HEAD")[3] == {"cost": ("b.py:1", "def cost():\n    return 1")}
+    _, _, err, got = bodies(repo, diff)
+    assert got == {"cost": ("b.py:3", "def cost():\n    return 2")} and "may be old" not in err
+    assert "may be old" in bodies(repo, diff, "--at", "HEAD^")[2]
+    assert git(repo, "status", "--porcelain").split() == ["M", "b.py"]
+
+
+def test_bodies_sets_tests_aside_and_leaves_two_definitions_to_the_reader(repo):
+    one = "def cost():\n    return 1\n"
+    diff = change(repo, {"a.py": "x = 1\n", "z/b.py": one, "tests/c.py": one}, {"a.py": "x = cost()\n"})
+    assert bodies(repo, diff)[3] == {"cost": ("z/b.py:1", one.strip())}
+    diff = change(repo, {"a.py": "x = 1\n", "y.py": one}, {"a.py": "x = cost()\n"})
+    code, out, err, _ = bodies(repo, diff)
+    assert code == 1 and out == "" and listed(err) == {"cost": ["y.py:1", "z/b.py:1", "tests/c.py:1"]}
+    git(repo, "rm", "-q", "y.py", "z/b.py")
+    code, out, err, _ = bodies(repo, diff)
+    assert code == 1 and out == "" and listed(err) == {"cost": ["tests/c.py:1"]}
+    old = {"a.py": "class A:\n    def save(self):\n        return 1\n\n    def go(self, db):\n        return 1\n", "b.py": "class B:\n    def save(self):\n        return 2\n"}
+    diff = change(repo, old, {"a.py": old["a.py"].replace("db):\n        return 1", "db):\n        return db.save()")}, "-W")
+    assert bodies(repo, diff)[1] == ""      # the diff shows one save, and b.py holds another
+
+
+def test_the_listing_shows_the_3_nearest_places_and_counts_the_rest(repo):
+    one = "def cost():\n    return 1\n"
+    places = ["a/deep/other.py", "a/far/x.py", "b/x.py", "a/deep/test_x.py", "c/x.py"]
+    diff = change(repo, {"a/deep/a.py": "x = 1\n", **dict.fromkeys(places, one)}, {"a/deep/a.py": "x = cost()\n"})
+    code, out = run(repo, diff)
+    assert listed(out) == {"cost": ["a/deep/other.py:1", "a/far/x.py:1", "b/x.py:1"]} and "\n   and 2 more places\n" in out
+    git(repo, "rm", "-q", "c/x.py")
+    assert "\n   and 1 more place\n" in run(repo, diff)[1]
+
+
+def test_what_a_test_path_is():
+    for path in ["test_a.py", "a/test_b.py", "a/b_test.go", "tests/a.py", "a/tests/b/c.py", "conftest.py", "a/fakes/b.py", "a/fakes.py", "a.spec.ts", "a/b.test.js", "src/test/A.java"]:
+        assert called_functions.is_test(path), path
+    for path in ["a.py", "latest/a.py", "contest.py", "a/attest_b.py", "checker-test/a.py", "spec.py", "testing.py"]:
+        assert not called_functions.is_test(path), path
+
+
+@pytest.mark.parametrize("ext, text, first, last", [
+    (".py", "@cache\n@retry(\n    times=2,\n)\ndef f():\n    return 1\n\n\nx = 1", 1, 6), (".py", "x = 1\ndef f(\n    a,\n):\n    return a\ny = 2", 2, 5),
+    (".js", "function f() {\n  return 1\n}\nx()", 1, 3), (".go", "func f() {\n\treturn\n}", 1, 3), (".rb", "def f\n  1\nend\nx", 1, 3), (".c", "int f(int a)\n{\n  return a;\n}\n", 1, 4),
+    (".py", "def f():\n    a = 1\n# a remark\n    return a", 0, 0), (".py", 'def f():\n    return """a\nb"""\n', 0, 0), (".rs", "fn f<T>(a: T)\nwhere\n    T: X,\n{\n    a\n}", 0, 0),
+])
+def test_a_body_is_whole_or_left_to_the_reader(ext, text, first, last):
+    lines = text.split("\n")
+    k = next(i for i, line in enumerate(lines) if called_functions.defines(line, ext) == "f")
+    assert called_functions.to_paste(lines, k, ext) == ((first, "\n".join(lines[first - 1:last])) if first else None)

@@ -1,15 +1,26 @@
 #!/usr/bin/env python3
 """List the functions a change calls that its diff doesn't show, so you can paste them after it. It calls no model and changes no file.
 
-    python3 scripts/called_functions.py change.diff --at COMMIT
+    python3 scripts/called_functions.py change.diff --at COMMIT                            list them
+    python3 scripts/called_functions.py change.diff --at COMMIT --bodies                   print the bodies to paste, and look at them
+    python3 scripts/called_functions.py change.diff --at COMMIT --bodies >> change.diff    add them to the diff. One > would empty it
 
 Run it inside your own git repo. COMMIT is the one that holds the change, because the script looks there for each function. Without
 --at it looks in your files as they are now.
 
 It takes the lines the diff adds and finds every name before an opening parenthesis. For each name the diff doesn't define, or defines
-without its whole body, it prints the line that calls it and every place your repo defines it. A name your repo never defines, such as
-a built-in or a library's function, is only counted. Paste the bodies your checker needs at the end of the diff. When you run it again,
-it counts them as shown.
+without its whole body, it prints the line that calls it and the 3 nearest places your repo defines it, those in tests last. Search your
+repo for the name to see the others. A name your repo never defines, such as a built-in or a library's function, is only counted.
+
+--bodies prints the whole body of each listed name that your repo defines once outside its tests, in the form our own reads used:
+
+    Functions the new lines call, from the same code:
+
+    gateway/app.py, line 121:
+    def _record_metrics(...
+
+Only that text goes to stdout. The names it leaves to you go to stderr, with their places: open them, and paste the right body under a
+label of the same form, or none. When you run it again, it counts every pasted function as shown.
 
 It reads text, one line at a time, and knows the common forms of Python, JavaScript, TypeScript, Go, Rust, Ruby, Java, C, C++ and C#.
 We ran it on whole changes in Python only. For the other languages we tried single lines. It works by name alone, so it gets these wrong:
@@ -24,11 +35,15 @@ We ran it on whole changes in Python only. For the other languages we tried sing
     f = save, the call f() names no function of yours. An import under another name, such as import save as f, it follows.
   - It may take a word in a docstring or a long comment for a call.
   - It doesn't follow the calls inside a function you paste.
+  - --bodies goes by name too. When your repo defines one get, a dict's x.get() prints it. It names each body printed for such a call, so
+    you can check it. It finds the end of a function by indentation, and leaves you the ones that look cut short.
+  - With a COMMIT that doesn't hold the change, a body may be the old one. It warns you when a changed file differs there.
 
 Exit code 0: nothing is missing. 1: it lists something. 2: it could not judge, and says why.
 Python 3.11 or later and git, nothing else to install.
 """
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -40,6 +55,7 @@ JS = set(".js .jsx .mjs .cjs .ts .tsx .mts .cts .vue .svelte".split())
 TYPED = set(".java .c .h .cc .cpp .cxx .hpp .hh .cs .m .mm .dart".split())     # int name(...) { defines a function
 NO_CALL = set("""if elif else for foreach while until unless switch case when match catch except return yield await async with in not and or is
     assert del raise throw new delete typeof sizeof lambda function func fn def class""".split())
+TITLE = "Functions the new lines call, from the same code:"      # what --bodies prints first
 WORD = r"[^\W\d][\w$]*|\$[\w$]*"
 MODIFIER = r"(?:(?:export|default|async|public|private|protected|internal|static|final|abstract|override|pub(?:\([^)]*\))?|unsafe|const|open|suspend|inline|data|sealed|partial|declare)\s+)*"
 KEYWORD = re.compile(rf"\s*{MODIFIER}(?:(?:def[pm]?|class|function|func|fn|fun|sub|struct|interface|trait|enum|record|macro_rules!)(?=[\s*(])|#\s*define\s)"
@@ -62,6 +78,11 @@ def git(*args):
 
 def kind(path):
     return PurePosixPath(path).suffix.lower()
+
+
+def is_test(path):
+    """Whether the path is a test, or a fake that tests use."""
+    return bool(re.search(r"(?:^|/)(?:(?:tests?|__tests__|fakes)(?:/|$)|(?:conftest|fakes)\.|test_)|(?:_test|\.test|\.spec)\.[^/]*$", path))
 
 
 def defines(line, ext):
@@ -156,12 +177,34 @@ def body(lines, k):
     return size, False
 
 
+def to_paste(lines, k, ext):
+    """(the first line, the whole function that starts at line k), with its decorators and closing brace. None when it looks cut short."""
+    pad = lines[k][:len(lines[k]) - len(lines[k].lstrip())]
+    end = k + body(lines, k)[0]
+    text, rest = lines[k:end], [x for x in lines[end:] if x.strip()]
+    if rest and (rest[0].startswith(pad + "}") or rest[0].rstrip() == pad + "end"):
+        text.append(rest[0])
+    elif re.match(pad + r"\s", next((x for x in rest if not x.lstrip().startswith(("#", "//"))), "")):
+        return None         # a comment further left than the code cut it
+    first = j = k
+    while j and re.match(pad + r"(?:@|[)\]]|\s+\S)", lines[j - 1]):       # a decorator may take several lines
+        j -= 1
+        first = j if lines[j].startswith(pad + "@") else first
+    text = "\n".join(lines[first:k] + text)
+    if (any(text.count(a) != text.count(b) for a, b in ("()", "[]", "{}")) or any(text.count(q) % 2 for q in ('"""', "'''", "`"))
+            or ext not in HASH and "{" not in text and "=>" not in text):
+        return None
+    return first + 1, text
+
+
 def shown(hunks, tree, pasted_kind):
     """{name: {file: whether the diff shows its whole body there}}. Code pasted after the diff has no file, and is taken as whole."""
     out = {}
     for file, rows in hunks:
         lines = [text for _, text, _ in rows]
         for k, line in enumerate(lines):
+            if not file and (label := re.fullmatch(r"(\S.*), line \d+:", line)):
+                pasted_kind = kind(label[1])
             if not (name := defines(line, kind(file) if file else pasted_kind)):
                 continue
             size, closed = body(lines, k)
@@ -178,9 +221,11 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("diff", help="the file git diff -W made")
     p.add_argument("--at", metavar="COMMIT", help="look for each function in this commit, not in your files as they are now")
+    p.add_argument("--bodies", action="store_true", help="print the bodies to add at the end of the diff, and the rest to stderr")
     a = p.parse_args(argv)
     for out in (sys.stdout, sys.stderr):
         out.reconfigure(errors="replace")
+    report = sys.stderr if a.bodies else sys.stdout
     hunks = read_diff(a.diff)
     top = git("rev-parse", "--show-toplevel")
     if top.returncode:
@@ -229,19 +274,36 @@ def main(argv=None):
             if kind(file) not in NOT_CODE and (name := defines(line, kind(file))) in missing and not whole.get(name, {}).get(file):
                 missing[name].append((file, int(at)))
     listed = {n: places for n, places in missing.items() if places}
+    bodies = {}
     for name, places in listed.items():
         file, at, line = called[name][0]
-        more = len(called[name]) - 1
-        print(name + ("" if name not in whole else f"   (the diff shows another {name})" if any(whole[name].values()) else "   (the diff shows only a part of it)"))
-        print(f"   called at {file}:{at}: {line}" + (f"   and on {more} more line{'s' * (more > 1)}" if more else ""))
-        places.sort(key=lambda x: (x[0] != file, x[0].split("/")[0] != file.split("/")[0]))     # the nearest to the call first
-        print("\n".join(f"   defined at {f}:{n}" for f, n in places))
+        near = file.split("/")[:-1]
+        places.sort(key=lambda x: (is_test(x[0]), x[0] != file, -len(os.path.commonprefix([near, x[0].split("/")[:-1]]))))     # the nearest to the call first
+        real = [x for x in places if not is_test(x[0])]
+        if a.bodies and len(real) == 1 and not any(ok and not is_test(f) for f, ok in whole.get(name, {}).items()):
+            f, n = real[0]
+            if got := to_paste(tree(f), n - 1, kind(f)):
+                bodies[f, got[0]] = (name, got[1])
+                continue
+        more, hidden = len(called[name]) - 1, len(places) - 3
+        print(name + ("" if name not in whole else f"   (the diff shows another {name})" if any(whole[name].values()) else "   (the diff shows only a part of it)"), file=report)
+        print(f"   called at {file}:{at}: {line}" + (f"   and on {more} more line{'s' * (more > 1)}" if more else ""), file=report)
+        print("\n".join(f"   defined at {f}:{n}" for f, n in places[:3]) + (f"\n   and {hidden} more place{'s' * (hidden > 1)}" if hidden > 0 else ""), file=report)
     print(f"{len(listed)} called name{'s' * (len(listed) != 1)} to look up, out of {len(called)}. {sum(n in whole for n in called if n not in listed)} the diff shows. "
-          f"{sum(n not in whole for n in called if n not in listed)} this repo doesn't define, such as built-ins and libraries.")
+          f"{sum(n not in whole for n in called if n not in listed)} this repo doesn't define, such as built-ins and libraries.", file=report)
     if skipped := [f for f in files if kind(f) in NOT_CODE]:
-        print(f"Not read, because they hold no code: {', '.join(skipped)}")
-    if listed:
-        print(f"The places are in {where}. Paste the bodies your checker needs at the end of {a.diff}.")
+        print(f"Not read, because they hold no code: {', '.join(skipped)}", file=report)
+    if listed and not a.bodies:
+        print(f"The places are in {where}. Paste the bodies your checker needs at the end of {a.diff}. --bodies prints those with one place outside the tests.")
+    if a.bodies:
+        print(f"Bodies printed: {len(bodies)}. Left to you: {len(listed) - len(bodies)}. They are in {where}.", file=report)
+        if check := [f"{name} at {f}:{n}" for (f, n), (name, _) in bodies.items() if name in on_other]:
+            print(f"Called on an object, so check that it is the right one: {', '.join(check)}", file=report)
+        if differs := sorted({f for f, rows in hunks if f in files for at, text, added in rows if added and tree(f)[at - 1:at] != [text]}):
+            print(f"Not the code this diff leaves, so a body may be old and its line number off: {', '.join(differs)} in {where}", file=report)
+    if bodies:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(f"\n{TITLE}\n" + "".join(f"\n{f}, line {n}:\n{text}\n" for (f, n), (_, text) in sorted(bodies.items())), end="")
     return 1 if listed else 0
 
 
