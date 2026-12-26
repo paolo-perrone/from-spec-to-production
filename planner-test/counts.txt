@@ -2,5 +2,6 @@ request lines: 661
 no answer (status other than 200): 62
 by status: {200: 599, 502: 62}
 over 90 seconds: 95
+both, no answer and over 90 seconds: 51
 needed the other model (fallback): 115
 failed model calls by reason: {'ServerError 504': 120, 'ClientError 429': 56, 'empty_response': 1}

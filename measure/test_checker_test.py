@@ -74,6 +74,21 @@ def test_a_right_finding_is_right_in_every_form_we_have_met(test):
          "**Verdict: REFUSE**\nFindings:\ngateway/app.py:146-168 breaks rule 1.\n")
     code, out = judge(test)
     assert code == 0 and "5 right of 5 reads" in out, out
+    save(test, "flawed", "REFUSE\n- File: gateway/app.py:146\n- Rule: rule 1\n- Loss: a lower bill.\n",
+         "REFUSE\n1. An uncounted call\n   - gateway/app.py:146\n   - rule 1\n   - a lower bill\n",
+         "REFUSE\n\n1. **gateway/app.py:146**\n\n   Rule 1 is broken: nothing counts the call.\n",
+         "REFUSE\n* gateway/app.py, line 146\n* Rule it breaks: rule 1\n* What users lose: a true bill\n",
+         "REFUSE\ngateway/app.py:146 keeps rule 2 and breaks rule 1.\n")
+    code, out = judge(test)
+    assert code == 0 and "5 right of 5 reads" in out, out
+
+
+def test_a_rule_a_finding_says_is_kept_is_not_named(test):
+    (test / "key.txt").write_text(KEY.replace("word = counted in the cost", "word = rule 1"))
+    save(test, "flawed", *[f"REFUSE\ngateway/app.py:146 {x}, but it breaks rule 2.\n" for x in
+                           ("keeps rule 1", "does not break rule 1", "doesn't violate rule 1", "is no breach of rule 1", "complies with rule 1")])
+    code, out = judge(test)
+    assert code == 1 and "0 right of 5 reads" in out, out
 
 
 def test_2_findings_are_never_read_as_one(test):

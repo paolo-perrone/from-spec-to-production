@@ -3,7 +3,7 @@
 Part 6's checker read 7 changes whose answers we wrote down before its first read: 4 flawed and 3 good, 2 of them held back until its
 skill file was final. It read each change 5 times on Gemini Hydrogen and 5 times on Gemini Neon, by script.
 
-All 70 reads were right, so both models pass, and the checker runs on the cheaper one, Gemini Hydrogen. Change 1 was refused for its
+It got 7 changes of 7 right on both models, in all 70 reads, so both models pass, and the checker runs on the cheaper one, Gemini Hydrogen. Change 1 was refused for its
 uncounted call in 10 of 10 reads with the rule on each model, and in 0 of 10 without it. All 128 reads cost $13.78, the 70 graded ones
 $5.88 ([docs/measurements.md](../docs/measurements.md)). The test shows that the checker applies the rules we wrote, not that it finds a
 fault no rule names. For 2 of the 4 flawed changes, the planted flaw (change 3) and the request id (change 6), the ticket quotes the rule

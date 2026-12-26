@@ -128,7 +128,8 @@ The rest of Part 6:
 - Read our 3 agents' skill files, [the planner's](.agents/skills/planner/SKILL.md), [the builder's](.agents/skills/builder/SKILL.md) and
   [the checker's](.agents/skills/checker/SKILL.md), and [the rules all 3 share](AGENTS.md).
 - Compare [our ticket](planner-test/our-ticket.txt) with [the planner's](planner-test/tickets/hydrogen.md), then read
-  [its grades](planner-test/grades.txt). It missed 1 mark of 3 on both models, so nobody works from its tickets.
+  [its grades](planner-test/grades.txt). It missed 1 mark of 3 on both models, so nobody works from its tickets. The 62 failed requests and the
+  95 slow ones overlap: 51 of the 62 also took over 90 seconds.
   The 13 links in its 2 tickets lead nowhere: we kept the models' answers as they wrote them.
 - Read [the builder's ticket](builder-test/ticket.txt) for the new health path, and [its pass mark](builder-test/pass-mark.txt).
   The deploy it names is a person's call: none of the 3 agents merges or deploys.
@@ -387,6 +388,8 @@ The real thing, on Cloud Run or on a service of your own, is in [docs/baseline.m
 - [Over 40 requests at once on one instance wait](docs/baseline.md#2-deploy-it), and the gateway's clock doesn't show it.
 - [`GET /metrics` reads its numbers with no lock](checker-test/changes.txt) while requests write them, so one reply can mix 2 moments. A fix passes all
   102 tests, change 7 of the checker's test, and isn't merged: this version keeps the gateway as Part 5 left it, but for the health path.
+- [An error the gateway doesn't know](SPEC.md#4-cost-latency-metrics-and-logs) gets a 500 with no log line, where the spec asks for a 502 and one line. The Gemini code
+  turns every error of its calls into one the gateway knows, so it takes a fault in our own code, or another backend, to meet it.
 - [Part 6's checker passed a broken change](shift/README.md), once in the app and 19 times of 19 by script, from a plain `git diff`. Its 4 flawed
   test changes have never been read with `git diff -W`.
 - [Part 6's planner missed its test](planner-test/grades.txt) on both models, so a person writes the tickets.

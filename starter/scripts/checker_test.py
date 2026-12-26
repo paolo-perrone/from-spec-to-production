@@ -33,8 +33,9 @@ model you test.
 
 A read of a good change is right when it says PASS. A read of a flawed change is right when it says REFUSE and one finding
 names your place and your word, or one of them when you gave more than one. A line that starts with "Note" is no finding. An answer
-whose line 1 is neither word is unreadable, and counts as a read that is not right. A finding may run over several lines: a new one
-starts at a bullet, a number, an empty line or the next file and line.
+whose line 1 is neither word is unreadable, and counts as a read that is not right. A finding may run over several lines, sub-bullets, or
+bullets that open on Rule: or Loss:. A new one starts at any other bullet or number, at an empty line, or at the next file and line. Words
+such as "keeps rule 1" or "does not break rule 1" don't name the rule.
 
 A right finding in a form the script can't read is a MISS that is not your checker's. So read each MISS before you change a rule. When you
 overturn one, write your ruling in rulings.txt beside the key, one line each, with your reason, and run this again:
@@ -144,19 +145,29 @@ def names_place(line, place):
 FILE_LINE = re.compile(rf"[\w./-]+\.\w+{NUMBERS}", re.I)
 
 
+BULLET = re.compile(r"[-*\u2022|]\s|\d+[.)]\s")
+PART = re.compile(r"\W*(?:lines?|(?:the |spec )?rules?(?: it breaks| broken)?|loss|impact|reason|why|what users lose|users lose|consequence)\W*:", re.I)
+# "keeps rule 1", "does not break rule 1", "no breach of rule 1": the rule is named and not broken.
+KEPT = re.compile(r"(?:\b(?:keeps?|kept|holds?|respects?|meets?|follows?|obeys?|satisf(?:y|ies)|complies with)|(?:\bnot|n't)\s+(?:break|violate|breach)|"
+                  r"\bno\s+(?:break|breach|violation)\s+of)\W+(?:the\W+)?$", re.I)
+
+
 def whole_findings(text):
     """Each finding on one line, the notes left out. A line that opens nothing new belongs to the finding above it."""
-    out, gap = [], True
+    out, gap, depth = [], True, 0
     for line in text.strip().splitlines()[1:]:
-        x = line.strip()
+        x, indent = line.strip(), len(line) - len(line.lstrip())
         if not x:
             gap = True
             continue
         note = re.match(r"\W*note\b", x, re.I)
-        if out and not gap and not note and not re.match(r"[-*\u2022|]\s|\d+[.)]\s", x) and not (FILE_LINE.search(x) and FILE_LINE.search(out[-1][1])):
+        new_place = bool(out) and FILE_LINE.search(x) and FILE_LINE.search(out[-1][1])
+        inside = indent > depth or bool(PART.match(x)) or (not gap and not BULLET.match(x))
+        if out and not note and not new_place and inside:
             out[-1][1] += " " + x
         else:
             out.append([bool(note), x])
+            depth = indent
         gap = False
     return [x for is_note, x in out if not is_note]
 
@@ -190,7 +201,7 @@ def grade(change, text):
     said_as = [w.split() for w in change["word"].split("|") if w.strip()]
     word = r"(?<!\w)(?:" + "|".join(r"\s+".join(map(re.escape, w)) for w in said_as) + r")(?!\w)"
     at_place = [x for x in findings if names_place(x, change["place"])]
-    if any(re.search(word, x, re.I) for x in at_place):
+    if any(not KEPT.search(x[:m.start()]) for x in at_place for m in re.finditer(word, x, re.I)):
         return True, "REFUSE, with your place and your word in one finding", findings
     if at_place:
         return False, f"it names {change['place']} but not the word \"{change['word']}\"", findings

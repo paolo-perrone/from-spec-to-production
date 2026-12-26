@@ -18,3 +18,13 @@ jobs:
       # Once agents work side by side, each on a branch of its own (README, "Check your agents' branches before you merge").
       # It needs the whole history: give actions/checkout "with: fetch-depth: 0", and name the agent whose pull request this is:
       # - run: python3 scripts/merge_check.py --agent cache
+      # Once you have a checker (README, "Test a checker on 2 changes of yours"): make the diff it reads for each pull request, whole
+      # functions shown, and keep it with the run, so nobody makes it by hand. It needs the whole history too. The read itself stays yours to
+      # start: we have run no checker from CI.
+      # - if: github.event_name == 'pull_request'
+      #   run: git diff -W "origin/${{ github.base_ref }}...HEAD" > change.diff
+      # - if: github.event_name == 'pull_request'
+      #   uses: actions/upload-artifact@v4
+      #   with: {name: change-for-the-checker, path: change.diff}
+      # And when your key, your rules or your checker's file changes, grade the answers you saved again. Commit all 3 with the answers first:
+      # - run: python3 scripts/checker_test.py checker-test/key.txt checker-test/answers
