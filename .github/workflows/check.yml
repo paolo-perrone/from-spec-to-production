@@ -96,7 +96,7 @@ jobs:
       - name: Part 6's numbers come out again from the saved reads and log lines, as docs/measurements.md says
         run: |  # one number a line, never joined by &&, so each one stops the step when it moves
           python -m pytest checker-test -q -p no:cacheprovider | tee ../checker-tests.txt
-          grep -q "^52 passed" ../checker-tests.txt
+          grep -q "^53 passed" ../checker-tests.txt
           python checker-test/grade_reads.py checker-test/reads/reads.jsonl | tee ../reads.txt
           test "$(grep -cE "(caught|passed) in 5 of 5" ../reads.txt)" -eq 14  # 7 changes on 2 models, 5 right reads each: 70
           for model in hydrogen neon; do
