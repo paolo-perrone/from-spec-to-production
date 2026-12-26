@@ -329,6 +329,13 @@ def test_uncommitted_files_and_a_skill_without_its_named_lines_are_refused(tmp_p
     assert "exactly once" in capsys.readouterr().out
 
 
+def test_the_checker_file_is_the_one_the_70_graded_reads_got():
+    """70 of 70 holds for this text of the file only. After a change to it, make the reads again (they are paid) or put the old text back."""
+    rows = [json.loads(line) for line in (r.HERE / "reads/reads.jsonl").read_text(encoding="utf-8").splitlines()]
+    graded = [row["skill"] for row in rows if row["stage"] in ("first", "held-back")]
+    assert len(graded) == 70 and set(graded) == {r.sha(SKILL)}
+
+
 def test_the_spec_the_reads_get_holds_the_2_lines_changed_by_hand():
     spec = (r.HERE / "SPEC-as-read.md").read_text(encoding="utf-8")
     assert "after a wait the code derives from" in spec and "A\n   call the request started and did not wait for breaks this rule" in spec

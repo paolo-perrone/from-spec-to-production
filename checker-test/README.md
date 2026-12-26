@@ -19,4 +19,6 @@ Grade the saved reads again, for $0, with no model called: `python checker-test/
 - [reports/](reports/): the authors' own reports. Only one way of reading change 1 sends one
 - [reads/](reads/): every answer with its tokens and cost, the grades, each skill file used, and 3 reads made in the app
 - [run_reads.py](run_reads.py) makes the reads, each a paid Gemini call. [grade_reads.py](grade_reads.py) grades them
-- [test_reads.py](test_reads.py) tests the grading, and [test_count_reads.py](test_count_reads.py) the count of the second shift's reads
+- [test_reads.py](test_reads.py) tests the grading, and fails when [the checker's skill file](../.agents/skills/checker/SKILL.md) is no longer the one the 70 reads got.
+  CI runs it at every change
+- [test_count_reads.py](test_count_reads.py) tests the count of the second shift's reads
