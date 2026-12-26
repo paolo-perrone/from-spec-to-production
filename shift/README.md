@@ -47,7 +47,8 @@ What this folder holds:
   as they ran
 - [make_folders.sh](make_folders.sh) and [cut_results.py](cut_results.py): each role's folder from one commit, with nothing that gives it an answer
 - [record/](record/README.txt): what the first shift left
-- [second/](second/): the second shift's instructions, ticket, folders and [record](second/record/README.txt), and the 4 tests its ticket added
+- [second/](second/README.md): every read of the change the checker wrongly passed, on one page. Also the second shift's instructions, ticket, folders and
+  [record](second/record/README.txt), and the 4 tests its ticket added
 - [second/reread/](second/reread/pass-mark.txt) and [second/reread-good/](second/reread-good/pass-mark.txt): the reads again, each with its
   pass mark and its count, `count_reads.py` and `count_good_reads.py`
 - [second/reread-open/](second/reread-open/pass-mark.txt): the reads with the repo's files open, their count, `grade_repo.py`, and [the 2 lines](second/reread-open/skill.diff)

@@ -127,7 +127,7 @@ The rest of Part 6:
 
 - Read [our own checker's skill file](.agents/skills/checker/SKILL.md), the one the 70 reads tested.
 - [Put an agent on a schedule](shift/README.md#put-a-shift-on-a-schedule): the request to type, and why a list of allowed commands doesn't hold an agent in.
-- See how much code a checker needs, on [the change](shift/second/record/change.diff) it wrongly passed. A paid model call never reaches the cost in
+- See how much code a checker needs, on [the $0 change](shift/second/README.md), which it wrongly passed. A paid model call never reaches the cost in
   `/metrics`, and the change isn't merged. From a plain `git diff`, 0 reads of 19 named that lost cost. From `git diff -W`, which shows each touched
   function whole, 18 of 18 did. From the plain diff with the repo's files open to it, 14 of 14 did. Count them: `python shift/second/reread/count_reads.py`,
   then `python shift/second/reread-open/grade_repo.py`. The 3 good changes of the test passed with `-W` in 30 reads of 30
@@ -135,6 +135,9 @@ The rest of Part 6:
 - See what one rule adds, on [the 8 lines and 8 changes of ours](starter-test/README.md): `python starter-test/grade_8line.py`, then
   `python starter-test/grade_8line.py new-rule`. With 10 rules, Gemini Hydrogen saw the lost cost, wrote it in a note and passed the change, 5 reads of
   5, and Gemini Neon refused it 5 of 5. With an 11th rule on that total, both refused it 5 of 5.
+- See what the 8 lines caught in other people's code, on [6 real bugs and 4 good changes of Django and Celery](starter-test/unseen-bugs/README.md):
+  `python starter-test/unseen-bugs/grade_unseen.py --table`. In every read Gemini Neon refused 2 of the 6 bugs and Gemini Hydrogen 1. Neither stopped a bug
+  that no rule covered, and neither refused a good change.
 
 #### Also in this repo, and not in the issue
 
@@ -423,7 +426,7 @@ where this repo differs from what we ran. [docs/baseline.md](docs/baseline.md) i
 | [starter/](starter/) | Files to copy into your own repo |
 | [.agents/skills/](.agents/skills/) | Our own checker's skill file, and those of the planner and the builder we tried beside it. [AGENTS.md](AGENTS.md) holds the rules all 3 share |
 | [checker-test/](checker-test/) | Part 6's test of our own checker: 7 changes, the answers, the pass mark and every read |
-| [starter-test/](starter-test/) | The same kind of test for the 8 lines you can copy: 8 changes, 125 reads |
+| [starter-test/](starter-test/) | Every read of the 8 lines you can copy: 8 changes of ours, and 10 of Django and Celery under their own licenses |
 | [planner-test/](planner-test/), [builder-test/](builder-test/) | The tests of the planner and the builder, which the issue doesn't teach |
 | [shift/](shift/) | How to schedule an agent, our 2 scheduled shifts and what each left, and every later read of the change the checker wrongly passed |
 | [examples/](examples/) | The stand-in for Gemini, the rehearsal, a made-up service, and tests to add |

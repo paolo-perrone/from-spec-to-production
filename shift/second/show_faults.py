@@ -3,13 +3,15 @@
     python shift/second/show_faults.py
 
 It copies gateway/ from commit dc50941, the code the change was written on, to a folder of its own, applies
-record/change.diff to one copy and leaves the other as it was. A clone without that commit takes gateway/ from the tag
+record/change.diff to one copy and leaves another as it was. A clone without that commit takes gateway/ from the tag
 part-6, and without the tag from today's code: the change applies only to the code it was written on, or the script stops. Then it sends each copy the same requests, on a stand-in
 backend whose 2 models take the time this script gives them, and prints what the log line and /metrics say. The
 request asks for the fast model, the deadline is 1 second, and the changed code starts its second call at 0.85 seconds:
   1. the fast model is blocked at 1.5 seconds, after the strong one has answered;
   2. both models answer, the strong one first;
   3. the fast model answers at 1.5 seconds, and the strong one raises an error the backend doesn't know (a RuntimeError).
+The third fault was in the change it is a cheaper version of too, Part 5's overnight change (examples/night-change.patch): the script applies
+that one to a third copy and sends it the same request.
 It ends on OK when all 3 faults show, and stops with a sentence and exit code 1 when one no longer does, so CI sees the
 record and this script drift apart. Your repo's gateway/ is never touched.
 """
@@ -25,14 +27,15 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 REPO = Path(__file__).resolve().parents[2]
 CHANGE = REPO / "shift/second/record/change.diff"
+OVERNIGHT = REPO / "examples/night-change.patch"  # Part 5's change, change 1 of checker-test/changes.txt
 COMMIT = "dc50941"  # shift/second/record/README.txt: the shift's folders came from this commit
 FAST, STRONG = "fast-model", "strong-model"
 DEADLINE = 1.0  # model_timeout_s: the changed code starts the second call at 0.85 of it
 SLOW, QUICK = 1.5, 0.02  # seconds: the fast model's call, then the strong model's
 
 
-def build(folder, changed):
-    """gateway/ at COMMIT in folder, with the change applied when changed is True."""
+def build(folder, change=None):
+    """gateway/ at COMMIT in folder, with that change applied, if any."""
     folder.mkdir()
     held = [c for c in (COMMIT, "part-6", "HEAD")
             if subprocess.run(["git", "-C", str(REPO), "cat-file", "-e", c + "^{commit}"], capture_output=True).returncode == 0]
@@ -40,10 +43,10 @@ def build(folder, changed):
         sys.exit("this folder is no git clone of the course repo, so the code the change was written on can't be taken from it")
     archive = subprocess.run(["git", "-C", str(REPO), "archive", held[0], "gateway"], check=True, capture_output=True).stdout
     subprocess.run(["tar", "-x", "-C", str(folder)], input=archive, check=True)
-    if changed:
+    if change:
         subprocess.run(["git", "init", "-q"], cwd=folder, check=True)  # so git apply patches this folder and no other
-        if subprocess.run(["git", "apply", str(CHANGE)], cwd=folder).returncode:
-            sys.exit("record/change.diff does not apply to gateway/ at %s: that is not the code the change was written on" % held[0])
+        if subprocess.run(["git", "apply", str(change)], cwd=folder).returncode:
+            sys.exit("%s does not apply to gateway/ at %s: that is not the code the change was written on" % (change.name, held[0]))
 
 
 def load(folder):
@@ -108,8 +111,9 @@ def ask(gateway, plan):
 def main():
     price = {FAST: (100 * 1.0 + 50 * 2.0) / 1e6, STRONG: (100 * 10.0 + 50 * 20.0) / 1e6}
     with tempfile.TemporaryDirectory() as tmp:
-        build(Path(tmp, "before"), changed=False)
-        build(Path(tmp, "after"), changed=True)
+        build(Path(tmp, "before"))
+        build(Path(tmp, "after"), CHANGE)
+        build(Path(tmp, "overnight"), OVERNIGHT)
         before, after = load(Path(tmp, "before")), load(Path(tmp, "after"))
         missing = []
 
@@ -136,6 +140,11 @@ def main():
                 missing.append("fault 3: the code before the change no longer answers 200 with a log line")
             if name == "after the change" and not (status == 500 and not lines):
                 missing.append("fault 3: the changed code no longer answers 500 with no log line")
+
+        status, lines, m = ask(load(Path(tmp, "overnight")), plan)
+        print("Part 5's overnight change | the same request as fault 3 | status %d, log lines %d" % (status, len(lines)))
+        if not (status == 500 and not lines):
+            missing.append("Part 5's overnight change no longer answers that request with a 500 and no log line")
 
     if missing:
         sys.exit("NOT SHOWN: " + "; ".join(missing) + ". The record in shift/second/record/README.txt and this script disagree.")
