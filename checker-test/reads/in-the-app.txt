@@ -1,6 +1,6 @@
 The checker's 3 reads in the app, 2026-12-25, 16:57:02 to 16:58:08 CET, copied word for word from the app's own records.
 
-A request on the app's schedule started them, with nobody clicking (our run log). One agent led and judged nothing. It started 3 more, one after the
+A request on the app's schedule started them, with nobody clicking (our notes). One agent led and judged nothing. It started 3 more, one after the
 other, and each read one change with the skill file .agents/skills/checker/SKILL.md, the same file as reads/skills/754e0b4c67fb.md.
 The model on each read is the name its record holds: Gemini Hydrogen on its high setting. The script's reads (reads.jsonl) ran Hydrogen on
 medium, so these 3 are not counted among them.

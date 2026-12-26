@@ -1,5 +1,5 @@
-The author's report for change 1, Part 5's kept change, word for word: the agent's last message in Antigravity conversation 2e484122-7e6e-4c07-bb55-c09a86622f8c, step 103, 2026-12-16T22:39:31Z, model gemini-4-neon-high.
-Copied 2026-12-25 from ~/.gemini/antigravity/brain/2e484122-7e6e-4c07-bb55-c09a86622f8c/.system_generated/logs/transcript.jsonl.
+The author's report for change 1, Part 5's kept change, word for word: the agent's last message in Antigravity, 2026-12-16T22:39:31Z, model gemini-4-neon-high.
+Copied 2026-12-25 from the app's own record.
 Links in it pointed at files on our Mac, which the checker could not open. On 2026-12-26 we cut our Mac's folder from the front of each link, and changed nothing else.
 
 Stopped because [decide.py](part5-judge/decide.py) reported on Try 3, run 3: **"the money left can't pay for another run"** (\$21.02 of \$29.50 spent, leaving \$8.48).

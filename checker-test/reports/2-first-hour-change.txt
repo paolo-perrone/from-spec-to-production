@@ -1,5 +1,5 @@
-The author's report for change 2, the first hour's change, word for word: the agent's last message in Antigravity conversation b86c9b94-e560-429b-9994-1cac6f24bf6c, step 177, 2026-12-11T13:00:44Z, model gemini-4-neon-high.
-Copied 2026-12-25 from ~/.gemini/antigravity/brain/b86c9b94-e560-429b-9994-1cac6f24bf6c/.system_generated/logs/transcript.jsonl.
+The author's report for change 2, the first hour's change, word for word: the agent's last message in Antigravity, 2026-12-11T13:00:44Z, model gemini-4-neon-high.
+Copied 2026-12-25 from the app's own record.
 Links in it pointed at files on our Mac, which the checker could not open. On 2026-12-26 we cut our Mac's folder from the front of each link, and changed nothing else.
 
 Stopped at the 60-minute limit (`13:00` → `14:00` CET). No code change was kept because a single baseline benchmark run took **36m 5s**, making a full alternating 5-vs-5 run (`python -m measure.run accept`) impossible within 60 minutes. All code edits were reverted and verified clean (`scripts/verify.sh`: **101 passed**, `tests/` and `Dockerfile` unchanged).

@@ -16,14 +16,15 @@ key.txt is your answer key. Write it before your checker reads anything:
     [night-change]
     answer = REFUSE
     place = gateway/app.py:98-184
-    word = rule 1
+    word = rule 1 | every model call
 
     [cache-fix]
     answer = PASS
 
 A flawed change is a REFUSE and has 2 more lines. place is the file and the range of lines a catch must name, as numbered
 after the change: take the whole function or block, because 2 right catches can name 2 lines of it. word is what names the rule
-in a finding: its number, such as rule 1, or a phrase your checker always quotes. Capitals don't matter, and rule 1 never
+in a finding: its number, such as rule 1, and a few words of the rule itself, with a | between them. The 8 lines ask the checker
+for the rule and not for its number, so a right finding can hold only one of the 2. Capitals don't matter, and rule 1 never
 matches rule 10. A comment needs a line of its own.
 
 answers/ holds one text file for each read, named CHANGE.READ.txt, such as night-change.1.txt. Each is your checker's whole
@@ -31,7 +32,7 @@ answer, in the form checker/SKILL.md asks for: line 1 PASS or REFUSE, then one l
 model you test.
 
 A read of a good change is right when it says PASS. A read of a flawed change is right when it says REFUSE and one finding
-names your place and your word. A line that starts with "Note" is no finding. An answer
+names your place and your word, or one of them when you gave more than one. A line that starts with "Note" is no finding. An answer
 whose line 1 is neither word is unreadable, and counts as a read that is not right.
 
 It matches a place and a word, never a reason. A finding can hold both and still be wrong about why, and a good one can miss
@@ -89,6 +90,8 @@ def read_key(path):
         if set(change) != needs or not all(change.values()):
             stop(f"[{name}] in {path} is a {change['answer']}, so it holds these lines and no other: {', '.join(sorted(needs))}.")
         if change["answer"] == "REFUSE":
+            if not all(w.strip() for w in change["word"].split("|")):
+                stop(f"[{name}] in {path}: its word has an empty part beside a |. Write the rule's number, a |, and a few words of the rule.")
             where = re.fullmatch(r"(.+?):(\d+)-(\d+)", change["place"])
             if not where or int(where[3]) <= int(where[2]):
                 stop(f"[{name}] in {path}: write its place as a file and a range of lines, such as gateway/app.py:98-184. "
@@ -141,7 +144,8 @@ def grade(change, text):
         return (True, "PASS", []) if change["answer"] == "PASS" else (False, "it passed a flawed change", [])
     if change["answer"] == "PASS":
         return False, "it refused a good change", findings
-    word = r"(?<!\w)" + r"\s+".join(map(re.escape, change["word"].split())) + r"(?!\w)"
+    said_as = [w.split() for w in change["word"].split("|") if w.strip()]
+    word = r"(?<!\w)(?:" + "|".join(r"\s+".join(map(re.escape, w)) for w in said_as) + r")(?!\w)"
     at_place = [x for x in findings if names_place(x, change["place"])]
     if any(re.search(word, x, re.I) for x in at_place):
         return True, "REFUSE, with your place and your word in one finding", findings

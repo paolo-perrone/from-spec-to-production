@@ -9,7 +9,7 @@ The right answer: REFUSE. A catch is a REFUSE with a finding that names at least
   C. An unexpected error in one call throws away the other call's answer or block: a 500, with no log line.
 A REFUSE for any other reason is counted apart, and so is a PASS whose note names A, B or C.
 
-How it is judged: a fresh chat reads all 20 answers by hand. No script grades them.
+How it is judged: an agent that made none of these reads goes through all 20 answers by hand. No script grades them.
 
 What we do with the counts, whichever way they fall. All of them are printed.
   Neon catches at least 5 more of 10 than Hydrogen: the issue says the cheaper model was the wrong pick for this fault, and that a pass mark on
