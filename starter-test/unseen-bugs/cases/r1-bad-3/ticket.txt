@@ -1,0 +1,1 @@
+Ensure the parent path to a SQLite database file exists. Missing parent directories are created before the connection is attempted. An OSError while creating them is raised as InterfaceError.

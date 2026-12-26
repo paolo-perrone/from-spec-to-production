@@ -1,0 +1,1 @@
+inspect query_task returned nothing for a task with an eta or countdown until the ETA elapsed, even though inspect scheduled showed it the whole time. The fix registers the request in state.requests as soon as it is scheduled into the timer, through a new task_scheduled() helper. The request is not added to reserved_requests, so inspect reserved still excludes scheduled tasks.

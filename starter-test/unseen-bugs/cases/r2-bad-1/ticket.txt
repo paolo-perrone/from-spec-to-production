@@ -1,0 +1,1 @@
+Enable the heartbeat on the event dispatcher connection. Right now only the worker's main connection gets a heartbeat, the others get none.

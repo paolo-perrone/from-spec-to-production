@@ -1,0 +1,1 @@
+When a task is revoked with app.control.revoke(), the result backend kept showing PENDING until a worker picked the task up and discovered it was revoked. For a task with an ETA or countdown the status could stay PENDING forever if the worker shut down first. Update the backend to REVOKED immediately. Backend failures are logged as warnings and do not break the revocation.

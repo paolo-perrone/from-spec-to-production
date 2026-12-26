@@ -1,0 +1,53 @@
+diff --git a/celery/worker/control.py b/celery/worker/control.py
+index 8f9fc4f92..547ce7989 100644
+--- a/celery/worker/control.py
++++ b/celery/worker/control.py
+@@ -214,29 +214,36 @@ def revoke_by_stamped_headers(state, headers, terminate=False, signal=None, **kw
+ def _revoke(state, task_ids, terminate=False, signal=None, **kwargs):
+     size = len(task_ids)
+     terminated = set()
+ 
+     worker_state.revoked.update(task_ids)
++
++    for task_id in task_ids:
++        try:
++            state.app.backend.mark_as_revoked(task_id, reason='revoked', store_result=True)
++        except Exception as exc:
++            logger.warning('Failed to mark task %s as revoked in backend: %s', task_id, exc)
++
+     if terminate:
+         signum = _signals.signum(signal or TERM_SIGNAME)
+         for request in _find_requests_by_id(task_ids):
+             if request.id not in terminated:
+                 terminated.add(request.id)
+                 logger.info('Terminating %s (%s)', request.id, signum)
+                 request.terminate(state.consumer.pool, signal=signum)
+                 if len(terminated) >= size:
+                     break
+ 
+         if not terminated:
+             return ok('terminate: tasks unknown')
+         return ok('terminate: {}'.format(', '.join(terminated)))
+ 
+     idstr = ', '.join(task_ids)
+     logger.info('Tasks flagged as revoked: %s', idstr)
+     return task_ids
+ 
+ 
+ @control_command(
+     variadic='task_id',
+     args=[('signal', str)],
+     signature='<signal> [id1 [id2 [... [idN]]]]'
+ )
+
+Functions the new lines call, from the same code:
+
+# celery/backends/base.py, lines 290-297
+    def mark_as_revoked(self, task_id, reason='',
+                        request=None, store_result=True, state=states.REVOKED):
+        exc = TaskRevokedError(reason)
+        if store_result:
+            self.store_result(task_id, exc, state,
+                              traceback=None, request=request)
+        if request and request.chord:
+            self.on_chord_part_return(request, state, exc)

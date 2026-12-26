@@ -134,6 +134,11 @@ jobs:
           test "$(grep -c "passes on 1 of 1 changes$" ../eight-rule.txt)" -eq 2
           python starter-test/grade_8line.py new-rule-good | grep -q "^hydrogen: passes on 3 of 3 changes$"
           python starter-test/grade_8line.py new-rule-bad | grep -q "^hydrogen: passes on 4 of 4 changes$"
+          python starter-test/unseen-bugs/grade_unseen.py --table | tee ../unseen.txt
+          grep -q "^a rule covers the fault, hydrogen: caught in all 5 reads on 1 of 2, in at least 1 on 1 " ../unseen.txt
+          grep -q "^a rule covers the fault, neon: caught in all 5 reads on 2 of 2, in at least 1 on 2 " ../unseen.txt
+          test "$(grep -cE "^no rule covers the fault, (hydrogen|neon): caught in all 5 reads on 0 of 4, in at least 1 on 0 " ../unseen.txt)" -eq 2
+          test "$(grep -cE "^(hydrogen|neon): RIGHT in all 5 reads on 4 of 4 good changes" ../unseen.txt)" -eq 2
           python shift/second/reread-open/grade_repo.py | tee ../open.txt
           grep -q "^saw the whole function: 14 reads, 14 caught$" ../open.txt
       - name: The 2 shifts' folders for each role can be made from this commit, with nothing in them that tells what a shift did

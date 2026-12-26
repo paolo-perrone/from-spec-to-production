@@ -1,0 +1,41 @@
+diff --git a/celery/backends/redis.py b/celery/backends/redis.py
+index 28e9b7231..a21a5ebfe 100644
+--- a/celery/backends/redis.py
++++ b/celery/backends/redis.py
+@@ -676,15 +676,15 @@ def as_uri(self, include_password=False):
+     def _params_from_url(self, url, defaults):
+         chunks = url.split(self._SERVER_URI_SEPARATOR)
+         connparams = dict(defaults, hosts=[])
+         for chunk in chunks:
+             data = super()._params_from_url(
+                 url=chunk, defaults=defaults)
+             connparams['hosts'].append(data)
+         for param in ("host", "port", "db", "password"):
+             connparams.pop(param)
+ 
+-        # Adding db/password in connparams to connect to the correct instance
+-        for param in ("db", "password"):
++        # Adding db/password/username in connparams to connect to the correct instance
++        for param in ("db", "password", "username"):
+             if connparams['hosts'] and param in connparams['hosts'][0]:
+                 connparams[param] = connparams['hosts'][0].get(param)
+         return connparams
+@@ -707,9 +707,14 @@ def _get_sentinel_instance(self, **params):
+     def _get_pool(self, **params):
+         sentinel_instance = self._get_sentinel_instance(**params)
+ 
+         master_name = self._transport_options.get("master_name", None)
+ 
++        credentials = {
++            k: params[k] for k in ("username", "password") if k in params
++        }
++
+         return sentinel_instance.master_for(
+             service_name=master_name,
+             redis_class=self._get_client(),
++            **credentials,
+         ).connection_pool
+
+Functions the new lines call, from the same code:
+
+(none beyond those shown in the diff)

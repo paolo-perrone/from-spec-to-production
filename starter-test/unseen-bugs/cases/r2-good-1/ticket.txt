@@ -1,0 +1,1 @@
+When Celery closes Django database connections, calling connections.all() makes Django create a new connection for every configured alias that has none yet, only for it to be closed again. Pass initialized_only=True so only connections that already exist are visited. Existing connections are still closed as before.

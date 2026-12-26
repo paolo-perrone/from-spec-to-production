@@ -1,0 +1,1 @@
+Reduce false positives inside strings during collectstatic. When the manifest storage rewrites URLs in CSS and JavaScript files, it should ignore matches inside comments and string literals.
