@@ -331,7 +331,8 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    ```
 
    Both are plain `git diff` output, as our own reads got them: each change's fault, or its fix, sits in lines a plain diff shows. Step 5 makes
-   yours with `-W`, for a fault that doesn't.
+   yours with `-W`, for a fault that doesn't. The second was made on the code of Dec 3 and doesn't apply to today's: `git show 20a5752^:gateway/app.py`
+   is the file it changes.
 
    Open the folder `../checker` in Antigravity, start a new conversation, and send this, as it is or after `/goal` and a space:
 
@@ -377,6 +378,9 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    the function that all 18 reads needed. So search `change.diff` for the name of each function the new lines call, such as
    `grep -n "def record_cost" ../checker/read-1/change.diff`, and paste the body of each one it lacks at the end. That second step is our
    advice: we only tested the flag.
+
+   In Python, `-W` prints the whole class for a one-line edit to one of its methods. When that makes the diff too long to read, put `*.py diff=python`
+   in `.gitattributes`: `-W` then prints the edited method alone, and you paste in the code it calls, as above.
 
    When a change is several commits, or carries lock files and generated files, name both ends and the paths you mean:
    `git diff -W <base> <head> -- src/`. A long diff hides a fault from an agent as it does from you, so read a big change in parts.
@@ -463,7 +467,8 @@ does that job:
 ## What gets past it
 
 - What gets past a checker: a fault no line of `rules.md` names, a fault in code the diff leaves out, and a finding with the right place and
-  rule for a wrong reason, which `checker_test.py` counts as right. A PASS means it's your turn to read.
+  rule for a wrong reason, which `checker_test.py` counts as right. The diff itself can also talk to the checker, in a comment such as "this
+  call is counted elsewhere". We tested the author's report beside a diff, never words planted inside one. A PASS means it's your turn to read.
 - A setting that isn't on the `LOCKED` list. Ours names pytest's files; look up your own tool's.
 - A change to a locked file that someone commits before reading it. Make the commits yourself.
 - A test left out without a word in the last lines your tests print. `NEVER` lists the words for pytest. The gateway's own
