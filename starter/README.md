@@ -308,6 +308,9 @@ If you come from the issue: it does this test by hand, with 5 reads of each chan
 are the same test with 3 things added: a try on 2 changes of ours, a first pass of 1 read of each change before the 5, and a script that grades the answers. The script
 needs your right answers in a file of its own, `key.txt`, which the issue doesn't mention. The folders `read-1` and `read-2` are the same.
 
+From step 2 on you need Antigravity, installed and signed in with a Google account: the reads happen there. Without it, steps 1 and 7 still grade our 4
+saved answers, for $0.
+
 1. From the top folder of your repo, make 2 folders beside it: one the checker works in, and one for the answers, which the checker never
    gets. `course` is where you cloned the course repo:
 
@@ -358,7 +361,7 @@ needs your right answers in a file of its own, `key.txt`, which the issue doesn'
 
 3. Pick 2 changes you merged: one you later had to fix, and one that was fine. In `rules.md`, put your rules in place of our 3. One of them
    is the rule the first change broke, written as a whole kind of fault and never as that one line.
-4. Write the answer key before the checker reads anything, in `../checker-answers/key.txt`, over ours. Set `reads`, `refuse` and `pass` to 1, and
+4. In a new terminal, set `course` again, as in step 1. Write the answer key before the checker reads anything, in `../checker-answers/key.txt`, over ours. Set `reads`, `refuse` and `pass` to 1, and
    name your changes `[first]` and `[second]`. The first is a REFUSE: its `place` is the file and the lines of the whole function at fault,
    as `git show <commit>:<file> | cat -n` numbers them, and its `word` is the rule's number, a `|`, and a few words of the rule, such as
    `rule 1 | every model call`, because a right finding can quote the rule without its number. The second is a PASS.
