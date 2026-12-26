@@ -15,7 +15,7 @@ CUTS = {"README.md": [("- See how much code a checker needs", "\n## The gateway\
                       ("- [Part 6's checker passed", "\n## Where the numbers come from\n")],
         "SPEC.md": [("; the first shift's 2 tickets", " | the health test in")],
         "starter/README.md": [(": on one broken\n   change of ours", ". `git show <commit>`"),
-                              (": with that line, our own change's diff", ". So search `change.diff`"),
+                              (": with that line, our own change's diff", ". So list the functions the new"),
                               (" When the app's sandbox refused", " [Its skill file here]")]}
 TELLS = re.compile(r"(first|second)\s+shift's|2\s+scheduled\s+shifts\s+left|0\s+of\s+19|18\s+of\s+18|came\s+back\s+with\s+no\s+change|second-call-at-81")
 
