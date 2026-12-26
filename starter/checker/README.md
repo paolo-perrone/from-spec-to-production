@@ -10,4 +10,15 @@ Test it on 2 changes of yours before you trust it: [the 7 steps](../README.md#te
 changes of ours, and grade its answers against a key you write first. Make each diff with `git diff -W`, and add the body of every function the
 new lines call that the diff leaves out.
 
-It has read 2 changes 8 times, all from plain diffs, and was right each time. That is a start and no proof.
+How it did, on changes to our own gateway whose answers we held ([the test](../../starter-test/README.md)). The good changes are in the count, and so are
+the bad ones:
+
+| What it read | Reads | Right |
+|---|---|---|
+| 2 changes, as plain diffs, with the 3 rules here | 8: 4 by script on 2 models, 4 inside Antigravity | 8 |
+| 8 changes, as `git diff -W` with the called functions, with 10 rules | 80 by script, 40 on each of 2 models | 75. Gemini Hydrogen passed one broken change 5 times of 5 |
+| The same 8, with an 11th rule on the total that change breaks | 45 by script: all 8 on Gemini Hydrogen, that change on Gemini Neon too | 45 |
+
+In those 5 wrong reads Hydrogen saw the fault and wrote it in a note, because no rule named it. So read the notes under a PASS, and turn each one that
+is right into a rule. We wrote the 11th rule from the very fault it then caught, so the last row shows what a rule does for a fault you know, and nothing
+about the next one. It has read no change of another repo.

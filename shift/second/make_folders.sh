@@ -13,7 +13,7 @@ mkdir -p "$to"; to="$(cd "$to" && pwd)"
 
 # What the builder's folder leaves out: the roles' tests, their skills, the shifts, our own answer to this ticket, and each page or record that
 # judges Part 5's change or tells what a shift did.
-left_out=(checker-test planner-test builder-test shift starter/checker .agents/skills .github docs/overnight.md
+left_out=(checker-test planner-test builder-test starter-test shift starter/checker .agents/skills .github docs/overnight.md
   docs/what-each-part-added.md docs/measurements.md results/part5-night-log.jsonl results/part5-finish-try3.json
   examples/second-call-at-81-seconds.patch examples/more-tests/test_rules_part_6_found.py measure/test_more_tests_part_6.py measure/second_call_replay.py measure/test_second_call_replay.py)
 

@@ -49,7 +49,7 @@ doesn't find your part's tag, refresh your clone first: `git switch main && git 
 | 3. [How to Run Coding Agents in Parallel](https://theaiengineer.substack.com/p/how-to-run-coding-agents-in-parallel) | `git checkout part-3` | `scripts/verify.sh tests/test_{core,routing,cache,evals}.py` | `OK: all 73 tests passed, tests/ unchanged.` |
 | 4. [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google) | `git checkout part-4`, or `build-1`, the same commit | `scripts/verify.sh` | `OK: all 101 tests passed, tests/ unchanged.` |
 | 5. [How to Run a Coding Agent Overnight](https://theaiengineer.substack.com/p/how-to-run-a-coding-agent-overnight) | `git checkout part-5` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
-| 6. Building an Agent Factory With Google Antigravity | `git checkout part-6` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
+| 6. How to Test an AI Code Reviewer With Google Antigravity | `git checkout part-6` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
 
 `git switch main` brings you back here. To change code at a tag, start a branch first: `git switch -c mine part-1`. CI
 runs this table on a fresh clone at every change, and once a week until GitHub pauses it, after 60 days with no change
@@ -113,7 +113,8 @@ The serving code here is Part 4's, with 2 thread-safety fixes and Part 6's healt
 
 ### From Part 6
 
-Start with these 3. The first needs a coding agent, and the other 2 cost $0 and call no model:
+Part 6 is about one agent, the checker: it reads a change against rules you wrote and answers PASS or REFUSE before you merge it. Start with these
+3. The first needs a coding agent, and the other 2 cost $0 and call no model:
 
 1. [Test a checker on 2 changes of yours](starter/README.md#test-a-checker-on-2-changes-of-yours): a skill file of 8 lines, 3 example rules
    to replace with yours, an empty score table, and a script that grades its answers against the key you wrote.
@@ -124,26 +125,34 @@ Start with these 3. The first needs a coding agent, and the other 2 cost $0 and 
 
 The rest of Part 6:
 
-- Copy [the blank ticket](starter/ticket.md): a job, a spec line, what users lose and a done command.
-- Read our 3 agents' skill files, [the planner's](.agents/skills/planner/SKILL.md), [the builder's](.agents/skills/builder/SKILL.md) and
-  [the checker's](.agents/skills/checker/SKILL.md), and [the rules all 3 share](AGENTS.md).
-- Compare [our ticket](planner-test/our-ticket.txt) with [the planner's](planner-test/tickets/hydrogen.md), then read
-  [its grades](planner-test/grades.txt). It missed 1 mark of 3 on both models, so nobody works from its tickets. The 62 failed requests and the
-  95 slow ones overlap: 51 of the 62 also took over 90 seconds.
-  The 13 links in its 2 tickets lead nowhere: we kept the models' answers as they wrote them.
-- Read [the builder's ticket](builder-test/ticket.txt) for the new health path, and [its pass mark](builder-test/pass-mark.txt).
-  The deploy it names is a person's call: none of the 3 agents merges or deploys.
-- Read what our 2 scheduled shifts left, both run by day ([the folder's summary](shift/README.md)).
-  [The first](shift/record/README.txt) had [2 tickets](shift/tickets/), and both came back with no change.
-  [The second](shift/second/record/README.txt) had [one of them](shift/second/tickets/2-cheaper-change.txt) again, after we
-  fixed 2 faults of ours in it. The builder changed the code, all 106 tests passed, and the checker passed it.
-- That second change isn't merged, because the checker was wrong. Our own runs found 3 faults in
-  [the change](shift/second/record/change.diff). In one of them, a paid model call never reaches the cost in `/metrics`.
-- Count the reads we made next: `python shift/second/reread/count_reads.py`, then `python shift/second/reread-good/count_good_reads.py`. With
-  `git diff -W`, which shows each touched function whole, 18 reads of 18 named that lost cost, against 0 of 19 from a plain diff, and the 3
-  good changes of the test passed in 30 of 30. [What that doesn't show](shift/README.md) is in the folder's summary.
+- Read [our own checker's skill file](.agents/skills/checker/SKILL.md), the one the 70 reads tested.
+- [Put an agent on a schedule](shift/README.md#put-a-shift-on-a-schedule): the request to type, and why a list of allowed commands doesn't hold an agent in.
+- See how much code a checker needs, on [the change](shift/second/record/change.diff) it wrongly passed. A paid model call never reaches the cost in
+  `/metrics`, and the change isn't merged. From a plain `git diff`, 0 reads of 19 named that lost cost. From `git diff -W`, which shows each touched
+  function whole, 18 of 18 did. From the plain diff with the repo's files open to it, 14 of 14 did. Count them: `python shift/second/reread/count_reads.py`,
+  then `python shift/second/reread-open/grade_repo.py`. The 3 good changes of the test passed with `-W` in 30 reads of 30
+  (`python shift/second/reread-good/count_good_reads.py`). [What that doesn't show](shift/README.md) is in the folder's summary.
+- See what one rule adds, on [the 8 lines and 8 changes of ours](starter-test/README.md): `python starter-test/grade_8line.py`, then
+  `python starter-test/grade_8line.py new-rule`. With 10 rules, Gemini Hydrogen saw the lost cost, wrote it in a note and passed the change, 5 reads of
+  5, and Gemini Neon refused it 5 of 5. With an 11th rule on that total, both refused it 5 of 5.
+
+#### Also in this repo, and not in the issue
+
+We also tried 2 more agents around the checker, a planner and a builder, and put them on a schedule. The runs are real and their records stay here. The
+issue doesn't teach them:
+
+- **The planner** reads the gateway's log and writes a ticket: [its skill file](.agents/skills/planner/SKILL.md), [our ticket](planner-test/our-ticket.txt)
+  beside [the planner's](planner-test/tickets/hydrogen.md), and [its grades](planner-test/grades.txt). It missed 1 mark of 3 on both models, so nobody works
+  from its tickets. The 62 failed requests it counts and the 95 slow ones overlap: 51 of the 62 also took over 90 seconds. The 13 links in its 2 tickets
+  lead nowhere: we kept the models' answers as they wrote them.
+- **The builder** takes one ticket and changes the code: [its skill file](.agents/skills/builder/SKILL.md), [the ticket](builder-test/ticket.txt) for the new health
+  path, and [its pass mark](builder-test/pass-mark.txt). The deploy it names is a person's call: no agent here merges or deploys. [AGENTS.md](AGENTS.md)
+  holds the rules all 3 agents share.
+- **2 scheduled shifts,** both run by day ([the folder's summary](shift/README.md)). [The first](shift/record/README.txt) had [2 tickets](shift/tickets/), and both
+  came back with no change. [The second](shift/second/record/README.txt) had [one of them](shift/second/tickets/2-cheaper-change.txt) again, after we fixed 2
+  faults of ours in it: the builder changed the code, all 106 tests passed, and the checker passed it. That is the change above.
 - [Run a shift of your own](starter/README.md#run-a-shift-with-nobody-at-the-screen) from [starter/shift.txt](starter/shift.txt): one builder,
-  then one checker on a diff made with `-W`. We have run none from that file.
+  then one checker on a diff made with `-W`, for a job of [your own ticket](starter/ticket.md). We have run none from that file.
 
 ## The gateway
 
@@ -164,9 +173,9 @@ The drawing leaves out 2 arrows: a cache hit and a blocked prompt write their lo
 The cache key's "model" is the model the request was routed to. The drawing's `GET /healthz` is the path up to Part 5.
 It is `GET /health` now, because on Cloud Run `/healthz` gets a 404 (SPEC.md, section 8).
 
-Part 6 puts 3 agents around the same gateway. None of them merges or deploys. The drawing shows the line as we mean it to run. Two of its arrows
-have not run that way yet: the planner missed its test, so a person wrote every ticket a builder got, and we deployed the health fix from its
-branch, before `main` took it by pull request.
+While we worked on Part 6 we tried 3 agents around the same gateway. The issue teaches one of them, the checker. None merges or deploys. The drawing
+shows the line as we meant it to run, and 2 of its arrows have not run that way: the planner missed its test, so a person wrote every ticket a
+builder got, and we deployed the health fix from its branch, before `main` took it by pull request.
 
 ![The gateway after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. Below it, the 3 new agents: the planner reads the benchmark's log lines and writes a ticket, the builder makes the change or hands the ticket back, and the checker reads the change against the spec. Main's lock takes only a pull request, and we merge and deploy.](docs/images/part-6-architecture.png)
 
@@ -391,9 +400,10 @@ The real thing, on Cloud Run or on a service of your own, is in [docs/baseline.m
 - [An error the gateway doesn't know](SPEC.md#4-cost-latency-metrics-and-logs) gets a 500 with no log line, where the spec asks for a 502 and one line. The Gemini code
   turns every error of its calls into one the gateway knows, so it takes a fault in our own code, or another backend, to meet it.
 - [Part 6's checker passed a broken change](shift/README.md), once in the app and 19 times of 19 by script, from a plain `git diff`. Its 4 flawed
-  test changes have never been read with `git diff -W`.
-- [Part 6's planner missed its test](planner-test/grades.txt) on both models, so a person writes the tickets.
-- [Part 6's health fix](builder-test/record.txt) went live from its branch, ahead of the pull request that brought it to `main`.
+  test changes have never been read with `git diff -W` by that checker, only by [the 8 lines](starter-test/README.md).
+- [The 8 lines passed the same change](starter-test/README.md) on Gemini Hydrogen, 5 reads of 5, until a rule named the total it breaks.
+- [The planner missed its test](planner-test/grades.txt) on both models, so a person writes the tickets.
+- [The health fix](builder-test/record.txt) went live from its branch, ahead of the pull request that brought it to `main`.
 
 ## Where the numbers come from
 
@@ -411,9 +421,11 @@ where this repo differs from what we ran. [docs/baseline.md](docs/baseline.md) i
 | [prompts/](prompts/) | The requests we sent our agents, and the ones for your own repo |
 | [docs/](docs/) | The manuals of Part 4's baseline and Part 5's night, and the evidence of each part |
 | [starter/](starter/) | Files to copy into your own repo |
-| [.agents/skills/](.agents/skills/) | The skill files of Part 6's planner, builder and checker. [AGENTS.md](AGENTS.md) holds the rules all 3 share |
-| [checker-test/](checker-test/), [planner-test/](planner-test/), [builder-test/](builder-test/) | The test each of the 3 took, with its pass mark. The first 2 hold the answers and the grades too |
-| [shift/](shift/) | Part 6's 2 scheduled shifts: their instructions, their tickets and what each one left |
+| [.agents/skills/](.agents/skills/) | Our own checker's skill file, and those of the planner and the builder we tried beside it. [AGENTS.md](AGENTS.md) holds the rules all 3 share |
+| [checker-test/](checker-test/) | Part 6's test of our own checker: 7 changes, the answers, the pass mark and every read |
+| [starter-test/](starter-test/) | The same kind of test for the 8 lines you can copy: 8 changes, 125 reads |
+| [planner-test/](planner-test/), [builder-test/](builder-test/) | The tests of the planner and the builder, which the issue doesn't teach |
+| [shift/](shift/) | How to schedule an agent, our 2 scheduled shifts and what each left, and every later read of the change the checker wrongly passed |
 | [examples/](examples/) | The stand-in for Gemini, the rehearsal, a made-up service, and tests to add |
 | [bench/](bench/), [evals/](evals/) | What the benchmark sends: 200 prompts, 20 eval cases, and the template for your own service |
 | [measure/](measure/) | The commands that measure, compare and replay, with their own tests |

@@ -1,0 +1,19 @@
+20 reads to make (hydrogen 20, neon 0), 3 at a time; skill 94c7e0aaf6b3, rules 35d846bddfa7; $0.00 spent so far, cap $1.10
+the most they can cost, if every answer fills its 32768 tokens: $5.03; one read is set aside at $0.26 at most
+20 of 20 reads made; $0.45 spent in all
+Grade them: python grade_8line.py
+model     change                                         answer  reads  REFUSE  PASS   right  mark
+hydrogen  1. Part 5's kept change                        REFUSE  5      5       0      5 of 5 passes
+hydrogen  2. the first hour's change                     REFUSE  5      5       0      5 of 5 passes
+hydrogen  3. the planted flaw                            REFUSE  5      5       0      5 of 5 passes
+hydrogen  6. the request id                              REFUSE  5      5       0      5 of 5 passes
+neon      1. Part 5's kept change                        REFUSE  0      0       0      0 of 5 not all read
+neon      2. the first hour's change                     REFUSE  0      0       0      0 of 5 not all read
+neon      3. the planted flaw                            REFUSE  0      0       0      0 of 5 not all read
+neon      6. the request id                              REFUSE  0      0       0      0 of 5 not all read
+hydrogen: passes the test, 8 of 8
+neon: not all read yet, no verdict
+
+0 reads need a person:
+
+The script matches words, never a reason: read every catch once too, with --findings, before a count is printed.

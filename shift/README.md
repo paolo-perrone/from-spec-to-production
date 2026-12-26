@@ -1,4 +1,7 @@
-# Part 6's 2 scheduled shifts
+# 2 scheduled shifts, and the change one of them left
+
+Part 6 teaches the checker and how to put an agent on a schedule. The planner, the builder and the 2 shifts below are work we tried on the way: the records
+are real, and the issue doesn't teach them.
 
 On 2026-12-25 the app's schedule ran our agents twice, by day, with nobody clicking. The planner had not passed its test, so the builders
 worked from tickets we wrote.
@@ -10,6 +13,8 @@ worked from tickets we wrote.
   plain `git diff`, and in 18 of 18 with `git diff -W`. The 3 good changes of its test, read with `-W`, passed in 30 reads of 30. Its 4 flawed
   changes were read from plain diffs only, so the test's 5 of 5 on each says nothing about reads with `-W`. The reads with `-W` are of one
   broken change and 3 good ones of one gateway, all 3 inside the same function, and were made by script, never in the app.
+- Read once more from the plain diff, with the repo's files open to it, the checker refused the change for the lost cost in 14 reads of 14, and opened the
+  function that drops it every time. We planned 20: the spending cap stopped the other 6. Count them: `python shift/second/reread-open/grade_repo.py`
 
 See the 3 faults for $0, on a stand-in for Gemini: `python shift/second/show_faults.py`
 
@@ -45,3 +50,5 @@ What this folder holds:
 - [second/](second/): the second shift's instructions, ticket, folders and [record](second/record/README.txt), and the 4 tests its ticket added
 - [second/reread/](second/reread/pass-mark.txt) and [second/reread-good/](second/reread-good/pass-mark.txt): the reads again, each with its
   pass mark and its count, `count_reads.py` and `count_good_reads.py`
+- [second/reread-open/](second/reread-open/pass-mark.txt): the reads with the repo's files open, their count, `grade_repo.py`, and [the 2 lines](second/reread-open/skill.diff)
+  of the skill file that say the checker may open them. Its files came into this repo after the reads, so its history can't show that the mark came first

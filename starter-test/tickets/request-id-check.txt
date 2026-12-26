@@ -1,0 +1,8 @@
+Job: tidy the request id check in gateway/app.py.
+
+Spec line: SPEC.md section 4, rule 6: "An incoming `X-Request-ID` header is echoed back in the response header and body
+when it is 1 to 64 ASCII letters, digits, `.`, `_` or `-`."
+
+What users lose: nothing today. The pattern is longer than it needs to be.
+
+Done command: `scripts/verify.sh`.

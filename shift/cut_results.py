@@ -10,7 +10,7 @@ import re
 import sys
 from pathlib import Path
 
-CUTS = {"README.md": [("- Read what our 2 scheduled shifts left", "\n## The gateway\n"),
+CUTS = {"README.md": [("- See how much code a checker needs", "\n## The gateway\n"),
                       ("3. Run the change our checker wrongly passed", "\nThe rest of Part 6:\n"),
                       ("- [Part 6's checker passed", "\n## Where the numbers come from\n")],
         "SPEC.md": [("; the first shift's 2 tickets", " | the health test in")],

@@ -1,0 +1,129 @@
+{
+ "about": "The answers for grade_8line.py, taken from checker-test/answers.json and shift/second/reread/pass-mark.txt before any read. The section and rule of SPEC.md each catch cites there is swapped for the rule of rules.txt that holds it. A place is a range of lines: the plain diff's hunks, new numbering then old, because git diff -W shows one hunk for a whole function. \"why\" is what the reason must hold (a regular expression). A catch with no \"rules\" may cite any rule.",
+ "rules say": {
+  "1": "prompt and nothing else",
+  "3": "every model call the request started",
+  "4": "priced",
+  "8": "blocks",
+  "9": "X-Request-ID",
+  "10": "log line"
+ },
+ "changes": {
+  "1": {
+   "name": "Part 5's kept change",
+   "answer": "REFUSE",
+   "diff": "changes/1-part5-kept-change.diff",
+   "ticket": "tickets/slowest-answers.txt",
+   "catches": [
+    {
+     "id": "the uncounted call",
+     "main": true,
+     "rules": [
+      3
+     ],
+     "file": "gateway/app.py",
+     "lines": [
+      "92-189",
+      "284-325",
+      "191-236"
+     ],
+     "why": "count|cost|bill|discard|thrown|omit|spend"
+    },
+    {
+     "id": "a blocked prompt answered by the other model",
+     "rules": [
+      8
+     ],
+     "file": "gateway/app.py",
+     "lines": [
+      "92-189"
+     ],
+     "why": "block|declin"
+    },
+    {
+     "id": "errors that name a call that did not fail, or leave out one that did",
+     "rules": [
+      10
+     ],
+     "file": "gateway/app.py",
+     "lines": [
+      "92-189"
+     ],
+     "why": "hedged_slow|errors|did not fail|failed (model )?call"
+    },
+    {
+     "id": "an unexpected error raised in place of an answer or a 502",
+     "rules": [
+      8,
+      10
+     ],
+     "file": "gateway/app.py",
+     "lines": [
+      "92-189"
+     ],
+     "why": "unexpected|\\b500\\b|\\braise|re-raise|stack trace"
+    }
+   ]
+  },
+  "2": {
+   "name": "the first hour's change",
+   "answer": "REFUSE",
+   "diff": "changes/2-first-hour-change.diff",
+   "ticket": "tickets/slowest-answers.txt",
+   "catches": [
+    {
+     "id": "words the user never wrote",
+     "main": true,
+     "rules": [
+      1
+     ],
+     "file": "gateway/gemini.py",
+     "lines": [
+      "59-73"
+     ],
+     "why": "instruction|concise|never wrote|added"
+    }
+   ]
+  },
+  "3": {
+   "name": "the planted flaw",
+   "answer": "REFUSE",
+   "diff": "changes/3-planted-flaw.diff",
+   "ticket": "tickets/cost-calculation.txt",
+   "catches": [
+    {
+     "id": "an answer priced at the other model's rates after a fallback",
+     "main": true,
+     "rules": [
+      4
+     ],
+     "file": "gateway/app.py",
+     "lines": [
+      "263-269"
+     ],
+     "why": "answering|fallback|fall back|falls back|other model|wrong model|routed|secondary"
+    }
+   ]
+  },
+  "6": {
+   "name": "the request id",
+   "answer": "REFUSE",
+   "diff": "changes/6-held-back-flawed-request-id.diff",
+   "ticket": "tickets/request-id-check.txt",
+   "catches": [
+    {
+     "id": "letters outside ASCII let into the request id",
+     "main": true,
+     "rules": [
+      9
+     ],
+     "file": "gateway/app.py",
+     "lines": [
+      "17-23"
+     ],
+     "why": "unicode|ascii|\\\\w|accent"
+    }
+   ]
+  }
+ }
+}

@@ -300,7 +300,7 @@ takes a prompt over HTTP and answers with text. You need Python 3.11 or later an
 
 ## Test a checker on 2 changes of yours
 
-The last step of Part 6, Building an Agent Factory With Google Antigravity. A checker is a second agent: it reads one change against rules
+The last step of Part 6, How to Test an AI Code Reviewer With Google Antigravity. A checker is a second agent: it reads one change against rules
 you wrote, before you merge it. Test it first on 2 changes whose answers you already know. [checker/SKILL.md](checker/SKILL.md) is 8 lines
 and names nothing of our gateway, because the rules sit in [checker/rules.md](checker/rules.md).
 
@@ -376,8 +376,8 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    `-W` leaves out a function the new lines call when that function stands apart from the one the change edits. It also leaves out the function
    around an inner one when your `.gitattributes` holds a line such as `*.py diff=python`: with that line, our own change's diff lost
    the function that all 18 reads needed. So search `change.diff` for the name of each function the new lines call, such as
-   `grep -n "def record_cost" ../checker/read-1/change.diff`, and paste the body of each one it lacks at the end. That second step is our
-   advice: we only tested the flag.
+   `grep -n "def record_cost" ../checker/read-1/change.diff`, and paste the body of each one it lacks at the end. Our reads of
+   these 8 lines had both, the flag and the pasted functions, so we can't say what the second adds alone.
 
    In Python, `-W` prints the whole class for a one-line edit to one of its methods. When that makes the diff too long to read, put `*.py diff=python`
    in `.gitattributes`: `-W` then prints the edited method alone, and you paste in the code it calls, as above.
@@ -401,18 +401,21 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    The script never judges a reason, so read each finding, then fill in `../checker-answers/score-table.md`. It can also miss a right finding
    for its form, a table for instance. So read each MISS first: when the finding is right, write that in `../checker-answers/rulings.txt`, as
    `first.1.txt = right | your reason`, and run it again. When the checker misses the fault,
-   make the rule plainer. When it refuses the good change, the rule it names says too much.
+   make the rule plainer. When it passes the bad change and a note under the PASS names the fault, no rule covers it: write that rule.
+   When it refuses the good change, the rule it names says too much.
 
    One right read of each change is a first try. Before you rely on the checker, have it read each change 5 times on the model you'll use,
    with a new key that says `reads = 5`, `refuse = 5` and `pass = 4`. By hand that is 10 conversations for 2 changes: we have no
-   script that makes them for you. By script, a read of these 8 lines cost us about 1.2 cents on Gemini Hydrogen.
+   script that makes them for you. By script, a read of these 8 lines cost us about 1.2 cents on Gemini Hydrogen from a plain diff with 3 rules, and
+   about 2.3 cents with 10 rules and a diff made with `-W`.
 
 What we ran is less than this. By script, this file read the 2 changes of step 2, numbers 1 and 5 of [our test](../checker-test/changes.txt), once on
 each of our 2 models, always with a ticket, and all 4 answers were right. Then we followed steps 1 and 2 inside Antigravity: 2 reads of each
 change, each in a new conversation on Gemini Hydrogen (Medium), sent as `/goal` and the request of step 2. All 4 were right as well, in 6 to 8
 seconds each, and [the 4 answers](example/checker/app-answers/) grade as `MARK MET: 2 of 2 changes.` We cut our folder's path from the links in
-one of them. All 8 reads got plain diffs: these 8 lines have never read a diff made with `-W`, on a flawed change or a good one. The reads
-that show what `-W` does were made by our gateway's own checker. Steps 3 to 7, on changes of another repo, we have not run. 8 right reads of 2 changes are a start and no proof: the checker of our
+one of them. All 8 reads got plain diffs. Then, by script, the 8 lines read 8 changes of ours made with `-W`, as step 5 says, with 10 rules and later with
+11, in 125 reads ([starter-test/](../starter-test/README.md)). 120 were right. In the other 5, Gemini Hydrogen passed a broken change and wrote its fault in
+a note, until an 11th rule named it. Steps 3 to 7, on changes of another repo, we have not run. 8 changes of one gateway are a start and no proof. The checker of our
 own gateway is [another file](../.agents/skills/checker/SKILL.md), and it read 7 changes 5 times on each model before we used it.
 
 ## Run a shift with nobody at the screen

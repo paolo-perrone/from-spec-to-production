@@ -125,7 +125,18 @@ jobs:
           python shift/second/reread-good/count_good_reads.py | tee ../good-reads.txt
           test "$(grep -cE "^git diff -W \\| (hydrogen|neon) \\| change [457] \\| 5 reads: 5 PASS, 0 REFUSE \\| passed$" ../good-reads.txt)" -eq 6  # 3 good changes on 2 models
           grep -q "^git diff -W | both models | 3 good changes | 30 reads: 30 PASS, 0 REFUSE$" ../good-reads.txt
-      - name: Part 6's folders for each role can be made from this commit, with nothing in them that tells what a shift did
+      - name: The 8-line checker's reads, and the reads with the repo's files open, count as the pages say and got the files that are here
+        run: |  # the tests refuse a skill, a rule, a ticket or a diff that changed after a read used it
+          python -m pytest starter-test shift/second/reread-open -q -p no:cacheprovider
+          python starter-test/grade_8line.py | tee ../eight.txt
+          grep -q "^hydrogen: does not pass: change 8$" ../eight.txt && grep -q "^neon: passes on 8 of 8 changes$" ../eight.txt
+          python starter-test/grade_8line.py new-rule | tee ../eight-rule.txt
+          test "$(grep -c "passes on 1 of 1 changes$" ../eight-rule.txt)" -eq 2
+          python starter-test/grade_8line.py new-rule-good | grep -q "^hydrogen: passes on 3 of 3 changes$"
+          python starter-test/grade_8line.py new-rule-bad | grep -q "^hydrogen: passes on 4 of 4 changes$"
+          python shift/second/reread-open/grade_repo.py | tee ../open.txt
+          grep -q "^saw the whole function: 14 reads, 14 caught$" ../open.txt
+      - name: The 2 shifts' folders for each role can be made from this commit, with nothing in them that tells what a shift did
         run: |  # each script stops when a page it cuts was reworded, or a file still gives a role its answer
           shift/make_folders.sh HEAD ../shift-one
           shift/second/make_folders.sh HEAD ../shift-two

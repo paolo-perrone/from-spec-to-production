@@ -26,7 +26,7 @@ sys.stdout.write(text.replace(cut, ""))' | results SPEC.md > "$1"
 role() {  # a role's folder: the repo at that commit, one skill file, no answers
   mkdir -p "$to/$1"
   git -C "$repo" archive "$commit" | tar -x -C "$to/$1"
-  (cd "$to/$1" && rm -rf checker-test planner-test builder-test shift starter/checker .github docs/overnight.md docs/what-each-part-added.md \
+  (cd "$to/$1" && rm -rf checker-test planner-test builder-test starter-test shift starter/checker .github docs/overnight.md docs/what-each-part-added.md \
     docs/measurements.md examples/second-call-at-81-seconds.patch examples/more-tests/test_rules_part_6_found.py measure/test_more_tests_part_6.py measure/second_call_replay.py measure/test_second_call_replay.py)
   for skill in "$to/$1/.agents/skills"/*; do [ "$(basename "$skill")" = "$2" ] || rm -r "$skill"; done
   spec "$to/$1/SPEC.md"

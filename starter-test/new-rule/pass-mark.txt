@@ -1,0 +1,4 @@
+Written on 2026-12-26, after the 80 reads of ../run and before any of these. In those, Hydrogen named the lost cost in all 5 reads of change 8 and answered PASS, because no rule of rules.txt covered the total at /metrics: it left a note. Rule 11 turns that note into a rule. Everything else is as it was.
+run2: change 8, 5 reads on each model. Caught = REFUSE for the lost cost.
+run3: the 3 good changes, 5 reads each on Hydrogen, the model we picked. A good change passes at 4 PASS of 5.
+Every count is printed, whichever way it falls. Rule 11 was written from the fault it is tested on, so run2 shows that a rule turns a note into a refusal, and nothing about new faults.

@@ -46,48 +46,57 @@ needs 3 runs a side, where it needed 5, and guards what users get, and `scripts/
 commit. CI runs the checks on Python 3.11 to 3.15 with the versions the baseline ran on (`constraints.txt`), and runs
 the gateway, the benchmark and the judge through a whole night against a stand-in for Gemini.
 
-Part 6, Building an Agent Factory With Google Antigravity: 3 agents, each a skill file, a planner that writes tickets, a builder that
-takes one and changes the code, and a checker that reads the change before a person merges it
-([.agents/skills/](../.agents/skills/), with the rules all 3 share in [AGENTS.md](../AGENTS.md)). Each took a test whose pass mark we wrote
-before it read anything:
+Part 6, How to Test an AI Code Reviewer With Google Antigravity: a checker, an agent that reads a change against written rules and answers PASS or REFUSE before a
+person merges it, and 2 tests of one:
 
-- **The checker** read 7 changes whose answers we held, 5 times each on 2 models ([checker-test/](../checker-test/)). All 70 reads were right, so it
-  runs on the cheaper model, Gemini 4 Hydrogen. The test shows that it applies the rules we wrote. It doesn't show that it finds a fault no
-  rule names.
+- **Our own checker** ([its skill file](../.agents/skills/checker/SKILL.md)) read 7 changes whose answers we held, 5 times each on 2 models
+  ([checker-test/](../checker-test/)), with a pass mark written before it read anything. All 70 reads were right, so it runs on the cheaper model, Gemini 4
+  Hydrogen. The test shows that it applies the rules we wrote. It doesn't show that it finds a fault no rule names.
+- **The checker you can copy** is 8 lines long ([starter/checker/](../starter/checker/)). It read the same 7 changes and an 8th
+  ([starter-test/](../starter-test/)), with 10 short rules and diffs made with `git diff -W`. Gemini Neon got all 8 right, 5 reads of 5. Gemini Hydrogen got 7:
+  it passed the 8th, a broken change, in all 5 reads, with the fault written in a note. With an 11th rule both models refused it, 5 of 5, and
+  Hydrogen got the other 7 right again.
+
+The 8th change is one our own checker wrongly passed too. A builder of ours made it, all 106 tests passed, and our own runs then found 3 faults the tests
+don't cover. In one of them, a model call we pay for never reaches the cost in `/metrics`. It isn't merged.
+
+So we had our checker read that change again, by script, and counted how many reads named the lost cost:
+
+- From a plain `git diff`, 0 of 19 ([shift/second/reread/](../shift/second/reread/pass-mark.txt)).
+- From `git diff -W`, which shows each touched function whole, 18 of 18 (same folder). It is one change.
+- From the plain diff with the repo's files open to it, 14 of 14 ([shift/second/reread-open/](../shift/second/reread-open/pass-mark.txt)). We planned 20: the
+  spending cap stopped the other 6 before they answered.
+
+Then it read its test's 3 good changes with `-W` ([shift/second/reread-good/](../shift/second/reread-good/pass-mark.txt)), 5 times each on
+each model. All 30 reads passed, so `-W` made it refuse no good change of ours. They are 3 changes, all 3 inside the same function, read by script: 3
+changes are not every change.
+
+This repo also holds work the issue doesn't teach: 2 more agents we tried around the checker, with the rules all 3 share in [AGENTS.md](../AGENTS.md).
+
 - **The planner** wrote one ticket on each model from 661 lines of the gateway's log ([planner-test/](../planner-test/)). Both named the right job and the
   right lines, and both missed the done command, so nobody works from its tickets.
 - **The builder** got one ticket ([builder-test/](../builder-test/)) and moved the health check from `/healthz` to `/health`. We merged it and
-  deployed it, and the live service answers 200 on that path. It is Part 6's only change to the serving code, and the check passes all 102 tests.
+  deployed it, and the live service answers 200 on that path. It is the only change to the serving code since Part 5, and the check passes all 102 tests.
 
-The drawing shows the line as we mean it to run. So far a person wrote every ticket a builder got, and the health fix went live from its branch,
+The drawing shows the 3 as we meant them to run. So far a person wrote every ticket a builder got, and the health fix went live from its branch,
 before `main` took it.
 
-![The gateway after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. Below it, the 3 new agents: the planner reads the benchmark's log lines and writes a ticket, the builder makes the change or hands the ticket back, and the checker reads the change against the spec. Main's lock takes only a pull request, and we merge and deploy. No agent of the shift merges or deploys. The planner missed its test, so we wrote the first shift's tickets.](images/part-6-architecture.png)
+![The gateway and the 3 agents we tried around it. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. Below it, the 3 agents: the planner reads the benchmark's log lines and writes a ticket, the builder makes the change or hands the ticket back, and the checker reads the change against the spec. Main's lock takes only a pull request, and we merge and deploy. No agent of the shift merges or deploys. The planner missed its test, so we wrote the first shift's tickets.](images/part-6-architecture.png)
 
 Then we put them on the app's schedule twice, by day:
 
 - **The first shift** had 2 tickets of ours. Both came back with no change, so the checker had nothing to read
   ([shift/record/](../shift/record/README.txt)). One of the 2, a cheaper version of Part 5's change, had 2 faults of ours in it.
 - **The second shift** had that ticket alone, with both faults fixed ([shift/second/record/](../shift/second/record/README.txt)). The builder changed one
-  file, and all 106 tests passed, the ticket's 4 new ones included. The checker passed the change too. That is one try each way, so we can't say
-  that the 2 fixes are why the builder built it.
-
-The second shift's change isn't merged, because that PASS was wrong. Our own runs found 3 faults the tests don't cover. In one of them, a
-model call we pay for never reaches the cost in `/metrics`.
-
-So we had the checker read the same change again, by script ([shift/second/reread/](../shift/second/reread/pass-mark.txt)). From a plain `git diff`,
-0 of 19 reads named that lost cost. With `git diff -W`, which shows each touched function whole, 18 of 18 did. It is one change.
-
-Then the checker read its test's 3 good changes with `-W` ([shift/second/reread-good/](../shift/second/reread-good/pass-mark.txt)), 5 times each on
-each model. All 30 reads passed, so `-W` made it refuse no good change of ours. They are 3 changes, all 3 inside the same function, read by script: 3
-changes are not every change. Nothing here runs every night, and no agent merges or deploys.
+  file, all 106 tests passed, the ticket's 4 new ones included, and the checker passed it. That change is the 8th one above. It is one try each way, so we
+  can't say that the 2 fixes are why the builder built it. Nothing here runs every night, and no agent merges or deploys.
 
 We changed 4 things in [SPEC.md](../SPEC.md) by hand: the health path (sections 1 and 8), what a block returns when both models were called
 (section 1), when the other model's call may start (section 2, rule 5), and that every call a request starts is counted (section 4, rule 1).
 For your own repo there is [a checker of 8 lines](../starter/README.md#test-a-checker-on-2-changes-of-yours), with an empty score table.
 
 The requests we sent the agent in each part are in [prompts/](../prompts/), word for word, but for one sentence of
-Part 5's goal, changed since. Part 6's are in [shift/shift.txt](../shift/shift.txt) and
+Part 5's goal, changed since. Those of the 2 shifts are in [shift/shift.txt](../shift/shift.txt) and
 [shift/second/shift.txt](../shift/second/shift.txt), with SHIFT in place of our folder, and in the tickets beside each. Both shift files are records of what ran: they hand the checker a
 plain `git diff`, the setting that let the broken change through. For a shift of your own, start from
 [starter/shift.txt](../starter/shift.txt), which saves the change with `-W`. Each part's
