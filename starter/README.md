@@ -4,6 +4,11 @@ What Part 1, [What is Spec-Driven Development?](https://theaiengineer.substack.c
 has you do on your own repo, as files to copy: a spec, a failing test for each of its lines, the rules your agent loads by
 itself, and a check script that refuses its work when it changed a test.
 
+Each later part has its own section: [Part 2, find what your tests miss](#find-what-your-tests-miss) ·
+[Part 3, split work between agents](#find-the-tests-that-wait-for-the-merge) and [check their branches](#check-your-agents-branches-before-you-merge) ·
+[Part 4, record a baseline](#record-a-baseline-of-your-own-service) · [Part 6, test a checker](#test-a-checker-on-2-changes-of-yours) and
+[run a shift](#run-a-shift-with-nobody-at-the-screen).
+
 ## Set it up
 
 1. From the top folder of your repo, copy the 4 files. `course` is where you cloned the course repo, whose main page holds `starter/`, and
@@ -310,6 +315,12 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    cp -n $course/starter/checker/score-table.md $course/starter/example/checker/key.txt ../checker-answers/
    ```
 
+   Only the request below keeps the checker out of the answers. So after each read, look in the conversation at the files it opened: a read
+   that opened `../checker-answers` or the course repo doesn't count.
+
+   In another coding agent, paste the lines of `checker/SKILL.md` under its second `---` in front of the request of step 2. We have run them by script
+   and in Antigravity only.
+
 2. Try it on 2 of ours first, with `rules.md` as it is: the change our agent made overnight in Part 5, and Part 2's fix to the cache:
 
    ```
@@ -318,6 +329,9 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    cp -n $course/checker-test/changes/5-cache-fallback-fix.diff ../checker/read-2/change.diff
    cp -n $course/checker-test/tickets/cache-after-a-fallback.txt ../checker/read-2/ticket.txt
    ```
+
+   Both are plain `git diff` output, as our own reads got them: each change's fault, or its fix, sits in lines a plain diff shows. Step 5 makes
+   yours with `-W`, for a fault that doesn't.
 
    Open the folder `../checker` in Antigravity, start a new conversation, and send this, as it is or after `/goal` and a space:
 
@@ -337,7 +351,8 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    is the rule the first change broke, written as a whole kind of fault and never as that one line.
 4. Write the answer key before the checker reads anything, in `../checker-answers/key.txt`, over ours. Set `reads`, `refuse` and `pass` to 1, and
    name your changes `[first]` and `[second]`. The first is a REFUSE: its `place` is the file and the lines of the whole function at fault,
-   as `git show <commit>:<file> | cat -n` numbers them, and its `word` is the rule's number, such as `rule 1`. The second is a PASS.
+   as `git show <commit>:<file> | cat -n` numbers them, and its `word` is the rule's number, a `|`, and a few words of the rule, such as
+   `rule 1 | every model call`, because a right finding can quote the rule without its number. The second is a PASS.
    Then run the grader once, while `../checker-answers/answers/` is still empty. It judges nothing yet and copies your key to
    `key.txt.lock`, and a copy older than every answer is what shows the key came first:
 
@@ -348,7 +363,7 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    ```text
    Can't judge: no answer is saved in ../checker-answers/answers yet. Your key is copied to key.txt.lock, so have your checker read now.
    ```
-5. Make each diff, over ours. `-W` shows each touched function whole, because a checker can't judge code it never gets: on one broken
+5. Make each diff, over ours. `-W` shows each function a change edits whole, because a checker can't judge code it never gets: on one broken
    change of ours, 0 of 19 reads caught the fault from a plain diff and 18 of 18 with `-W`. On our 3 good changes, all 30 reads with `-W` still
    passed. `git show <commit>`
    would print the commit's message too, which can give the answer away.
@@ -357,23 +372,14 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    git diff -W <commit>^ <commit> > ../checker/read-1/change.diff
    ```
 
-   `-W` leaves out a function the new lines call when that function stands apart from the one the change edits. Paste the body of each
-   one it leaves out at the end of `change.diff`. That second step is our advice: we only tested the flag.
+   `-W` leaves out a function the new lines call when that function stands apart from the one the change edits. It also leaves out the function
+   around an inner one when your `.gitattributes` holds a line such as `*.py diff=python`: with that line, our own change's diff lost
+   the function that all 18 reads needed. So search `change.diff` for the name of each function the new lines call, such as
+   `grep -n "def record_cost" ../checker/read-1/change.diff`, and paste the body of each one it lacks at the end. That second step is our
+   advice: we only tested the flag.
 
    Do the same for `read-2`. In each folder, write your own `ticket.txt` over ours: only the Job and Done command lines of
    [the blank ticket](ticket.md), because the change is merged already, and nothing about what went wrong.
-   To run a builder and then this checker with nobody at the screen, start from [shift.txt](shift.txt): it saves the builder's change with
-   `-W` for the checker, which the 2 shift files we ran did not. Write the job's ticket in `../ticket.txt`, on the form of the blank
-   ticket, and commit the test its done command runs. Then one command makes the shift's folders beside your repo, from its last
-   commit, and writes the shift file there with their full path:
-
-   ```
-   $course/starter/scripts/make_shift.sh . ../ticket.txt ../checker/rules.md ../shift-1
-   ```
-
-   It stops and makes nothing when the done command already passes on that commit, because the ticket then has nothing to do. Hand
-   `../shift-1/shift.txt` to the agent that leads the shift, by hand or [on a schedule](../shift/README.md#put-a-shift-on-a-schedule). We have run no shift from this file or from these folders: our 2 shifts used
-   the files in [shift/](../shift/), and a test runs the folder maker on a made-up repo.
 6. Have the checker read each change in a new conversation, with the request of step 2. Save each whole answer in
    `../checker-answers/answers/` as CHANGE.READ.txt: `first.1.txt` and `second.1.txt`.
 7. Grade our 4 saved answers, then yours:
@@ -387,12 +393,52 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    The script never judges a reason, so read each finding, then fill in `../checker-answers/score-table.md`. When the checker misses the fault,
    make the rule plainer. When it refuses the good change, the rule it names says too much.
 
+   One right read of each change is a first try. Before you rely on the checker, have it read each change 5 times on the model you'll use,
+   with a new key that says `reads = 5`, `refuse = 5` and `pass = 4`. By hand that is 10 conversations for 2 changes: we have no
+   script that makes them for you.
+
 What we ran is less than this. By script, this file read the 2 changes of step 2, numbers 1 and 5 of [our test](../checker-test/changes.txt), once on
 each of our 2 models, always with a ticket, and all 4 answers were right. Then we followed steps 1 and 2 inside Antigravity: 2 reads of each
 change, each in a new conversation on Gemini Hydrogen (Medium), sent as `/goal` and the request of step 2. All 4 were right as well, in 6 to 8
 seconds each, and [the 4 answers](example/checker/app-answers/) grade as `MARK MET: 2 of 2 changes.` We cut our folder's path from the links in
-one of them. Steps 3 to 7, on changes of another repo, we have not run. 8 right reads of 2 changes are a start and no proof: the checker of our
+one of them. All 8 reads got plain diffs: these 8 lines have never read a diff made with `-W`, on a flawed change or a good one. The reads
+that show what `-W` does were made by our gateway's own checker. Steps 3 to 7, on changes of another repo, we have not run. 8 right reads of 2 changes are a start and no proof: the checker of our
 own gateway is [another file](../.agents/skills/checker/SKILL.md), and it read 7 changes 5 times on each model before we used it.
+
+## Run a shift with nobody at the screen
+
+A shift runs a builder on one ticket, then this checker on the builder's change, from one file: [shift.txt](shift.txt). Start one only when
+your checker has met its mark.
+
+1. Write the job's ticket in `../ticket.txt`, on the form of [the blank ticket](ticket.md). Commit the test its done command runs.
+2. From the top folder of your repo, make the shift's folders beside it, from your last commit:
+
+   ```
+   course=../from-spec-to-production
+   $course/starter/scripts/make_shift.sh . ../ticket.txt ../checker/rules.md ../shift-1
+   ```
+
+   The builder's folder holds your committed files and nothing installed. So when the done command needs packages, start it with
+   `.venv/bin/python` in the ticket, and have the script make that environment there:
+
+   ```
+   $course/starter/scripts/make_shift.sh --setup 'python3 -m venv .venv && .venv/bin/python -m pip install -q -e .' . ../ticket.txt ../checker/rules.md ../shift-1
+   ```
+
+   When the ticket rests on a log git doesn't track, add `--with` and its path in your repo, such as `--with logs/run.jsonl`.
+
+   The script makes nothing, and says why, when the done command already passes on that commit, when it can't start, when the Python you have
+   active would test your own repo in place of the builder's copy, and when a file the ticket's loss rests on isn't in the folder.
+3. Read the last lines it prints: the done command has to fail on the test's own assertion, not on a missing package.
+4. Hand `../shift-1/shift.txt` to the agent that leads the shift, by hand or [on a schedule](../shift/README.md#put-a-shift-on-a-schedule).
+5. Read its last screen, then the change itself. The lead ran the done command again, and lists every test file the builder changed.
+
+The list of commands you allow doesn't hold an agent in. When the app's sandbox refused our own builder's `git commit`, the builder ran the same
+command again outside the sandbox, with nobody clicking ([the record](../builder-test/record.txt)). [Its skill file here](builder/SKILL.md) tells
+a builder to stop and report a refusal, which is an instruction and no lock.
+
+We have run no shift from this file or from these folders: our 2 shifts used the files in [shift/](../shift/), and tests run the folder maker
+on a made-up repo.
 
 ## Share it with your team
 
@@ -408,6 +454,8 @@ does that job:
 
 ## What gets past it
 
+- What gets past a checker: a fault no line of `rules.md` names, a fault in code the diff leaves out, and a finding with the right place and
+  rule for a wrong reason, which `checker_test.py` counts as right. A PASS means it's your turn to read.
 - A setting that isn't on the `LOCKED` list. Ours names pytest's files; look up your own tool's.
 - A change to a locked file that someone commits before reading it. Make the commits yourself.
 - A test left out without a word in the last lines your tests print. `NEVER` lists the words for pytest. The gateway's own

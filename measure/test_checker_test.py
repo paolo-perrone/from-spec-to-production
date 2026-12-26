@@ -65,6 +65,21 @@ def test_our_example_meets_its_mark_with_the_4_answers_the_models_gave(tmp_path)
     assert code == 0 and out.count("   right  ") == 4 and "gateway/app.py:153-168" in out and "gateway/app.py:309" in out
 
 
+def test_a_rule_can_be_named_by_its_number_or_by_its_words(test):
+    (test / "key.txt").write_text(KEY.replace("word = counted in the cost", "word = rule 1 | counted in the cost"))
+    save(test, "flawed", CATCH, CATCH.replace('rule 1 ("every call is counted in the cost")', "rule 1"),
+         CATCH.replace("breaks rule 1 (", "breaks (").replace("every call is", "each call is"), CATCH, CATCH)
+    code, out = judge(test)
+    assert code == 0 and "5 right of 5 reads" in out, out
+    save(test, "flawed", CATCH.replace('rule 1 ("every call is counted in the cost")', "rule 10"), CATCH, CATCH, CATCH, CATCH)
+    code, out = judge(test)
+    assert code == 1 and "but not the word" in out
+    (test / "key.txt.lock").unlink()
+    (test / "key.txt").write_text(KEY.replace("word = counted in the cost", "word = rule 1 |"))
+    code, out = judge(test)
+    assert code == 2 and "has an empty part beside a |" in out
+
+
 def test_one_wrong_refusal_of_a_good_change_is_let_through_and_a_second_is_not(test):
     save(test, "good", "REFUSE\nx.py:1 breaks rule 9: slow.\n")
     code, out = judge(test)

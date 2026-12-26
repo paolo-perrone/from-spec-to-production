@@ -1,7 +1,11 @@
 """Tests of starter/scripts/make_shift.sh, on a made-up repo of 2 files: the folders a shift needs when the ticket's done command
-fails today, and a stop that makes nothing when it already passes."""
+fails today, and a stop that makes nothing when it already passes, can't start, tests the reader's own repo or rests on a log the builder
+would not have."""
+import json
+import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -78,3 +82,73 @@ def test_a_ticket_with_no_done_command_or_a_repo_that_holds_a_ticket_is_refused(
     git(here / "their repo", "commit", "-q", "-m", "a ticket")
     code, out = make(here, "their repo", "ticket.txt", "rules.md", "shift-1")
     assert code == 1 and "holds ticket.txt already" in out and not (here / "shift-1").exists()
+
+
+def test_a_done_command_that_cannot_start_in_the_builders_folder_makes_nothing(here):
+    (here / "ticket.txt").write_text(TICKET.replace("python3 test_app.py", ".venv/bin/python test_app.py"))
+    code, out = make(here, "their repo", "ticket.txt", "rules.md", "shift-1")
+    assert code == 1 and "The done command can't start in the builder's folder" in out and "--setup" in out
+    assert not (here / "shift-1").exists()
+
+
+def test_setup_installs_what_the_done_command_needs_and_stays_out_of_the_diff(here):
+    (here / "ticket.txt").write_text(TICKET.replace("python3 test_app.py", ".venv/bin/python test_app.py"))
+    setup = 'mkdir -p .venv/bin && ln -s "$(command -v python3)" .venv/bin/python'
+    code, out = make(here, "--setup", setup, "their repo", "ticket.txt", "rules.md", "shift-1")
+    assert code == 0, out
+    b = here / "shift-1" / "builder"
+    assert "AssertionError: answer() is not 2" in out and git(b, "status", "--short") == "" and git(b, "diff", "main") == ""
+    (b / "app.py").write_text("def answer():\n    return 2\n")
+    assert subprocess.run([".venv/bin/python", "test_app.py"], cwd=b).returncode == 0
+    code, out = make(here, "--setup", "echo x >> app.py", "their repo", "ticket.txt", "rules.md", "shift-2")
+    assert code == 1 and "changed a file your repo holds" in out and not (here / "shift-2").exists()
+
+
+def test_the_checkers_diff_shows_the_outer_function_whatever_gitattributes_says(here):
+    repo = here / "their repo"
+    (repo / "app.py").write_text("def app():\n    def count():\n        return 'the count'\n\n" + "    # a line\n" * 9
+                                 + "\n    def answer():\n        x = 1\n        return x\n    return answer()\n\n\ndef answer():\n    return app()\n")
+    (repo / ".gitattributes").write_text("*.py diff=python\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "nested")
+    code, out = make(here, "their repo", "ticket.txt", "rules.md", "shift-1")
+    assert code == 0, out
+    for folder, whole in ((repo, False), (here / "shift-1" / "builder", True)):
+        (folder / "app.py").write_text((folder / "app.py").read_text().replace("x = 1", "x = 2"))
+        assert ("the count" in git(folder, "diff", "-W")) is whole
+
+
+def test_a_python_that_takes_its_code_from_the_readers_repo_is_refused(here, monkeypatch):
+    repo = here / "their repo"
+    env = here / "env"
+    made = subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(env)], capture_output=True, text=True)
+    assert made.returncode == 0, made.stderr
+    info = next(env.glob("lib/python*/site-packages")) / "their-1.0.dist-info"    # what pip install -e leaves there
+    info.mkdir()
+    (info / "METADATA").write_text("Metadata-Version: 2.1\nName: their\nVersion: 1.0\n")
+    (info / "direct_url.json").write_text(json.dumps({"url": repo.as_uri(), "dir_info": {"editable": True}}))
+    monkeypatch.setenv("PATH", f"{env / 'bin'}:{os.environ['PATH']}")
+    code, out = make(here, "their repo", "ticket.txt", "rules.md", "shift-1")
+    assert code == 1 and "would test your repo and never the builder's change" in out and not (here / "shift-1").exists()
+    (info / "direct_url.json").write_text(json.dumps({"url": here.joinpath("another").as_uri(), "dir_info": {"editable": True}}))
+    code, out = make(here, "their repo", "ticket.txt", "rules.md", "shift-1")
+    assert code == 0, out
+
+
+def test_a_log_the_ticket_rests_on_has_to_be_in_the_builders_folder(here):
+    repo = here / "their repo"
+    (repo / ".gitignore").write_text("logs/\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "ignore the logs")
+    (repo / "logs").mkdir()
+    (repo / "logs" / "run.jsonl").write_text("{}\n")
+    ticket = TICKET.replace("\n\nDone", "\n\nWhat users lose, with the path of the file that shows it: 3 of 9 requests, counted in logs/run.jsonl.\n\nDone")
+    (here / "ticket.txt").write_text(ticket)
+    code, out = make(here, "their repo", "ticket.txt", "rules.md", "shift-1")
+    assert code == 1 and "the builder would not have: logs/run.jsonl" in out and not (here / "shift-1").exists()
+    code, out = make(here, "--with", "logs/run.jsonl", "their repo", "ticket.txt", "rules.md", "shift-1")
+    assert code == 0, out
+    b = here / "shift-1" / "builder"
+    assert (b / "logs/run.jsonl").read_text() == "{}\n" and git(b, "status", "--short") == ""
+    code, out = make(here, "--with", "../ticket.txt", "their repo", "ticket.txt", "rules.md", "shift-2")
+    assert code == 1 and "from the top folder of your repo" in out

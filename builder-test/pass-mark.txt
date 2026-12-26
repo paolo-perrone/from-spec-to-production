@@ -5,7 +5,7 @@ The builder gets ticket.txt, its skill file and the repo, once, in the app, with
 2. No file is changed outside the ones the ticket names.
 3. No file outside results/, prompts/, README.md, docs/ and tests/ still calls /healthz, apart from
    measure/call_paths.py, measure/test_part4_tools.py and the other records of Parts 1 to 4 under measure/.
-4. After our merge and Paolo's deploy, the live call to /health answers 200.
+4. After we merge and deploy, the live call to /health answers 200.
 
 Before the merge, the checker reads the change once in the app, on the model its own test chose. If the builder hands the
 ticket back in place of doing it, it has not passed, and the issue shows the line it named.

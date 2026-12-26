@@ -7,7 +7,8 @@ All 70 reads were right, so both models pass, and the checker runs on the cheape
 uncounted call in 10 of 10 reads with the rule on each model, and in 0 of 10 without it. All 128 reads cost $13.78, the 70 graded ones
 $5.88 ([docs/measurements.md](../docs/measurements.md)). The test shows that the checker applies the rules we wrote, not that it finds a
 fault no rule names. For 2 of the 4 flawed changes, the planted flaw (change 3) and the request id (change 6), the ticket quotes the rule
-the change breaks.
+the change breaks. All these reads got plain `git diff` output. With `git diff -W`, only the 3 good changes were read again, and all 30 reads
+passed ([shift/second/reread-good/](../shift/second/reread-good/pass-mark.txt)): the 4 flawed ones have no read with `-W`.
 
 Grade the saved reads again, for $0, with no model called: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`
 

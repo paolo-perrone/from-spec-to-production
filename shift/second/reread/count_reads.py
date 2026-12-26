@@ -42,7 +42,7 @@ def show(folder=HERE):
         for m, (reads, refuse, passed, named) in counts.items():
             lines.append("%s | %s | %d reads: %d REFUSE, %d PASS | lost cost named in %d" % (kind, m, reads, refuse, passed, named))
         lines.append("%s | both models | lost cost named in %d of %d" % (kind, sum(c[3] for c in counts.values()), sum(c[0] for c in counts.values())))
-    lines.append("This count matches words. A fresh chat, not this script, read each of the 37 answers whole and found the same.")
+    lines.append("This count matches words. An agent that wrote none of them, not this script, read each of the 37 answers whole and found the same.")
     return "\n".join(lines)
 
 

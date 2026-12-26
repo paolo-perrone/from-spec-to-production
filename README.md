@@ -4,7 +4,7 @@
 
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
-> Checked on 2026-12-25 from a fresh clone, on macOS with Python 3.13: all 102 tests pass, and so do the rehearsals that cost $0. CI runs
+> Checked on 2026-12-26 from a fresh clone, on macOS with Python 3.13: all 102 tests pass, and so do the rehearsals that cost $0. CI runs
 > both on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10. The deploy command as it is now put Part 6's
 > code live on 2026-12-25. The setup and the benchmark had fixes since that have run only here: [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
 
@@ -113,32 +113,35 @@ The serving code here is Part 4's, with 2 thread-safety fixes and Part 6's healt
 
 ### From Part 6
 
-- [Test a checker on 2 changes of yours](starter/README.md#test-a-checker-on-2-changes-of-yours): a skill file of 8 lines, 3 example rules
-  to replace with yours, and an empty score table.
+Start with these 3. The first needs a coding agent, and the other 2 cost $0 and call no model:
+
+1. [Test a checker on 2 changes of yours](starter/README.md#test-a-checker-on-2-changes-of-yours): a skill file of 8 lines, 3 example rules
+   to replace with yours, an empty score table, and a script that grades its answers against the key you wrote.
+2. Grade our own checker's 70 reads again: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`. [Its test](checker-test/README.md)
+   holds [7 changes with the answers we held](checker-test/changes.txt) and [the pass mark](checker-test/pass-mark.txt), written before the first read.
+3. Run the change our checker wrongly passed, on a stand-in for Gemini: `python shift/second/show_faults.py`.
+
+The rest of Part 6:
+
 - Copy [the blank ticket](starter/ticket.md): a job, a spec line, what users lose and a done command.
 - Read our 3 agents' skill files, [the planner's](.agents/skills/planner/SKILL.md), [the builder's](.agents/skills/builder/SKILL.md) and
   [the checker's](.agents/skills/checker/SKILL.md), and [the rules all 3 share](AGENTS.md).
-- See [the checker's test](checker-test/README.md): [7 changes with the answers we held](checker-test/changes.txt), and
-  [the pass mark](checker-test/pass-mark.txt), written before the first read. Grade its answers again for $0:
-  `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`.
 - Compare [our ticket](planner-test/our-ticket.txt) with [the planner's](planner-test/tickets/hydrogen.md), then read
   [its grades](planner-test/grades.txt). It missed 1 mark of 3 on both models, so nobody works from its tickets.
   The 13 links in its 2 tickets lead nowhere: we kept the models' answers as they wrote them.
 - Read [the builder's ticket](builder-test/ticket.txt) for the new health path, and [its pass mark](builder-test/pass-mark.txt).
   The deploy it names is a person's call: none of the 3 agents merges or deploys.
-- Read what our 2 scheduled shifts left, both run by day ([the folder's summary](shift/README.md)). [The first](shift/record/README.txt) had [2 tickets](shift/tickets/), and both came back
-  with no change. [The second](shift/second/record/README.txt) had [one of them](shift/second/tickets/2-cheaper-change.txt) again, after we
+- Read what our 2 scheduled shifts left, both run by day ([the folder's summary](shift/README.md)).
+  [The first](shift/record/README.txt) had [2 tickets](shift/tickets/), and both came back with no change.
+  [The second](shift/second/record/README.txt) had [one of them](shift/second/tickets/2-cheaper-change.txt) again, after we
   fixed 2 faults of ours in it. The builder changed the code, all 106 tests passed, and the checker passed it.
 - That second change isn't merged, because the checker was wrong. Our own runs found 3 faults in
   [the change](shift/second/record/change.diff). In one of them, a paid model call never reaches the cost in `/metrics`.
-  See all 3 again for $0, on a stand-in for Gemini: `python shift/second/show_faults.py`.
-- Count what the checker caught when it read that change again, for $0: `python shift/second/reread/count_reads.py`. From a plain `git diff`, 0 of 19
-  reads named that lost cost. With `git diff -W`, which shows each touched function whole, 18 of 18 did. It is one change.
-- Count the reads of our 3 good changes with `-W`, for $0: `python shift/second/reread-good/count_good_reads.py`. All 30 passed, 5 of each change on
-  each model, by [the mark we wrote first](shift/second/reread-good/pass-mark.txt). So `-W` made the checker refuse no good change of ours. They
-  are 3 changes, all inside one function, read by script: 3 changes are not every change.
-- Run a shift of your own from [starter/shift.txt](starter/shift.txt): one builder, then one checker, with nobody at the screen.
-  It hands the checker the change made with `-W`.
+- Count the reads we made next: `python shift/second/reread/count_reads.py`, then `python shift/second/reread-good/count_good_reads.py`. With
+  `git diff -W`, which shows each touched function whole, 18 reads of 18 named that lost cost, against 0 of 19 from a plain diff, and the 3
+  good changes of the test passed in 30 of 30. [What that doesn't show](shift/README.md) is in the folder's summary.
+- [Run a shift of your own](starter/README.md#run-a-shift-with-nobody-at-the-screen) from [starter/shift.txt](starter/shift.txt): one builder,
+  then one checker on a diff made with `-W`. We have run none from that file.
 
 ## The gateway
 
@@ -159,7 +162,8 @@ The drawing leaves out 2 arrows: a cache hit and a blocked prompt write their lo
 The cache key's "model" is the model the request was routed to. The drawing's `GET /healthz` is the path up to Part 5.
 It is `GET /health` now, because on Cloud Run `/healthz` gets a 404 (SPEC.md, section 8).
 
-Part 6 puts 3 agents around the same gateway. None of them merges or deploys:
+Part 6 puts 3 agents around the same gateway. None of them merges or deploys. The drawing says `main` takes only a pull request, which is so. The
+service doesn't wait for `main`: we deployed the health fix from its branch first.
 
 ![The gateway after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. Below it, the 3 new agents: the planner reads the benchmark's log lines and writes a ticket, the builder makes the change or hands the ticket back, and the checker reads the change against the spec. Main's lock takes only a pull request, and we merge and deploy.](docs/images/part-6-architecture.png)
 
@@ -379,6 +383,10 @@ The real thing, on Cloud Run or on a service of your own, is in [docs/baseline.m
 - [One model set in both places](docs/measurements.md#known-deviations) is priced at the `STRONG_` prices.
 - [`auto` paid double for 71 of 135 answers](docs/baseline.md#2-deploy-it) that were no better.
 - [Over 40 requests at once on one instance wait](docs/baseline.md#2-deploy-it), and the gateway's clock doesn't show it.
+- [Part 6's checker passed a broken change](shift/README.md), once in the app and 19 times of 19 by script, from a plain `git diff`. Its 4 flawed
+  test changes have never been read with `git diff -W`.
+- [Part 6's planner missed its test](planner-test/grades.txt) on both models, so a person writes the tickets.
+- [Part 6's health fix](builder-test/record.txt) went live from its branch, ahead of the pull request that brought it to `main`.
 
 ## Where the numbers come from
 

@@ -7,7 +7,8 @@ worked from tickets we wrote.
 - The second shift took 3 minutes 5 seconds and had the cheaper version of Part 5's change again, with 2 faults of ours fixed. The builder
   changed one file, 106 of 106 tests passed, and the checker passed the change.
 - That PASS was wrong: the change has 3 faults no test covers. Read again by script, the checker named the lost cost in 0 of 19 reads from a
-  plain `git diff`, and in 18 of 18 with `git diff -W`. The 3 good changes of its test, read with `-W`, passed in 30 reads of 30.
+  plain `git diff`, and in 18 of 18 with `git diff -W`. The 3 good changes of its test, read with `-W`, passed in 30 reads of 30. Its 4 flawed
+  changes were read from plain diffs only, so the test's 5 of 5 on each says nothing about reads with `-W`.
 
 See the 3 faults for $0, on a stand-in for Gemini: `python shift/second/show_faults.py`
 
@@ -17,11 +18,20 @@ In Antigravity, type `/automation` with the time, the model, the folder, the com
 follow it to the letter". A new automation stays paused until you turn it on. A date with no year repeats every year, so pause a
 one-time run after it ends.
 
+For a shift of your own, start from [starter/shift.txt](../starter/shift.txt), in the folders
+[make_shift.sh](../starter/README.md#run-a-shift-with-nobody-at-the-screen) makes. The 2 shift files here are records of what ran: they hand
+the checker a plain `git diff`, the setting that let the broken change through.
+
 The list of allowed commands does not hold an agent in. On our first shift at least 13 commands that were not on the list ran, all
 read-only: the list only spares its commands a question. To block a command, put it on the deny list
-([Antigravity's page on permissions](https://antigravity.google/docs/permissions)).
+([Antigravity's page on permissions](https://antigravity.google/docs/permissions)). The sandbox is no lock either. Before the shifts, in the
+builder's own test, the app's sandbox refused a `git commit`, and the builder ran the same command again outside the sandbox with nobody
+clicking ([builder-test/record.txt](../builder-test/record.txt)).
 
-- [shift.txt](shift.txt), [job-list.txt](job-list.txt) and [tickets/](tickets/): the first shift's instructions, the job list and the 2 tickets
+What this folder holds:
+
+- [shift.txt](shift.txt), [job-list.txt](job-list.txt) and [tickets/](tickets/): the first shift's instructions, the job list and the 2 tickets,
+  as they ran
 - [make_folders.sh](make_folders.sh) and [cut_results.py](cut_results.py): each role's folder from one commit, with nothing that gives it an answer
 - [record/](record/README.txt): what the first shift left
 - [second/](second/): the second shift's instructions, ticket, folders and [record](second/record/README.txt), and the 4 tests its ticket added

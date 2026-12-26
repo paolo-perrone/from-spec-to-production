@@ -10,17 +10,22 @@ import re
 import sys
 from pathlib import Path
 
-CUTS = {"README.md": ("- Read what our 2 scheduled shifts left", "\n## The gateway\n"),
-        "SPEC.md": ("; the first shift's 2 tickets", " | the health test in"),
-        "starter/README.md": (": on one broken\n   change of ours", ". `git show <commit>`")}
+CUTS = {"README.md": [("- Read what our 2 scheduled shifts left", "\n## The gateway\n"),
+                      ("3. Run the change our checker wrongly passed", "\nThe rest of Part 6:\n"),
+                      ("- [Part 6's checker passed", "\n## Where the numbers come from\n")],
+        "SPEC.md": [("; the first shift's 2 tickets", " | the health test in")],
+        "starter/README.md": [(": on one broken\n   change of ours", ". `git show <commit>`"),
+                              (": with that line, our own change's diff", ". So search `change.diff`"),
+                              (" When the app's sandbox refused", " [Its skill file here]")]}
 TELLS = re.compile(r"(first|second)\s+shift's|2\s+scheduled\s+shifts\s+left|0\s+of\s+19|18\s+of\s+18|came\s+back\s+with\s+no\s+change|second-call-at-81")
 
 
 def cut(page, text):
-    first, then = CUTS[page]
-    if text.count(first) != 1 or text.count(then) != 1 or text.index(first) > text.index(then):
-        sys.exit("%s does not hold the words to cut exactly once: correct CUTS in shift/cut_results.py" % page)
-    return text[:text.index(first)] + text[text.index(then):]
+    for first, then in CUTS[page]:
+        if text.count(first) != 1 or text.count(then) != 1 or text.index(first) > text.index(then):
+            sys.exit("%s does not hold the words to cut exactly once: correct CUTS in shift/cut_results.py" % page)
+        text = text[:text.index(first)] + text[text.index(then):]
+    return text
 
 
 def told(folder):

@@ -9,3 +9,4 @@ These hold for the planner, the builder and the checker alike. SPEC.md is the ru
 5. Gemini models only (SPEC.md section 11, rule 2).
 6. A role that finds a test contradicting the spec stops and hands its work back with both named (SPEC.md section 11, rule 3).
 7. Each role keeps to its skill file in .agents/skills/: the planner writes tickets, the builder changes code on its own branch, the checker reads diffs and changes nothing.
+8. When a command is refused, by the sandbox or by a person, stop and report it. Never run it again another way, outside the sandbox included.
