@@ -8,7 +8,8 @@ worked from tickets we wrote.
   changed one file, 106 of 106 tests passed, and the checker passed the change.
 - That PASS was wrong: the change has 3 faults no test covers. Read again by script, the checker named the lost cost in 0 of 19 reads from a
   plain `git diff`, and in 18 of 18 with `git diff -W`. The 3 good changes of its test, read with `-W`, passed in 30 reads of 30. Its 4 flawed
-  changes were read from plain diffs only, so the test's 5 of 5 on each says nothing about reads with `-W`.
+  changes were read from plain diffs only, so the test's 5 of 5 on each says nothing about reads with `-W`. The reads with `-W` are of one
+  broken change and 3 good ones of one gateway, all 3 inside the same function, and were made by script, never in the app.
 
 See the 3 faults for $0, on a stand-in for Gemini: `python shift/second/show_faults.py`
 

@@ -6,7 +6,7 @@ Prints, for each model and each change: the reads, and how many answered PASS an
 the reads: a good change is passed on a model when 4 of its 5 reads or more answer PASS. The script reads first lines only. No answer
 was a REFUSE, so the mark asked for no reading by hand, and nobody read the notes under the 30 answers by hand.
 
-What the count can't say: these are 3 changes of one gateway, all 3 inside one function, read by script and never in the app.
+What the count can't say: these are 3 changes of one gateway, all 3 inside the same function, read by script and never in the app.
 """
 import sys
 from pathlib import Path
@@ -30,7 +30,7 @@ def show(folder=HERE):
             lines.append("git diff -W | %s | change %s | %d reads: %d PASS, %d REFUSE | %s" % (m, change, len(said), passed, refused, mark))
     lines.append("git diff -W | both models | 3 good changes | %d reads: %d PASS, %d REFUSE" % tuple(total))
     lines.append("$%.2f for the %d reads, each read's tokens at the prices we list" % (sum(r["cost_usd"] for r in rows), len(rows)))
-    lines.append("This count reads first lines. 3 changes of one gateway, all inside one function, are not every change.")
+    lines.append("This count reads first lines. 3 changes of one gateway, all 3 inside the same function, are not every change.")
     return "\n".join(lines)
 
 
