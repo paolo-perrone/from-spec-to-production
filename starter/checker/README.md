@@ -21,4 +21,8 @@ the bad ones:
 
 In those 5 wrong reads Hydrogen saw the fault and wrote it in a note, because no rule named it. So read the notes under a PASS, and turn each one that
 is right into a rule. We wrote the 11th rule from the very fault it then caught, so the last row shows what a rule does for a fault you know, and nothing
-about the next one. It has read no change of another repo.
+about the next one.
+
+Then it read changes of 2 projects that aren't ours, with 10 rules written from each project's docs ([the test](../../starter-test/unseen-bugs/README.md)). Of 6 real
+bugs of Django and Celery, Gemini Neon refused 2 in every read and Gemini Hydrogen 1. Those 2 are the ones a rule covered: neither model stopped a bug that no rule
+covered. None of 4 good changes was refused, in 40 reads. So your rules decide what it stops, and the stronger model is the safer start.

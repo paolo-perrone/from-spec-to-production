@@ -55,12 +55,14 @@ person merges it, and 2 tests of one:
 - **The checker you can copy** is 8 lines long ([starter/checker/](../starter/checker/)). It read the same 7 changes and an 8th
   ([starter-test/](../starter-test/)), with 10 short rules and diffs made with `git diff -W`. Gemini Neon got all 8 right, 5 reads of 5. Gemini Hydrogen got 7:
   it passed the 8th, a broken change, in all 5 reads, with the fault written in a note. With an 11th rule both models refused it, 5 of 5, and
-  Hydrogen got the other 7 right again.
+  Hydrogen got the other 7 right again. Then it read 6 real bugs and 4 good changes of Django and Celery, 100 reads
+  ([starter-test/unseen-bugs/](../starter-test/unseen-bugs/README.md)): in every read Neon refused 2 of the bugs and Hydrogen 1, neither stopped a bug that no rule
+  covered, and neither refused a good change.
 
 The 8th change is one our own checker wrongly passed too. A builder of ours made it, all 106 tests passed, and our own runs then found 3 faults the tests
 don't cover. In one of them, a model call we pay for never reaches the cost in `/metrics`. It isn't merged.
 
-So we had our checker read that change again, by script, and counted how many reads named the lost cost:
+So we had our checker read that change again, by script, and counted how many reads named the lost cost ([all of them](../shift/second/README.md)):
 
 - From a plain `git diff`, 0 of 19 ([shift/second/reread/](../shift/second/reread/pass-mark.txt)).
 - From `git diff -W`, which shows each touched function whole, 18 of 18 (same folder). It is one change.

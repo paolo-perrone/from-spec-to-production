@@ -415,7 +415,10 @@ change, each in a new conversation on Gemini Hydrogen (Medium), sent as `/goal` 
 seconds each, and [the 4 answers](example/checker/app-answers/) grade as `MARK MET: 2 of 2 changes.` We cut our folder's path from the links in
 one of them. All 8 reads got plain diffs. Then, by script, the 8 lines read 8 changes of ours made with `-W`, as step 5 says, with 10 rules and later with
 11, in 125 reads ([starter-test/](../starter-test/README.md)). 120 were right. In the other 5, Gemini Hydrogen passed a broken change and wrote its fault in
-a note, until an 11th rule named it. Steps 3 to 7, on changes of another repo, we have not run. 8 changes of one gateway are a start and no proof. The checker of our
+a note, until an 11th rule named it. Last, by script too, it read 6 real bugs and 4 good changes of Django and Celery in 100 reads
+([unseen-bugs/](../starter-test/unseen-bugs/README.md)): in every read Gemini Neon refused 2 of the bugs and Gemini Hydrogen 1, neither stopped a bug that no rule
+covered, and neither refused a good change. Steps 3 to 7 as a reader takes them, by hand in the app on another repo, we have not run. 18 changes of 3 projects are a
+start and no proof. The checker of our
 own gateway is [another file](../.agents/skills/checker/SKILL.md), and it read 7 changes 5 times on each model before we used it.
 
 ## Run a shift with nobody at the screen
