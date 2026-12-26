@@ -372,7 +372,7 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    ```
 
    It stops and makes nothing when the done command already passes on that commit, because the ticket then has nothing to do. Hand
-   `../shift-1/shift.txt` to the agent that leads the shift. We have run no shift from this file or from these folders: our 2 shifts used
+   `../shift-1/shift.txt` to the agent that leads the shift, by hand or [on a schedule](../shift/README.md#put-a-shift-on-a-schedule). We have run no shift from this file or from these folders: our 2 shifts used
    the files in [shift/](../shift/), and a test runs the folder maker on a made-up repo.
 6. Have the checker read each change in a new conversation, with the request of step 2. Save each whole answer in
    `../checker-answers/answers/` as CHANGE.READ.txt: `first.1.txt` and `second.1.txt`.
@@ -388,9 +388,11 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    make the rule plainer. When it refuses the good change, the rule it names says too much.
 
 What we ran is less than this. By script, this file read the 2 changes of step 2, numbers 1 and 5 of [our test](../checker-test/changes.txt), once on
-each of our 2 models, always with a ticket, and all 4 answers were right. We have never run it inside Antigravity or under `/goal`, nor sent the
-request of step 2. One right read of each change is a start and no proof: the checker of our own gateway is
-[another file](../.agents/skills/checker/SKILL.md), and it read 7 changes 5 times on each model before we used it.
+each of our 2 models, always with a ticket, and all 4 answers were right. Then we followed steps 1 and 2 inside Antigravity: 2 reads of each
+change, each in a new conversation on Gemini Hydrogen (Medium), sent as `/goal` and the request of step 2. All 4 were right as well, in 6 to 8
+seconds each, and [the 4 answers](example/checker/app-answers/) grade as `MARK MET: 2 of 2 changes.` We cut our folder's path from the links in
+one of them. Steps 3 to 7, on changes of another repo, we have not run. 8 right reads of 2 changes are a start and no proof: the checker of our
+own gateway is [another file](../.agents/skills/checker/SKILL.md), and it read 7 changes 5 times on each model before we used it.
 
 ## Share it with your team
 

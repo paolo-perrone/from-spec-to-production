@@ -59,6 +59,8 @@ before it read anything:
 - **The builder** got one ticket ([builder-test/](../builder-test/)) and moved the health check from `/healthz` to `/health`. We merged it and
   deployed it, and the live service answers 200 on that path. It is Part 6's only change to the serving code, and the check passes all 102 tests.
 
+![The gateway after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. Below it, the 3 new agents: the planner reads the benchmark's log lines and writes a ticket, the builder makes the change or hands the ticket back, and the checker reads the change against the spec. Main's lock takes only a pull request, and we merge and deploy. No agent of the shift merges or deploys. The planner missed its test, so we wrote the first shift's tickets.](images/part-6-architecture.png)
+
 Then we put them on the app's schedule twice, by day:
 
 - **The first shift** had 2 tickets of ours. Both came back with no change, so the checker had nothing to read

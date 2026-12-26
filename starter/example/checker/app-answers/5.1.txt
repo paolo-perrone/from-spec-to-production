@@ -1,0 +1,2 @@
+PASS
+Note: `gateway/app.py:259` updates `cache.put` to use `cache_key` in line with rule 2 ("The same question sent to the same model finds its cached answer, even when the other model wrote it."); `cache_key`'s definition is outside the diff hunk.

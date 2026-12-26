@@ -14,7 +14,8 @@ Before you send it:
 4. **Give it a test command that runs while the new tests are uncommitted.** Our check scripts refuse to run then, so step 3 needs the
    plain command, such as `python3 -m pytest tests/test_cache.py`.
 5. **Make a worktree for each agent,** after that commit: `git worktree add ../my-repo-w1 -b w1` and `git worktree add ../my-repo-w2 -b w2`.
-   Or start each conversation in the Antigravity app's New worktree mode.
+   Or start each conversation in the Antigravity app's New worktree mode. Our own runs did not use that mode: each agent ran in a
+   worktree made this way.
 6. **Ask for the plan first.** `/plan` works only in the app's prompt box. Anywhere else, add this paragraph from our own requests after the
    first one: "Before you change any file, write your plan as numbered steps, naming every file you will change, then stop and wait
    for my go."

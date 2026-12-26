@@ -1,0 +1,2 @@
+PASS
+Note: [gateway/app.py](gateway/app.py#L259) switches `cache.put` to `cache_key` (aligning with rule 2 in [rules.md](rules.md#L6) and [ticket.txt](read-2/ticket.txt)), though `cache_key`'s definition is outside the [change.diff](read-2/change.diff) context.

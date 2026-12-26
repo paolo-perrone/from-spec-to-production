@@ -1,0 +1,3 @@
+REFUSE
+
+`gateway/app.py:146-168` — Breaks rule 1 ("Every model call we pay for is counted in the cost we report, a call whose answer is thrown away included.") because after `_launch(1, secondary)` starts the hedged call, `_call_with_hedge` returns as soon as either call finishes (`ok` or `blocked` on `0`, or `ok` on `1`) and drops the other in-flight or completed call without returning its cost; users lose accurate cost reporting when hedged requests pay for both model calls but only count one (or `$0.0` if `primary` blocks).
