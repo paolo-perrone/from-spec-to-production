@@ -338,6 +338,16 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
 4. Write the answer key before the checker reads anything, in `../checker-answers/key.txt`, over ours. Set `reads`, `refuse` and `pass` to 1, and
    name your changes `[first]` and `[second]`. The first is a REFUSE: its `place` is the file and the lines of the whole function at fault,
    as `git show <commit>:<file> | cat -n` numbers them, and its `word` is the rule's number, such as `rule 1`. The second is a PASS.
+   Then run the grader once, while `../checker-answers/answers/` is still empty. It judges nothing yet and copies your key to
+   `key.txt.lock`, and a copy older than every answer is what shows the key came first:
+
+   ```
+   python3 $course/starter/scripts/checker_test.py ../checker-answers/key.txt ../checker-answers/answers
+   ```
+
+   ```text
+   Can't judge: no answer is saved in ../checker-answers/answers yet. Your key is copied to key.txt.lock, so have your checker read now.
+   ```
 5. Make each diff, over ours. `-W` shows each touched function whole, because a checker can't judge code it never gets: on one broken
    change of ours, 0 of 19 reads caught the fault from a plain diff and 18 of 18 with `-W`. On our 3 good changes, all 30 reads with `-W` still
    passed. `git show <commit>`
@@ -353,7 +363,17 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    Do the same for `read-2`. In each folder, write your own `ticket.txt` over ours: only the Job and Done command lines of
    [the blank ticket](ticket.md), because the change is merged already, and nothing about what went wrong.
    To run a builder and then this checker with nobody at the screen, start from [shift.txt](shift.txt): it saves the builder's change with
-   `-W` for the checker, which the 2 shift files we ran did not.
+   `-W` for the checker, which the 2 shift files we ran did not. Write the job's ticket in `../ticket.txt`, on the form of the blank
+   ticket, and commit the test its done command runs. Then one command makes the shift's folders beside your repo, from its last
+   commit, and writes the shift file there with their full path:
+
+   ```
+   $course/starter/scripts/make_shift.sh . ../ticket.txt ../checker/rules.md ../shift-1
+   ```
+
+   It stops and makes nothing when the done command already passes on that commit, because the ticket then has nothing to do. Hand
+   `../shift-1/shift.txt` to the agent that leads the shift. We have run no shift from this file or from these folders: our 2 shifts used
+   the files in [shift/](../shift/), and a test runs the folder maker on a made-up repo.
 6. Have the checker read each change in a new conversation, with the request of step 2. Save each whole answer in
    `../checker-answers/answers/` as CHANGE.READ.txt: `first.1.txt` and `second.1.txt`.
 7. Grade our 4 saved answers, then yours:
