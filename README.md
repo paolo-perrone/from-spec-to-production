@@ -119,7 +119,8 @@ Start with these 3. The first needs a coding agent, and the other 2 cost $0 and 
    to replace with yours, an empty score table, and a script that grades its answers against the key you wrote.
 2. Grade our own checker's 70 reads again: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`. [Its test](checker-test/README.md)
    holds [7 changes with the answers we held](checker-test/changes.txt) and [the pass mark](checker-test/pass-mark.txt), written before the first read.
-3. Run the change our checker wrongly passed, on a stand-in for Gemini: `python shift/second/show_faults.py`.
+3. Run the change our checker wrongly passed, on a stand-in for Gemini: `python shift/second/show_faults.py`. Then
+   [copy the 3 tests](examples/more-tests/test_rules_part_6_found.py) that catch its faults in the next change like it.
 
 The rest of Part 6:
 
@@ -162,8 +163,9 @@ The drawing leaves out 2 arrows: a cache hit and a blocked prompt write their lo
 The cache key's "model" is the model the request was routed to. The drawing's `GET /healthz` is the path up to Part 5.
 It is `GET /health` now, because on Cloud Run `/healthz` gets a 404 (SPEC.md, section 8).
 
-Part 6 puts 3 agents around the same gateway. None of them merges or deploys. The drawing says `main` takes only a pull request, which is so. The
-service doesn't wait for `main`: we deployed the health fix from its branch first.
+Part 6 puts 3 agents around the same gateway. None of them merges or deploys. The drawing shows the line as we mean it to run. Two of its arrows
+have not run that way yet: the planner missed its test, so a person wrote every ticket a builder got, and we deployed the health fix from its
+branch, before `main` took it by pull request.
 
 ![The gateway after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. Below it, the 3 new agents: the planner reads the benchmark's log lines and writes a ticket, the builder makes the change or hands the ticket back, and the checker reads the change against the spec. Main's lock takes only a pull request, and we merge and deploy.](docs/images/part-6-architecture.png)
 
@@ -383,6 +385,8 @@ The real thing, on Cloud Run or on a service of your own, is in [docs/baseline.m
 - [One model set in both places](docs/measurements.md#known-deviations) is priced at the `STRONG_` prices.
 - [`auto` paid double for 71 of 135 answers](docs/baseline.md#2-deploy-it) that were no better.
 - [Over 40 requests at once on one instance wait](docs/baseline.md#2-deploy-it), and the gateway's clock doesn't show it.
+- [`GET /metrics` reads its numbers with no lock](checker-test/changes.txt) while requests write them, so one reply can mix 2 moments. A fix passes all
+  102 tests, change 7 of the checker's test, and isn't merged: this version keeps the gateway as Part 5 left it, but for the health path.
 - [Part 6's checker passed a broken change](shift/README.md), once in the app and 19 times of 19 by script, from a plain `git diff`. Its 4 flawed
   test changes have never been read with `git diff -W`.
 - [Part 6's planner missed its test](planner-test/grades.txt) on both models, so a person writes the tickets.

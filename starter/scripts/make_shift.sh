@@ -116,6 +116,12 @@ if [ $code -eq 126 ] || [ $code -eq 127 ] || grep -qE "No module named '?pytest'
   echo "That folder holds your last commit and nothing installed: give --setup the command that installs what it needs. Nothing was made." >&2
   exit 1
 fi
+if grep -qE "no tests ran|file or directory not found" "$tmp/out"; then
+  tail -3 "$tmp/out" >&2
+  echo "The done command runs no test: $done_command" >&2
+  echo "Write the test it names so that it fails on today's code, commit it, and run this again. Nothing was made." >&2
+  exit 1
+fi
 if [ $code -eq 0 ]; then
   echo "The done command already passes on $commit, so the ticket has nothing to do: $done_command" >&2
   echo "Write the test it runs so that it fails on today's code, commit it, and run this again. Nothing was made." >&2
@@ -147,6 +153,9 @@ import sys
 lines = open(sys.argv[1], encoding="utf-8").read().splitlines(keepends=True)
 sys.stdout.write("".join(x for x in lines if not x.startswith("#")).replace("SHIFT", sys.argv[2]))' "$here/shift.txt" "$to" > "$to/shift.txt"
 
+cp "$tmp/out" "$to/done-command-today.txt"
 echo "The done command fails on $commit, as it must. Read that it fails on the test's own assertion:"
-tail -3 "$tmp/out"
+errors="$(grep -E '(Error|Exception|FAIL|assert|expected|no tests ran|not found)' "$tmp/out" | tail -8 || true)"
+if [ -n "$errors" ]; then echo "$errors"; else tail -8 "$tmp/out"; fi
+echo "Its whole output is in $to/done-command-today.txt."
 echo "made $to from $commit. Hand $to/shift.txt to the agent that leads the shift."

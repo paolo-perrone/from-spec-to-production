@@ -125,6 +125,10 @@ jobs:
           python shift/second/reread-good/count_good_reads.py | tee ../good-reads.txt
           test "$(grep -cE "^git diff -W \\| (hydrogen|neon) \\| change [457] \\| 5 reads: 5 PASS, 0 REFUSE \\| passed$" ../good-reads.txt)" -eq 6  # 3 good changes on 2 models
           grep -q "^git diff -W | both models | 3 good changes | 30 reads: 30 PASS, 0 REFUSE$" ../good-reads.txt
+      - name: Part 6's folders for each role can be made from this commit, with nothing in them that tells what a shift did
+        run: |  # each script stops when a page it cuts was reworded, or a file still gives a role its answer
+          shift/make_folders.sh HEAD ../shift-one
+          shift/second/make_folders.sh HEAD ../shift-two
       - name: Part 4's baseline rehearsed on a stand-in for Gemini, with one later run that holds and 3 that fail
         run: examples/rehearse-baseline.sh
       - name: The benchmark's adapter template runs as it is, on the made-up service

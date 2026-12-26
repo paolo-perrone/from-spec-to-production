@@ -65,6 +65,44 @@ def test_our_example_meets_its_mark_with_the_4_answers_the_models_gave(tmp_path)
     assert code == 0 and out.count("   right  ") == 4 and "gateway/app.py:153-168" in out and "gateway/app.py:309" in out
 
 
+def test_a_right_finding_is_right_in_every_form_we_have_met(test):
+    (test / "key.txt").write_text(KEY.replace("word = counted in the cost", "word = rule 1"))
+    save(test, "flawed", "REFUSE\n- File: gateway/app.py:146\n  Rule: rule 1\n  Loss: a lower bill.\n",
+         "REFUSE\n| gateway/app.py:146 | rule 1 | a lower bill |\n",
+         "REFUSE\nLine 146 of gateway/app.py breaks rule 1.\n",
+         "REFUSE\n`gateway/app.py` (added line `_launch()`, line 146) breaks rule 1\n",
+         "**Verdict: REFUSE**\nFindings:\ngateway/app.py:146-168 breaks rule 1.\n")
+    code, out = judge(test)
+    assert code == 0 and "5 right of 5 reads" in out, out
+
+
+def test_2_findings_are_never_read_as_one(test):
+    (test / "key.txt").write_text(KEY.replace("word = counted in the cost", "word = rule 1"))
+    apart = ["REFUSE\n- gateway/app.py:146 breaks rule 2.\n- other.py:9 breaks rule 1.\n", "REFUSE\ngateway/app.py:146 breaks rule 2.\n\nrule 1 is also at risk.\n",
+             "REFUSE\ngateway/app.py:146 breaks rule 2.\nother.py:9 breaks rule 1.\n", "REFUSE\ngateway/app.py:146 breaks rule 2.\nNote: rule 1 is close.\n",
+             "REFUSE\nother.py:9, near gateway/app.py, breaks rule 1 on line 146.\n"]
+    save(test, "flawed", *apart)
+    code, out = judge(test)
+    assert code == 1 and "0 right of 5 reads" in out, out
+    assert "5 MISS above refused the flawed change. Read each one first" in out
+
+
+def test_a_persons_ruling_counts_and_needs_its_reason(test):
+    save(test, "flawed", CATCH, CATCH, CATCH, CATCH, "REFUSE\nThe hedge pays twice and says so nowhere.\n")
+    code, out = judge(test)
+    assert code == 1 and "4 right of 5 reads" in out
+    (test / "rulings.txt").write_text("# mine\nflawed.5.txt = right | it names the uncounted call in its own words\n")
+    code, out = judge(test)
+    assert code == 0 and "right  flawed.5.txt: your ruling: it names the uncounted call in its own words" in out and "MISS above" not in out
+    (test / "rulings.txt").write_text("flawed.1.txt = wrong | the reason is not true\n")
+    code, out = judge(test)
+    assert code == 1 and "MISS   flawed.1.txt: your ruling: the reason is not true" in out
+    for bad in ("flawed.5.txt = right", "flawed.9.txt = right | x"):
+        (test / "rulings.txt").write_text(bad + "\n")
+        code, out = judge(test)
+        assert code == 2 and "is not a ruling on a saved answer" in out
+
+
 def test_a_rule_can_be_named_by_its_number_or_by_its_words(test):
     (test / "key.txt").write_text(KEY.replace("word = counted in the cost", "word = rule 1 | counted in the cost"))
     save(test, "flawed", CATCH, CATCH.replace('rule 1 ("every call is counted in the cost")', "rule 1"),

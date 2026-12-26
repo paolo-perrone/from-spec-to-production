@@ -91,6 +91,21 @@ def test_a_done_command_that_cannot_start_in_the_builders_folder_makes_nothing(h
     assert not (here / "shift-1").exists()
 
 
+def test_a_done_command_that_names_a_test_nobody_wrote_makes_nothing(here):
+    (here / "ticket.txt").write_text(TICKET.replace("python3 test_app.py", f"{sys.executable} -m pytest -q test_missing.py"))
+    code, out = make(here, "their repo", "ticket.txt", "rules.md", "shift-1")
+    assert code == 1 and "The done command runs no test" in out and not (here / "shift-1").exists()
+
+
+def test_the_error_is_shown_and_the_whole_output_kept(here):
+    (here / "their repo" / "test_app.py").write_text("import sys, traceback\ntry:\n    import nobody_wrote_this\nexcept ImportError:\n    traceback.print_exc()\n"
+                                                     "print('3 did not pass\\n' * 9)\nsys.exit(1)\n")
+    git(here / "their repo", "commit", "-qam", "a test that can't import")
+    code, out = make(here, "their repo", "ticket.txt", "rules.md", "shift-1")
+    assert code == 0 and "ModuleNotFoundError: No module named 'nobody_wrote_this'" in out, out
+    assert (here / "shift-1" / "done-command-today.txt").read_text().count("3 did not pass") == 9
+
+
 def test_setup_installs_what_the_done_command_needs_and_stays_out_of_the_diff(here):
     (here / "ticket.txt").write_text(TICKET.replace("python3 test_app.py", ".venv/bin/python test_app.py"))
     setup = 'mkdir -p .venv/bin && ln -s "$(command -v python3)" .venv/bin/python'

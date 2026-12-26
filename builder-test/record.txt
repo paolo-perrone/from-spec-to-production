@@ -12,12 +12,14 @@ Step  When                  What happened                                       
                             in its own folder
 4     16:42:12              the same change, line for line, enters this repo                927aae2   102 of 102 tests
 5     16:57:02 to 16:57:19  the checker reads the change in the app                                   PASS
-6     17:05:06              we merge it                                                     eb08229   102 of 102 tests
+6     17:05:06              we merge it*                                                    eb08229   102 of 102 tests
 7     17:05                 we deploy it                                                              revision llm-gateway-00003-c9g
 8     17:06                 the live call                                                             200 on /health, 200 on /metrics,
                                                                                                       404 on /healthz, as before
 
 From the ticket to the live answer: 63 minutes. The builder's part is 63 seconds and the checker's 17. The rest is our own work and waiting.
+
+* Into the branch part-6, never into main. main takes only a pull request, and Part 6's came after this. So the fix was live before main held it.
 
 Steps 6 and 7: a person wrote the merge and deploy line, and an agent that is none of the 3 roles ran it word for word (our notes).
 

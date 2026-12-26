@@ -378,10 +378,14 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    `grep -n "def record_cost" ../checker/read-1/change.diff`, and paste the body of each one it lacks at the end. That second step is our
    advice: we only tested the flag.
 
+   When a change is several commits, or carries lock files and generated files, name both ends and the paths you mean:
+   `git diff -W <base> <head> -- src/`. A long diff hides a fault from an agent as it does from you, so read a big change in parts.
+
    Do the same for `read-2`. In each folder, write your own `ticket.txt` over ours: only the Job and Done command lines of
    [the blank ticket](ticket.md), because the change is merged already, and nothing about what went wrong.
 6. Have the checker read each change in a new conversation, with the request of step 2. Save each whole answer in
-   `../checker-answers/answers/` as CHANGE.READ.txt: `first.1.txt` and `second.1.txt`.
+   `../checker-answers/answers/` as CHANGE.READ.txt: `first.1.txt` and `second.1.txt`. When a note says that a function is outside the diff,
+   paste that function's body at the end of `change.diff` and have a new conversation read the change again.
 7. Grade our 4 saved answers, then yours:
 
    ```
@@ -390,12 +394,14 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    ```
 
    Ours prints `MARK MET: 2 of 2 changes.` Yours does when the checker refuses the first change by the rule in your key, and passes the second.
-   The script never judges a reason, so read each finding, then fill in `../checker-answers/score-table.md`. When the checker misses the fault,
+   The script never judges a reason, so read each finding, then fill in `../checker-answers/score-table.md`. It can also miss a right finding
+   for its form, a table for instance. So read each MISS first: when the finding is right, write that in `../checker-answers/rulings.txt`, as
+   `first.1.txt = right | your reason`, and run it again. When the checker misses the fault,
    make the rule plainer. When it refuses the good change, the rule it names says too much.
 
    One right read of each change is a first try. Before you rely on the checker, have it read each change 5 times on the model you'll use,
    with a new key that says `reads = 5`, `refuse = 5` and `pass = 4`. By hand that is 10 conversations for 2 changes: we have no
-   script that makes them for you.
+   script that makes them for you. By script, a read of these 8 lines cost us about 1.2 cents on Gemini Hydrogen.
 
 What we ran is less than this. By script, this file read the 2 changes of step 2, numbers 1 and 5 of [our test](../checker-test/changes.txt), once on
 each of our 2 models, always with a ticket, and all 4 answers were right. Then we followed steps 1 and 2 inside Antigravity: 2 reads of each
@@ -429,9 +435,11 @@ your checker has met its mark.
 
    The script makes nothing, and says why, when the done command already passes on that commit, when it can't start, when the Python you have
    active would test your own repo in place of the builder's copy, and when a file the ticket's loss rests on isn't in the folder.
-3. Read the last lines it prints: the done command has to fail on the test's own assertion, not on a missing package.
+3. Read the error lines it prints: the done command has to fail on the test's own assertion, not on a missing package. Its whole output is in
+   `../shift-1/done-command-today.txt`.
 4. Hand `../shift-1/shift.txt` to the agent that leads the shift, by hand or [on a schedule](../shift/README.md#put-a-shift-on-a-schedule).
-5. Read its last screen, then the change itself. The lead ran the done command again, and lists every test file the builder changed.
+5. Read its last screen, then the change itself. The lead ran the done command again, and lists every test file the builder changed and every
+   called function the checker never saw.
 
 The list of commands you allow doesn't hold an agent in. When the app's sandbox refused our own builder's `git commit`, the builder ran the same
 command again outside the sandbox, with nobody clicking ([the record](../builder-test/record.txt)). [Its skill file here](builder/SKILL.md) tells

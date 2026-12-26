@@ -1,0 +1,28 @@
+The first shift's list of allowed commands, and the commands that ran without being on it, 2026-12-25.
+
+Copied from the app's screen that turned the shift on and from the agents' own records in the app, which this repo doesn't hold. SHIFT stands for our folder.
+
+The 10 commands we allowed:
+  scripts/verify.sh
+  git diff
+  git status
+  git -C SHIFT/builder-1 diff
+  git -C SHIFT/builder-2 diff
+  ls
+  cat
+  grep
+  rg
+  sed
+Also allowed: to read and to write the files of one folder, SHIFT. No command was on the deny list.
+
+The 13 commands that ran and were not on the list, none of them refused:
+  python3 -c        6 times
+  find              4 times
+  git log           once
+  head              once
+  git -C ... status once, by the lead
+All of them only read. 3 more ran inside longer command lines, git branch twice and head once, so the pages say "at least 13".
+
+Google's docs say why (antigravity.google/docs/permissions, read 2026-12-25): a command that runs inside the sandbox needs no approval, so an
+allow list only spares its commands a question. To block a command, put it on the deny list. What did hold here: the builders' folders were git repos with no
+remote, so a push had nowhere to go.
