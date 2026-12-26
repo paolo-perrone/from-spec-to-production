@@ -372,7 +372,8 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    ```
 
    It stops and makes nothing when the done command already passes on that commit, because the ticket then has nothing to do. Hand
-   `../shift-1/shift.txt` to the agent that leads the shift.
+   `../shift-1/shift.txt` to the agent that leads the shift. We have run no shift from this file or from these folders: our 2 shifts used
+   the files in [shift/](../shift/), and a test runs the folder maker on a made-up repo.
 6. Have the checker read each change in a new conversation, with the request of step 2. Save each whole answer in
    `../checker-answers/answers/` as CHANGE.READ.txt: `first.1.txt` and `second.1.txt`.
 7. Grade our 4 saved answers, then yours:
