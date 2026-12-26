@@ -48,7 +48,8 @@ model's cache, and wrote 139,000, the 3 together.
 3. **Make a worktree for each agent:** `git worktree add ../gateway-w1 -b w1`, then `w2` and `w3` the same way. `w1` is the
    routing agent's, `w2` the cache agent's and `w3` the eval runner agent's, as `split.json` says. In the
    Antigravity app, New worktree mode makes the folder for you when the conversation starts: delete the request's first
-   sentence, because the agent opens in its folder. `git worktree list` then shows each folder and its branch. Put those branch names in
+   sentence, because the agent opens in its folder. Our own run did not use that mode: our 3 agents ran in worktrees made with the
+   command above. `git worktree list` then shows each folder and its branch. Put those branch names in
    `split.json`; where it says `(detached HEAD)`, run `git switch -c w1` in that folder first.
 4. **Send the 3 requests below at once,** each in its own conversation, with your paths in. In a terminal, Google's
    [Antigravity CLI](https://antigravity.google/docs/cli/overview) does the same: run `agy` in each worktree. We sent ours with a

@@ -267,7 +267,8 @@ a part's step yourself:
    [Part 1](prompts/plan-the-gateway.md), [Part 2](prompts/build-the-endpoints.md), [Part 3](prompts/run-3-agents-in-parallel.md),
    [Part 4](prompts/build-a-gateway-with-4-agents.md). Part 5 runs on `part-5` itself, because its judge is new there.
 2. Start a conversation with a Gemini model. To run agents side by side, as in Part 3, pick New
-   worktree mode for each one, so every agent gets its own copy of the repo.
+   worktree mode for each one, so every agent gets its own copy of the repo. Our own runs did not use that mode: each agent ran in a
+   worktree made with `git worktree add`, as [Part 3's page](prompts/run-3-agents-in-parallel.md) shows.
 3. Type `/plan`, then paste the request from its page. Read the plan the agent writes, comment on any line you'd change, then
    tell it to go. Part 1's request already starts with `/plan`,
    and Part 5's `night-goal.txt` with `/goal`: paste those alone. Part 3's ask for the plan in words, so they need no `/plan`. In Part 2 we sent the build request with no plan, and the

@@ -26,7 +26,8 @@ We read each plan before the go and corrected 2: the benchmark's prices became r
    ```
 
 2. **Send the first 3 requests at once,** each in its own conversation, with its folder in the first sentence. In the app's New
-   worktree mode the app makes the folder: delete that sentence, and put the branch `git worktree list` shows in `split.json`. In the
+   worktree mode the app makes the folder: delete that sentence, and put the branch `git worktree list` shows in `split.json`. Our own
+   run did not use that mode: each agent ran in a worktree made with `git worktree add`. In the
    app you can also type `/plan` in front, in place of the paragraph that asks for a plan. To get the versions this repo is checked
    with, add `-c constraints.txt` before `-e` in each install line. Ours went without it.
 3. **Read each plan.** It must name only the agent's own files. Then say go, and add 2 things our requests leave out: "Do not commit: I
