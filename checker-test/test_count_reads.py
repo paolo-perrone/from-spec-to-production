@@ -49,3 +49,12 @@ def test_one_flipped_read_moves_the_count(tmp_path, name, old, new, line):
     row["text"] = row["text"].replace(old, new, 1)
     (tmp_path / name).write_text("\n".join([json.dumps(row), *rest]) + "\n", encoding="utf-8")
     assert line in c.show(tmp_path).splitlines()
+
+
+def test_the_saved_reads_of_the_3_good_changes_all_pass_with_whole_functions():
+    sys.path.insert(0, str(REREAD.parent / "reread-good"))
+    import count_good_reads as good
+    said = good.show().splitlines()
+    assert said[:6] == ["git diff -W | %s | change %s | 5 reads: 5 PASS, 0 REFUSE | passed" % (m, n)
+                        for m in ("hydrogen", "neon") for n in ("4", "5", "7")]
+    assert said[6] == "git diff -W | both models | 3 good changes | 30 reads: 30 PASS, 0 REFUSE"

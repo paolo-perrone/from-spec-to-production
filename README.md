@@ -128,8 +128,10 @@ The serving code here is Part 4's, with 2 thread-safety fixes and Part 6's healt
 - That second change isn't merged, because the checker was wrong. Our own runs found 3 faults in
   [the change](shift/second/record/change.diff). In one of them, a paid model call never reaches the cost in `/metrics`.
 - Count what the checker caught when it read that change again, for $0: `python shift/second/reread/count_reads.py`. From a plain `git diff`, 0 of 19
-  reads named that lost cost. With `git diff -W`, which shows each touched function whole, 18 of 18 did. It is one change, and we haven't
-  tested `-W` on good ones.
+  reads named that lost cost. With `git diff -W`, which shows each touched function whole, 18 of 18 did. It is one change.
+- Count the reads of our 3 good changes with `-W`, for $0: `python shift/second/reread-good/count_good_reads.py`. All 30 passed, 5 of each change on
+  each model, by [the mark we wrote first](shift/second/reread-good/pass-mark.txt). So `-W` made the checker refuse no good change of ours. They
+  are 3 changes, all inside one function, read by script: 3 changes are not every change.
 
 ## The gateway
 
