@@ -71,8 +71,11 @@ The second shift's change isn't merged, because that PASS was wrong. Our own run
 model call we pay for never reaches the cost in `/metrics`.
 
 So we had the checker read the same change again, by script ([shift/second/reread/](../shift/second/reread/pass-mark.txt)). From a plain `git diff`,
-0 of 19 reads named that lost cost. With `git diff -W`, which shows each touched function whole, 18 of 18 did. It is one change, and we haven't
-tested `-W` on good ones. Nothing here runs every night, and no agent merges or deploys.
+0 of 19 reads named that lost cost. With `git diff -W`, which shows each touched function whole, 18 of 18 did. It is one change.
+
+Then the checker read its test's 3 good changes with `-W` ([shift/second/reread-good/](../shift/second/reread-good/pass-mark.txt)), 5 times each on
+each model. All 30 reads passed, so `-W` made it refuse no good change of ours. They are 3 changes, all inside one function, read by script: 3
+changes are not every change. Nothing here runs every night, and no agent merges or deploys.
 
 We changed 4 things in [SPEC.md](../SPEC.md) by hand: the health path (sections 1 and 8), what a block returns when both models were called
 (section 1), when the other model's call may start (section 2, rule 5), and that every call a request starts is counted (section 4, rule 1).

@@ -339,7 +339,8 @@ and names nothing of our gateway, because the rules sit in [checker/rules.md](ch
    name your changes `[first]` and `[second]`. The first is a REFUSE: its `place` is the file and the lines of the whole function at fault,
    as `git show <commit>:<file> | cat -n` numbers them, and its `word` is the rule's number, such as `rule 1`. The second is a PASS.
 5. Make each diff, over ours. `-W` shows each touched function whole, because a checker can't judge code it never gets: on one broken
-   change of ours, 0 of 19 reads caught the fault from a plain diff and 18 of 18 with `-W`, and we haven't tested `-W` on good changes. `git show <commit>`
+   change of ours, 0 of 19 reads caught the fault from a plain diff and 18 of 18 with `-W`. On our 3 good changes, all 30 reads with `-W` still
+   passed. `git show <commit>`
    would print the commit's message too, which can give the answer away.
 
    ```
