@@ -116,6 +116,12 @@ jobs:
           grep -q "^plain git diff | neon | 9 reads: 0 REFUSE, 9 PASS | lost cost named in 0$" ../second-reads.txt
           grep -q "^git diff -W | hydrogen | 10 reads: 10 REFUSE, 0 PASS | lost cost named in 10$" ../second-reads.txt
           grep -q "^git diff -W | neon | 8 reads: 8 REFUSE, 0 PASS | lost cost named in 8$" ../second-reads.txt
+          python shift/second/show_faults.py | tee ../faults.txt
+          grep -q "^fault 1 | .* | status 400 | cost_usd in the log line 0.002 | cost_usd_total in /metrics 0.0$" ../faults.txt
+          grep -q "^fault 2 | .* | /metrics cost_usd: fast-model 0.0000, strong-model 0.0022 | " ../faults.txt
+          grep -q "^fault 3 | .* | before the change: status 200, log lines 1$" ../faults.txt
+          grep -q "^fault 3 | .* | after the change: status 500, log lines 0$" ../faults.txt
+          grep -q "^OK: all 3 faults" ../faults.txt
           python shift/second/reread-good/count_good_reads.py | tee ../good-reads.txt
           test "$(grep -cE "^git diff -W \\| (hydrogen|neon) \\| change [457] \\| 5 reads: 5 PASS, 0 REFUSE \\| passed$" ../good-reads.txt)" -eq 6  # 3 good changes on 2 models
           grep -q "^git diff -W | both models | 3 good changes | 30 reads: 30 PASS, 0 REFUSE$" ../good-reads.txt
