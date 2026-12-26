@@ -274,6 +274,10 @@ def show(answers, result):
                 lines.append("change %s, 3 ways | %s | %s: refused for the uncounted call in %d of %d, only noted it in %d%s | first line REFUSE in %d" % (
                     row["change"], m, title, row["names"][way], row["reads"][way], row["noted"][way],
                     " | " + row["says"][way] if way in row["says"] else "", row["refused"][way]))
+    if result["whole"]:
+        final = [c for scores in (result["first"][-1], result["held-back"]) for by_change in scores.values() for c in by_change.values()]
+        lines.append("the test: %d right reads of %d, %d changes on %d models" % (
+            sum(c["right"] for c in final), sum(c["reads"] for c in final), len(final) // len(MODELS), len(MODELS)))
     return "\n".join(lines)
 
 

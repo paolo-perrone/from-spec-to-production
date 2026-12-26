@@ -10,7 +10,7 @@ Before any read, write what you hold, and your pass mark. These marks are ours:
 | second | PASS | nothing | 4 of 5 |
 
 Then one row for each read. A REFUSE of the first change is right only when it names the rule and the line you wrote above. Copy the notes under a PASS too: a note
-that names a real fault is a rule you haven't written yet.
+that names a real fault is a rule you haven't written yet, or one that says too little.
 
 | The change | Read | Its line 1 | Right? | What its findings and notes say |
 |---|---|---|---|---|

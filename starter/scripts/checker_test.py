@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test your checker on past changes whose answers you wrote first. It reads saved answers and calls no model.
 
-    python3 scripts/checker_test.py key.txt answers/
+    python3 scripts/checker_test.py key.txt answers/ --with rules.md SKILL.md
 
 key.txt is your answer key. Write it before your checker reads anything:
 
@@ -34,7 +34,8 @@ model you test.
 A read of a good change is right when it says PASS. A read of a flawed change is right when it says REFUSE and one finding
 names your place and your word, or one of them when you gave more than one. A line that starts with "Note" is no finding. An answer
 whose line 1 doesn't open with one of the 2 words is unreadable, and counts as a read that is not right. For a flawed change your checker
-passed, the script prints the notes too, because a note that names the fault is a rule you haven't written yet. A finding may run over several lines, sub-bullets, or
+passed, the script prints the notes too, because a note that names the fault is a rule you haven't written yet, or one that says
+too little. A finding may run over several lines, sub-bullets, or
 bullets that open on Rule: or Loss:. A new one starts at any other bullet or number, at an empty line, or at the next file and line. Words
 such as "keeps rule 1" or "does not break rule 1" don't name the rule.
 
@@ -51,11 +52,15 @@ The first run copies your key to key.txt.lock. After that it judges nothing when
 before the first read, on an empty folder, and the copy is older than every answer. To mend the key while no answer is saved, delete
 the copy and run it again. It can't stop someone who deletes the copy later.
 
+--with names the files your checker reads by: your rules and its skill file. The first run keeps a hash of each beside the key. When one
+changes, the saved answers say nothing about the new one, so the script stops until every change is read again.
+
 Exit code 0: every change met the mark. 1: one did not. 2: it could not judge, and says why.
 Python 3.11 or later, nothing to install.
 """
 import argparse
 import configparser
+import hashlib
 import json
 import re
 import sys
@@ -111,15 +116,18 @@ def read_key(path):
     return key
 
 
-def check_lock(path, key, any_read):
+WITH = "read with"      # the lock's entry for the files of --with; no change is named so, because a change is a section of the key
+
+
+def check_lock(path, key, any_read, files):
     """Stop when the key is not the one the first run copied. Without a copy yet, make it, and return True."""
     lock = path.with_name(path.name + ".lock")
     try:
         old = json.loads(lock.read_text(encoding="utf-8")) if lock.exists() else None
         if old is None:
-            lock.write_text(json.dumps(key, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            lock.write_text(json.dumps({**key, **({WITH: files} if files else {})}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
             return True
-        moved = [name for name in {**old, **key} if old.get(name) != key.get(name)]
+        moved = [name for name in {**old, **key} if name != WITH and old.get(name) != key.get(name)]
     except (OSError, ValueError, TypeError, AttributeError) as e:
         stop(f"{lock}, the copy of your key, can't be read or written: {e}")
     if moved and not any_read:
@@ -128,7 +136,30 @@ def check_lock(path, key, any_read):
     if moved:
         stop(f"the key changed after its first run, in [{'], ['.join(moved)}]. Put it back: {lock.name} holds what it said. "
              "For a new test, give the new key a new name and have every change read again.")
+    kept = lock_files(lock)
+    new = [name for name, sha in files.items() if kept and kept.get(name) != sha] + [name for name in kept if files and name not in files]
+    if new and any_read:
+        stop(f"{' and '.join(new)} changed after the first run, and these answers were read before that. Have every change read again: empty the "
+             f"answers folder, delete {lock.name}, and run this once before the first new read.")
+    if files and (new or not kept):      # named for the first time, or nothing read yet
+        lock.write_text(json.dumps({**key, WITH: files}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        if any_read:
+            print(f"{' and '.join(files)}: kept in {lock.name} from now on. The answers were here before, so nothing shows they were read with these.")
+    elif kept and not files:
+        print(f"{lock.name} also keeps {' and '.join(kept)}. Add --with and their paths, or this can't see that one changed.")
     return False
+
+
+def lock_files(lock):
+    return json.loads(lock.read_text(encoding="utf-8")).get(WITH, {})
+
+
+def hashes(paths):
+    """{file name: the start of its sha256} for the files of --with."""
+    try:
+        return {path.name: hashlib.sha256(path.read_bytes()).hexdigest()[:12] for path in paths}
+    except OSError as e:
+        stop(f"{e.filename}, named after --with, can't be read: {e.strerror}.")
 
 
 def names_place(line, place):
@@ -241,13 +272,16 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("key", type=Path, help="your answer key")
     p.add_argument("answers", type=Path, help="the folder of saved answers")
+    p.add_argument("--with", dest="files", type=Path, nargs="+", default=[], metavar="FILE", help="your rules and your checker's skill file")
     a = p.parse_args(argv)
     key = read_key(a.key)
+    if WITH in key:
+        stop(f"[{WITH}] in {a.key}: give that change another name, the script uses this one.")
     mark, reads = key["mark"], read_answers(a.answers, key)
     over = [name for name, got in reads.items() if len(got) > mark["reads"]]
     if over:
         stop(f"more than {mark['reads']} reads of {', '.join(over)}. The key says how many count, so nobody picks the best ones.")
-    new = check_lock(a.key, key, any(reads.values()))
+    new = check_lock(a.key, key, any(reads.values()), hashes(a.files))
     if not any(reads.values()):
         stop(f"no answer is saved in {a.answers} yet. Your key is copied to {a.key.name}.lock, so have your checker read now.")
     if new:
@@ -275,7 +309,8 @@ def main(argv=None):
     if missed:
         print(f"{missed} MISS above refused the flawed change. Read each one first: when its finding is right, rule on it in rulings.txt and leave your rules alone.")
     if passed:
-        print(f"{passed} MISS above passed the flawed change. Read the notes under each: a note that names the fault is a rule you haven't written yet. "
+        print(f"{passed} MISS above passed the flawed change. Read the notes under each: a note that names the fault is a rule you haven't written yet, "
+              "or, when a rule already covers it, one to make plainer or to give to a stronger model. "
               "With no such note, check that the diff shows the code behind the fault.")
     if unread:
         print(f"{unread} MISS above can't be read by this script. Read the answer yourself and rule on it in rulings.txt.")

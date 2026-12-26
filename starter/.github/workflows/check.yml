@@ -26,5 +26,6 @@ jobs:
       # - if: github.event_name == 'pull_request'
       #   uses: actions/upload-artifact@v4
       #   with: {name: change-for-the-checker, path: change.diff}
-      # And when your key, your rules or your checker's file changes, grade the answers you saved again. Commit all 3 with the answers first:
-      # - run: python3 scripts/checker_test.py checker-test/key.txt checker-test/answers
+      # And hold your checker's rules and its file to the answers you saved. Commit 5 things together: the key, key.txt.lock, the answers, rules.md and
+      # SKILL.md. It makes no read. It turns red when a rule or the skill file changed and the changes were not read again:
+      # - run: python3 scripts/checker_test.py checker-test/key.txt checker-test/answers --with checker-test/rules.md checker-test/SKILL.md

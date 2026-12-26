@@ -352,6 +352,10 @@ needs your right answers in a file of its own, `key.txt`, which the issue doesn'
 
    When an answer differs, read its reason before you go on: a checker that misses here isn't ready for your changes.
 
+   To see what a diff can hide, give it a broken change of ours both ways: first [the plain diff](../shift/second/record/change.diff), then [the one made with `-W`, with the
+   functions it calls](../starter-test/changes/8-second-shift-broken-change.diff), each with [its ticket](../starter-test/tickets/2-cheaper-change.txt). The fault: a paid call
+   never reaches the cost total at `/metrics`. The 8 lines never read the plain one, and read the other only with 10 rules or more, so we can't say what these 3 rules catch.
+
 3. Pick 2 changes you merged: one you later had to fix, and one that was fine. In `rules.md`, put your rules in place of our 3. One of them
    is the rule the first change broke, written as a whole kind of fault and never as that one line.
 4. Write the answer key before the checker reads anything, in `../checker-answers/key.txt`, over ours. Set `reads`, `refuse` and `pass` to 1, and
@@ -362,15 +366,16 @@ needs your right answers in a file of its own, `key.txt`, which the issue doesn'
    `key.txt.lock`, and a copy older than every answer is what shows the key came first:
 
    ```
-   python3 $course/starter/scripts/checker_test.py ../checker-answers/key.txt ../checker-answers/answers
+   python3 $course/starter/scripts/checker_test.py ../checker-answers/key.txt ../checker-answers/answers --with ../checker/rules.md ../checker/.agents/skills/checker/SKILL.md
    ```
 
    ```text
    Can't judge: no answer is saved in ../checker-answers/answers yet. Your key is copied to key.txt.lock, so have your checker read now.
    ```
 5. Make each diff, over ours. `-W` shows each function a change edits whole, because a checker can't judge code it never gets: on one broken
-   change of ours, 0 of 19 reads caught the fault from a plain diff and 18 of 18 with `-W`. On our 3 good changes, all 30 reads with `-W` still
-   passed. `git show <commit>`
+   change of ours, our own longer checker caught the fault in 0 of 19 reads from a plain diff and in 18 of 18 with `-W`, and its 30 reads of 3 good
+   changes with `-W` all passed. These 8 lines read that change with `-W` alone: Gemini Neon refused it 5 times of 5, and Gemini Hydrogen passed it
+   5 times of 5 until a rule named the fault. So the code is half of it, and your rules are the other half. `git show <commit>`
    would print the commit's message too, which can give the answer away.
 
    ```
@@ -385,8 +390,10 @@ needs your right answers in a file of its own, `key.txt`, which the issue doesn'
    python3 $course/starter/scripts/called_functions.py ../checker/read-1/change.diff --at <commit>
    ```
 
-   It prints each one with the line that calls it and every place your repo defines it, and pastes nothing. Open the places, and paste the
-   body of each one at the end of `change.diff` yourself. It goes by name alone, so for a call such as `x.get()` it lists every `get` in your
+   It prints each one with the line that calls it and where your repo defines it. With `--bodies` it prints the code itself, for each name with one
+   definition, in the form our reads got: look at it, then run the same line again with
+   `>> ../checker/read-1/change.diff` at its end, 2 arrows, because one would empty the diff. Paste the others yourself, each under a line
+   such as `src/billing.py, line 52:`. It goes by name alone, so for a call such as `x.get()` it lists every `get` in your
    repo: paste the right one, or none. `--help` says which calls it can't see. Our reads of these 8 lines had both, the flag and the
    pasted functions, so we can't say what the second adds alone.
 
@@ -405,19 +412,24 @@ needs your right answers in a file of its own, `key.txt`, which the issue doesn'
 
    ```
    python3 $course/starter/scripts/checker_test.py $course/starter/example/checker/key.txt $course/starter/example/checker/answers
-   python3 $course/starter/scripts/checker_test.py ../checker-answers/key.txt ../checker-answers/answers
+   python3 $course/starter/scripts/checker_test.py ../checker-answers/key.txt ../checker-answers/answers --with ../checker/rules.md ../checker/.agents/skills/checker/SKILL.md
    ```
 
    Ours prints `MARK MET: 2 of 2 changes.` Yours does when the checker refuses the first change by the rule in your key, and passes the second.
    The script never judges a reason, so read each finding, then fill in `../checker-answers/score-table.md`. It can also miss a right finding
    for its form, a table for instance. So read each MISS first: when the finding is right, write that in `../checker-answers/rulings.txt`, as
    `first.1.txt = right | your reason`, and run it again. When the checker misses the fault,
-   make the rule plainer. When it passes the bad change and a note under the PASS names the fault, no rule covers it: write that rule.
+   make the rule plainer. When it passes the bad change and a note under the PASS names the fault, either no rule covers it, so write that rule, or one
+   does and says too little, so make it plainer or give the job to a stronger model. We met both: [an example of each](checker/README.md#from-a-note-to-a-rule).
    When it refuses the good change, the rule it names says too much.
+
+   Old answers say nothing about new rules. So after any change to `rules.md` or `SKILL.md`, empty `answers/`, delete `key.txt.lock`, run the grader once,
+   and have every change read again. `--with` holds you to that.
 
    Then freeze your rules and run the same test on one more bad change, one you wrote no rule from. Only a new fault shows what your rules miss.
 
-   One right read of each change is a first try. Before you rely on the checker, have it read each change 5 times on the model you'll use,
+   One right read of each change is a first try, and 5 show how steady the checker is on that change, not how much it catches: one that misses a fault in 45
+   reads of 100 still gets 5 right of 5 about 1 time in 20. More changes teach you more than more reads of the same 2. Before you rely on the checker, have it read each change 5 times on the model you'll use,
    with a new key that says `reads = 5`, `refuse = 5` and `pass = 4`. By hand that is 10 conversations for 2 changes: we have no
    script that makes them for you. By script, a read of these 8 lines cost us about 1.2 cents on Gemini Hydrogen from a plain diff with 3 rules, and
    about 2.3 cents with 10 rules and a diff made with `-W`.
@@ -436,30 +448,47 @@ own gateway is [another file](../.agents/skills/checker/SKILL.md), and it read 7
 
 ## Put your checker on a schedule
 
-The issue's last step, for a checker that has met its mark. We have run neither the request below nor the changed line of step 2: our own 2 scheduled runs had a
-builder before the checker ([shift/](../shift/README.md)).
+The issue's last step, for a checker that has met its mark. We ran the git commands below on a made-up repo. Neither the request nor the changed line of step 1 has
+run in the app: our own 2 scheduled runs had a builder before the checker ([shift/](../shift/README.md)).
 
-1. Make a folder for it, a clone of your repo that nobody works in, with the checker's 2 files:
+1. Nobody will be there to paste in a missing function, so let the checker open files. Copy its file, and in the copy put "Read the diff, rules.md and the ticket, and
+   open any function the new lines call." in place of "Read only the diff, rules.md and the ticket, if there is one."
+
+   ```
+   mkdir ../checker-open && cp ../checker/.agents/skills/checker/SKILL.md ../checker-open/SKILL.md
+   ```
+
+2. It is another checker now, so its old score says nothing about it. Test it again, each change in a folder of its own that holds your code as that change left it. Copy
+   the code without its git history, because the history holds the later fix:
+
+   ```
+   mkdir -p ../checker-open/first && git archive <commit> | tar -x -C ../checker-open/first
+   mkdir -p ../checker-open/first/.agents/skills/checker && cp ../checker-open/SKILL.md ../checker-open/first/.agents/skills/checker/
+   cp ../checker/rules.md ../checker-open/first/ && cp -R ../checker/read-1 ../checker-open/first/
+   ```
+
+   Do the same for `second`, with its commit and `read-2`. Then open each folder in Antigravity and send the request of the test, with "Open no other file, change no file and
+   run no command." cut to "Change no file and run no command." Grade the answers as before, in a new answers folder with a new key.
+3. When it meets its mark, make the folder the schedule works in, a clone of your repo that nobody else uses:
 
    ```
    git clone <your repo's address> ../checker-scheduled
-   mkdir -p ../checker-scheduled/.agents/skills/checker
-   cp ../checker/.agents/skills/checker/SKILL.md ../checker-scheduled/.agents/skills/checker/ ; cp ../checker/rules.md ../checker-scheduled/
+   mkdir -p ../checker-scheduled/.agents/skills/checker && cp ../checker-open/SKILL.md ../checker-scheduled/.agents/skills/checker/
+   cp ../checker/rules.md ../checker-scheduled/
    ```
 
-2. Nobody will be there to paste in a missing function. So in that copy of `SKILL.md`, put "Read the diff, rules.md and the ticket, and open any function the new
-   lines call." in place of "Read only the diff, rules.md and the ticket, if there is one." Then run your test again in this folder, with "Open no other file" cut from the
-   request: it is another checker now, and its old score says nothing about it.
-3. In Antigravity, type this with your own words in the angle brackets:
+4. In Antigravity, type this with your own words in the angle brackets:
 
    ```text
-   /automation Create an automation named <a name>. Schedule: <every weekday at 07:00, your time zone>. It starts a new conversation on each run, on <the model that met your mark>, and works in the folder <the full path of checker-scheduled>. Its instructions: Run git fetch. Run git switch --detach origin/<the branch to check>. Run git diff -W origin/main...HEAD and save what it prints as change.diff. Then use the checker skill on change.diff, with the rules in rules.md, and end on its whole answer. Change no other file. Leave the automation disabled: I enable it on its card.
+   /automation Create an automation named <a name>. Schedule: <every weekday at 07:00, your time zone>. It starts a new conversation on each run, on <the model that met your mark>, and works in the folder <the full path of checker-scheduled>. Its instructions: Run git fetch --prune. Run git branch -r --no-merged origin/main --sort=-committerdate and take the first branch it prints. If it prints none, answer "nothing to read" and stop. Run git switch --detach with that branch. Run git diff -W origin/main...HEAD and save what it prints as change.diff. If that file is empty, answer "nothing to read" and stop. There is no ticket. Then use the checker skill on change.diff, with the rules in rules.md. Give the checker's whole answer, then the branch's name. Change no other file. Leave the automation disabled: I enable it on its card.
    ```
 
-   One run reads one branch, so that no change is judged by a checker that still holds the last one.
-4. Read what it asks to be allowed, then turn it on. The list of allowed commands holds nothing back ([what ran on ours](../shift/README.md#put-a-shift-on-a-schedule)), so put
-   your push, merge and deploy commands on the deny list, and protect `main` on GitHub ([how](#share-it-with-your-team)).
-5. Read its answer, then the change. A PASS from a schedule is worth no more than one you asked for by hand.
+   One run reads one branch, the newest one not merged yet, so that no change is judged by a checker that still holds the last one. When your agents open several a
+   day, the older ones wait for you: run it more often, or read those by hand.
+5. Before you turn it on, read what it asks to be allowed. It needs 4 commands: `git fetch`, `git branch`, `git switch` and `git diff`. That list holds nothing back
+   ([what ran on ours](../shift/README.md#put-a-shift-on-a-schedule)). What does is the deny list ([Antigravity's page on
+   permissions](https://antigravity.google/docs/permissions)): put your push, merge and deploy commands there, and protect `main` on GitHub ([how](#share-it-with-your-team)).
+6. Read its answer, then the change. A PASS from a schedule is worth no more than one you asked for by hand.
 
 ## Run a shift with nobody at the screen
 

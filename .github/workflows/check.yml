@@ -98,6 +98,7 @@ jobs:
           python -m pytest checker-test -q -p no:cacheprovider | tee ../checker-tests.txt
           grep -q "^54 passed" ../checker-tests.txt  # one of them fails when .agents/skills/checker/SKILL.md is no longer the file the 70 reads got
           python checker-test/grade_reads.py checker-test/reads/reads.jsonl | tee ../reads.txt
+          grep -q "^the test: 70 right reads of 70, 7 changes on 2 models$" ../reads.txt
           test "$(grep -cE "(caught|passed) in 5 of 5" ../reads.txt)" -eq 14  # 7 changes on 2 models, 5 right reads each: 70
           for model in hydrogen neon; do
             grep -q "$model | with the rule: refused for the uncounted call in 10 of 10" ../reads.txt

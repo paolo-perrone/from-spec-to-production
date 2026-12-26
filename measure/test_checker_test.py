@@ -295,3 +295,43 @@ def test_a_key_mended_before_any_answer_is_saved_says_how_to_copy_it_again(test)
     assert code == 2 and "no answer is saved yet" in out and "delete key.txt.lock and run this again" in out
     (test / "key.txt.lock").unlink()
     assert "Your key is copied to key.txt.lock" in judge(test)[1]
+
+
+def test_answers_read_with_other_rules_are_not_judged(test):
+    rules, skill = test / "rules.md", test / "SKILL.md"
+    rules.write_text("1. Every call is counted in the cost.\n")
+    skill.write_text("PASS or REFUSE\n")
+
+    def with_files():
+        r = subprocess.run([sys.executable, str(SCRIPT), "key.txt", "answers", "--with", "rules.md", "SKILL.md"], cwd=test, capture_output=True, text=True)
+        assert "Traceback" not in r.stderr, r.stderr
+        return r.returncode, r.stdout + r.stderr
+
+    saved = {f.name: f.read_text() for f in (test / "answers").iterdir()}
+    for name in saved:
+        (test / "answers" / name).unlink()
+    assert with_files()[0] == 2
+    rules.write_text("1. Every call is counted in the cost we report.\n")       # nothing read yet: the new rules are kept
+    assert "no answer is saved" in with_files()[1]
+    for name, text in saved.items():
+        (test / "answers" / name).write_text(text)
+    assert with_files()[0] == 0
+    assert "Add --with and their paths" in judge(test)[1]
+    rules.write_text("1. Another rule.\n")
+    code, out = with_files()
+    assert code == 2 and "rules.md changed after the first run, and these answers were read before that" in out
+    rules.write_text("1. Every call is counted in the cost we report.\n")
+    assert with_files()[0] == 0
+    (test / "key.txt").write_text(KEY.replace("98-184", "90-184"))
+    lock = (test / "key.txt.lock").read_text()
+    assert "the key changed after its first run" in with_files()[1] and (test / "key.txt.lock").read_text() == lock
+    (test / "key.txt").write_text(KEY)
+    rules.unlink()
+    assert "rules.md, named after --with, can't be read" in with_files()[1]
+
+
+def test_files_named_only_after_the_answers_are_kept_and_said_to_be_late(test):
+    assert judge(test)[0] == 0
+    (test / "rules.md").write_text("x\n")
+    r = subprocess.run([sys.executable, str(SCRIPT), "key.txt", "answers", "--with", "rules.md"], cwd=test, capture_output=True, text=True)
+    assert r.returncode == 0 and "nothing shows they were read with these" in r.stdout

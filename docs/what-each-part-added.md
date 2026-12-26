@@ -74,6 +74,8 @@ Then it read its test's 3 good changes with `-W` ([shift/second/reread-good/](..
 each model. All 30 reads passed, so `-W` made it refuse no good change of ours. They are 3 changes, all 3 inside the same function, read by script: 3
 changes are not every change.
 
+The drawing shows how to run a checker, with the code the new lines call. Our own skill file here gets the new lines alone, the gap told above.
+
 ![The gateway's architecture after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. New below it: the checker, an agent that reads each change, its new lines and the code they call, against our written rules, and answers PASS or REFUSE. A refusal names the line and the rule it breaks. After a PASS we read the change too, and we decide on the merge.](images/part-6-architecture.png)
 
 #### Also in this repo, and not in the issue

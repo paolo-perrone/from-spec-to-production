@@ -16,7 +16,8 @@ answers each request, serves repeats from a cache, falls back when a model fails
 latency per request. The code answers to one written spec, [SPEC.md](SPEC.md). Each issue adds one piece: [what each part added](docs/what-each-part-added.md), with its drawings.
 
 New in Part 6: [a checker of 8 lines](starter/README.md#test-a-checker-on-2-changes-of-yours) to test on 2 changes of yours.
-After the install below, grade our own checker's test again for $0, 7 changes read 10 times each: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`.
+From a clone, with nothing installed, grade our own checker's test again for $0, 7 changes read 10 times each:
+`python3 checker-test/grade_reads.py checker-test/reads/reads.jsonl`. It ends on `70 right reads of 70`.
 
 ## Find your part
 
@@ -118,7 +119,7 @@ Part 6 is about one agent, the checker: it reads a change against rules you wrot
 
 1. [Test a checker on 2 changes of yours](starter/README.md#test-a-checker-on-2-changes-of-yours): a skill file of 8 lines, 3 example rules
    to replace with yours, an empty score table, and a script that grades its answers against the key you wrote.
-2. Grade our own checker's test again, 7 changes read 10 times each: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`. [Its test](checker-test/README.md)
+2. Grade our own checker's test again, 7 changes read 10 times each: `python3 checker-test/grade_reads.py checker-test/reads/reads.jsonl`. [Its test](checker-test/README.md)
    holds [7 changes with the answers we held](checker-test/changes.txt) and [the pass mark](checker-test/pass-mark.txt), written before the first read.
 3. Run the change our checker wrongly passed, on a stand-in for Gemini: `python shift/second/show_faults.py`. Then
    [copy the 3 tests](examples/more-tests/test_rules_part_6_found.py) that catch its faults in the next change like it.
@@ -156,7 +157,8 @@ The drawing leaves out 2 arrows: a cache hit and a blocked prompt write their lo
 The cache key's "model" is the model the request was routed to. The drawing's `GET /healthz` is the path up to Part 5.
 It is `GET /health` now, because on Cloud Run `/healthz` gets a 404 (SPEC.md, section 8).
 
-Part 6 adds no box to the service. The checker reads a change before we merge it, and we still read each change it passes:
+Part 6 adds no box to the service. The checker reads a change before we merge it, and we still read each change it passes. The
+drawing shows how to run one, with the code the new lines call. Our own skill file here gets the new lines alone, the gap that let the $0 change through:
 
 ![The gateway's architecture after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. New below it: the checker, an agent that reads each change, its new lines and the code they call, against our written rules, and answers PASS or REFUSE. A refusal names the line and the rule it breaks. After a PASS we read the change too, and we decide on the merge.](docs/images/part-6-architecture.png)
 

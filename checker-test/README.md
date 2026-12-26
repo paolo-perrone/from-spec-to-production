@@ -7,12 +7,13 @@ It got 7 changes of 7 right on both models, in all 70 reads, so both models pass
 uncounted call in 10 of 10 reads with the rule on each model, and in 0 of 10 without it. Those 20 reads without the rule still refused the change, each for
 another of its faults, so what the missing rule lost is that one reason, and not the refusal. All 128 reads cost $13.78, the 70 graded ones
 $5.88 ([docs/measurements.md](../docs/measurements.md)). The test shows that the checker applies the rules we wrote, not that it finds a
-fault no rule names. For 2 of the 4 flawed changes, the planted flaw (change 3) and the request id (change 6), the ticket quotes the rule
+fault no rule names. 5 reads show how steady a checker is on one change, and little more: one that misses a fault in 45 reads of 100 still gets
+5 right of 5 about 1 time in 20. For 2 of the 4 flawed changes, the planted flaw (change 3) and the request id (change 6), the ticket quotes the rule
 the change breaks. All these reads got plain `git diff` output. With `git diff -W`, only the 3 good changes were read again, and all 30 reads
 passed ([shift/second/reread-good/](../shift/second/reread-good/pass-mark.txt)): the 4 flawed ones have no read with `-W` by this checker. The 8 lines you can copy
 read all 7 with it, and the change this checker wrongly passed ([starter-test/](../starter-test/README.md)).
 
-Grade the saved reads again, for $0, with no model called: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`
+Grade the saved reads again, for $0, with no model called: `python3 checker-test/grade_reads.py checker-test/reads/reads.jsonl`
 
 - [changes.txt](changes.txt): the 7 changes, the answer we held for each, and what we closed before the first read
 - [pass-mark.txt](pass-mark.txt): the pass mark, written before the first read. [answers.json](answers.json) holds the answers for the script
