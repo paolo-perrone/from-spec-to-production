@@ -8,6 +8,8 @@ change.diff    The whole change, the same text the checker got. It is not merged
 checker.txt    19:45:16 to 19:46:00. PASS, with 4 notes on the change. The fourth says that a request whose first call runs to the deadline stays over
                90 seconds.
 end-screen.md  What the shift left on the screen. Our folder's path is cut from this file and from the 2 answers. Nothing else is changed.
+               Its 4 links pointed into the shift's own folders and lead nowhere here: change.diff, builder.txt and checker.txt are in
+               this folder, and the builder's gateway/app.py is the code shift/second/make_folders.sh lays out, with change.diff applied.
 
 No agent opened a file outside its folder or left the app's sandbox. The builder's one failed command is on the end screen: it called the check
 from the wrong folder, then ran it from the right one. We ran the check again on a copy: 106 of 106.
