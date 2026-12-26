@@ -76,7 +76,7 @@ So we had the checker read the same change again, by script ([shift/second/rerea
 0 of 19 reads named that lost cost. With `git diff -W`, which shows each touched function whole, 18 of 18 did. It is one change.
 
 Then the checker read its test's 3 good changes with `-W` ([shift/second/reread-good/](../shift/second/reread-good/pass-mark.txt)), 5 times each on
-each model. All 30 reads passed, so `-W` made it refuse no good change of ours. They are 3 changes, all inside one function, read by script: 3
+each model. All 30 reads passed, so `-W` made it refuse no good change of ours. They are 3 changes, all 3 inside the same function, read by script: 3
 changes are not every change. Nothing here runs every night, and no agent merges or deploys.
 
 We changed 4 things in [SPEC.md](../SPEC.md) by hand: the health path (sections 1 and 8), what a block returns when both models were called
