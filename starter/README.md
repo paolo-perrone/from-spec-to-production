@@ -379,9 +379,16 @@ needs your right answers in a file of its own, `key.txt`, which the issue doesn'
 
    `-W` leaves out a function the new lines call when that function stands apart from the one the change edits. It also leaves out the function
    around an inner one when your `.gitattributes` holds a line such as `*.py diff=python`: with that line, our own change's diff lost
-   the function that all 18 reads needed. So search `change.diff` for the name of each function the new lines call, such as
-   `grep -n "def record_cost" ../checker/read-1/change.diff`, and paste the body of each one it lacks at the end. Our reads of
-   these 8 lines had both, the flag and the pasted functions, so we can't say what the second adds alone.
+   the function that all 18 reads needed. So list the functions the new lines call and the diff lacks:
+
+   ```
+   python3 $course/starter/scripts/called_functions.py ../checker/read-1/change.diff --at <commit>
+   ```
+
+   It prints each one with the line that calls it and every place your repo defines it, and pastes nothing. Open the places, and paste the
+   body of each one at the end of `change.diff` yourself. It goes by name alone, so for a call such as `x.get()` it lists every `get` in your
+   repo: paste the right one, or none. `--help` says which calls it can't see. Our reads of these 8 lines had both, the flag and the
+   pasted functions, so we can't say what the second adds alone.
 
    In Python, `-W` prints the whole class for a one-line edit to one of its methods. When that makes the diff too long to read, put `*.py diff=python`
    in `.gitattributes`: `-W` then prints the edited method alone, and you paste in the code it calls, as above.
