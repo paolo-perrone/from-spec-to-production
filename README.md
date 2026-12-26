@@ -15,6 +15,9 @@ Its one project, `llm-gateway`, is an HTTP service in front of two Gemini models
 answers each request, serves repeats from a cache, falls back when a model fails, and records cost and
 latency per request. The code answers to one written spec, [SPEC.md](SPEC.md). Each issue adds one piece: [what each part added](docs/what-each-part-added.md), with its drawings.
 
+New in Part 6: [a checker of 8 lines](starter/README.md#test-a-checker-on-2-changes-of-yours) to test on 2 changes of yours.
+After the install below, grade our checker's 70 reads again for $0: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`.
+
 ## Find your part
 
 You need Python 3.11 or later (`python3 --version` says which you have; the one Apple ships is older, so name a newer one, such
@@ -112,9 +115,10 @@ The serving code here is Part 4's, with 2 thread-safety fixes and Part 6's healt
 
 - [Test a checker on 2 changes of yours](starter/README.md#test-a-checker-on-2-changes-of-yours): a skill file of 8 lines, 3 example rules
   to replace with yours, and an empty score table.
+- Copy [the blank ticket](starter/ticket.md): a job, a spec line, what users lose and a done command.
 - Read our 3 agents' skill files, [the planner's](.agents/skills/planner/SKILL.md), [the builder's](.agents/skills/builder/SKILL.md) and
   [the checker's](.agents/skills/checker/SKILL.md), and [the rules all 3 share](AGENTS.md).
-- See the checker's test: [7 changes with the answers we held](checker-test/changes.txt), and
+- See [the checker's test](checker-test/README.md): [7 changes with the answers we held](checker-test/changes.txt), and
   [the pass mark](checker-test/pass-mark.txt), written before the first read. Grade its answers again for $0:
   `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`.
 - Compare [our ticket](planner-test/our-ticket.txt) with [the planner's](planner-test/tickets/hydrogen.md), then read
@@ -122,7 +126,7 @@ The serving code here is Part 4's, with 2 thread-safety fixes and Part 6's healt
   The 13 links in its 2 tickets lead nowhere: we kept the models' answers as they wrote them.
 - Read [the builder's ticket](builder-test/ticket.txt) for the new health path, and [its pass mark](builder-test/pass-mark.txt).
   The deploy it names is a person's call: none of the 3 agents merges or deploys.
-- Read what our 2 scheduled shifts left, both run by day. [The first](shift/record/README.txt) had [2 tickets](shift/tickets/), and both came back
+- Read what our 2 scheduled shifts left, both run by day ([the folder's summary](shift/README.md)). [The first](shift/record/README.txt) had [2 tickets](shift/tickets/), and both came back
   with no change. [The second](shift/second/record/README.txt) had [one of them](shift/second/tickets/2-cheaper-change.txt) again, after we
   fixed 2 faults of ours in it. The builder changed the code, all 106 tests passed, and the checker passed it.
 - That second change isn't merged, because the checker was wrong. Our own runs found 3 faults in
@@ -133,6 +137,8 @@ The serving code here is Part 4's, with 2 thread-safety fixes and Part 6's healt
 - Count the reads of our 3 good changes with `-W`, for $0: `python shift/second/reread-good/count_good_reads.py`. All 30 passed, 5 of each change on
   each model, by [the mark we wrote first](shift/second/reread-good/pass-mark.txt). So `-W` made the checker refuse no good change of ours. They
   are 3 changes, all inside one function, read by script: 3 changes are not every change.
+- Run a shift of your own from [starter/shift.txt](starter/shift.txt): one builder, then one checker, with nobody at the screen.
+  It hands the checker the change made with `-W`.
 
 ## The gateway
 
@@ -152,6 +158,10 @@ failed requests, its cost and its eval pass rate ([docs/baseline.md](docs/baseli
 The drawing leaves out 2 arrows: a cache hit and a blocked prompt write their log line too (SPEC.md, section 4, rule 4).
 The cache key's "model" is the model the request was routed to. The drawing's `GET /healthz` is the path up to Part 5.
 It is `GET /health` now, because on Cloud Run `/healthz` gets a 404 (SPEC.md, section 8).
+
+Part 6 puts 3 agents around the same gateway. None of them merges or deploys:
+
+![The gateway after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. Below it, the 3 new agents: the planner reads the benchmark's log lines and writes a ticket, the builder makes the change or hands the ticket back, and the checker reads the change against the spec. Main's lock takes only a pull request, and we merge and deploy.](docs/images/part-6-architecture.png)
 
 ## Run the tests
 

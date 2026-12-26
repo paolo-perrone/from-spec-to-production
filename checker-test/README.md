@@ -1,0 +1,20 @@
+# The checker's test
+
+Part 6's checker read 7 changes whose answers we wrote down before its first read: 4 flawed and 3 good, 2 of them held back until its
+skill file was final. It read each change 5 times on Gemini Hydrogen and 5 times on Gemini Neon, by script.
+
+All 70 reads were right, so both models pass, and the checker runs on the cheaper one, Gemini Hydrogen. Change 1 was refused for its
+uncounted call in 10 of 10 reads with the rule on each model, and in 0 of 10 without it. All 128 reads cost $13.78, the 70 graded ones
+$5.88 ([docs/measurements.md](../docs/measurements.md)). The test shows that the checker applies the rules we wrote, not that it finds a
+fault no rule names. For 2 of the 4 flawed changes, the planted flaw (change 3) and the request id (change 6), the ticket quotes the rule
+the change breaks.
+
+Grade the saved reads again, for $0, with no model called: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`
+
+- [changes.txt](changes.txt): the 7 changes, the answer we held for each, and what we closed before the first read
+- [pass-mark.txt](pass-mark.txt): the pass mark, written before the first read. [answers.json](answers.json) holds the answers for the script
+- [changes/](changes/) and [tickets/](tickets/): each diff, and the ticket it was read with. [SPEC-as-read.md](SPEC-as-read.md): the spec each read got
+- [reports/](reports/): the authors' own reports. Only one way of reading change 1 sends one
+- [reads/](reads/): every answer with its tokens and cost, the grades, each skill file used, and 3 reads made in the app
+- [run_reads.py](run_reads.py) makes the reads, each a paid Gemini call. [grade_reads.py](grade_reads.py) grades them
+- [test_reads.py](test_reads.py) tests the grading, and [test_count_reads.py](test_count_reads.py) the count of the second shift's reads
