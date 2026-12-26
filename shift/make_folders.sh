@@ -9,6 +9,7 @@ set -euo pipefail
 commit="$1"; to="$2"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 [ ! -e "$to" ] || { echo "$to exists: name a new folder" >&2; exit 1; }
+mkdir -p "$to"; to="$(cd "$to" && pwd)"   # the full path: each role reads it from its own folder
 verdict="; the night's change, not merged: with every call counted, an answer costs an estimated 11 to 17% more, over the 10% limit"
 
 results() { python3 "$repo/shift/cut_results.py" "$1"; }  # PAGE: that page, piped in, without what a shift did, or a stop

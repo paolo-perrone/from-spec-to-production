@@ -83,7 +83,9 @@ For your own repo there is [a checker of 8 lines](../starter/README.md#test-a-ch
 
 The requests we sent the agent in each part are in [prompts/](../prompts/), word for word, but for one sentence of
 Part 5's goal, changed since. Part 6's are in [shift/shift.txt](../shift/shift.txt) and
-[shift/second/shift.txt](../shift/second/shift.txt), with SHIFT in place of our folder, and in the tickets beside each. Each part's
+[shift/second/shift.txt](../shift/second/shift.txt), with SHIFT in place of our folder, and in the tickets beside each. Both shift files are records of what ran: they hand the checker a
+plain `git diff`, the setting that let the broken change through. For a shift of your own, start from
+[starter/shift.txt](../starter/shift.txt), which saves the change with `-W`. Each part's
 code is tagged: `git checkout part-1`, `git checkout part-2`, `git checkout part-3`,
 `git checkout part-4`, `git checkout part-5` or `git checkout part-6` gives you the code as that issue left it. Part 4's commit
 also carries the tag `build-1`, the name Part 4's issue gives it, so `git checkout build-1` gives you the
