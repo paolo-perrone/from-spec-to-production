@@ -25,8 +25,8 @@ python starter-test/unseen-bugs/grade_unseen.py --table
 
 Leave out `--table` to read the answers too. The script sorts by words: the fault's file, a line near it, and words of the reason. An agent that made none of the
 cases, the rules, the scripts or the reads then read all 100 answers. It kept every refusal and every right answer, and moved 3 answers between a note and a
-miss: [rulings.jsonl](rulings.jsonl) holds each with its reason, and the table counts them. It ruled only on what it changed, so the script still
-says that 70 reads need a person.
+miss: [rulings.jsonl](rulings.jsonl) holds each with its reason, and the table counts them. [answers-read.json](answers-read.json) ties that reading to
+the answers it read, and the script says so only while they are the same.
 
 What these reads can't say:
 
@@ -34,6 +34,8 @@ What these reads can't say:
 - Both models may have met these projects in training, the bugs and their fixes included. So a catch may be memory.
 - Whether a rule covers a fault was judged after the reads, by the agent that read the answers, before it read them ([rules-that-cover.json](rules-that-cover.json)).
   3 of the 4 "No" can be argued: `r1-bad-2` with rule 8, `r1-bad-3` with rule 1, and `r2-bad-1` with rules 1 and 2.
+- That no bug without a rule was stopped is partly the checker doing as told: its last line says to refuse only for a rule it can quote. We made no read with
+  other instructions, such as "refuse any bug you can show", so these reads can't say whether a checker without that line would catch more, or refuse good changes.
 - `r2-bad-1` holds a second fault, a wait of 100 ms in each cycle. Neon named it in a note in 2 reads. The count is of the first fault alone.
 - A good change is one that nobody has faulted yet. We ran no code of either project.
 - They were read by script and never in the app.

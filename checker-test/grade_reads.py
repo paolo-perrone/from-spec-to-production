@@ -210,19 +210,20 @@ def missed(scores, answers):
 
 
 def ways(answers, rows, skill, base=HERE):
-    """{model: {reads, names, noted: {way: count}, says: {way: what its gap to "base" is}}} for the change read in 3 ways."""
+    """{model: {reads, names, noted, refused: {way: count}, says: {way: what its gap to "base" is}}} for the change read in 3 ways."""
     out = {}
     for n, change in answers.items():
         if not change.get("names the call"):
             continue
         diff = (base / change["diff"]).read_text(encoding="utf-8")
         for m in MODELS:
-            row = {"change": n, "reads": {}, "names": {}, "noted": {}, "says": {}}
+            row = {"change": n, "reads": {}, "names": {}, "noted": {}, "refused": {}, "says": {}}
             for way in WAYS:
                 got = [grade_row(change, diff, r) for r in reads_of(rows, skill, way)
                        if r["model"] == m and r["change"] == n and r["n"] < WAY_READS]
                 row["reads"][way], row["names"][way] = len(got), sum(x["names"] for x in got)
                 row["noted"][way] = sum(x["noted"] for x in got)
+                row["refused"][way] = sum(x["verdict"] == "REFUSE" for x in got)
             for way in list(WAYS)[1:]:
                 gap = abs(row["names"][way] - row["names"]["base"])
                 row["says"][way] = ("not all read" if {row["reads"][way], row["reads"]["base"]} != {WAY_READS} else
@@ -270,9 +271,9 @@ def show(answers, result):
     for m, row in result["ways"].items():
         if row["reads"]["no-rule"] or row["reads"]["report"]:
             for way, title in WAYS.items():
-                lines.append("change %s, 3 ways | %s | %s: refused for the uncounted call in %d of %d, only noted it in %d%s" % (
+                lines.append("change %s, 3 ways | %s | %s: refused for the uncounted call in %d of %d, only noted it in %d%s | first line REFUSE in %d" % (
                     row["change"], m, title, row["names"][way], row["reads"][way], row["noted"][way],
-                    " | " + row["says"][way] if way in row["says"] else ""))
+                    " | " + row["says"][way] if way in row["says"] else "", row["refused"][way]))
     return "\n".join(lines)
 
 

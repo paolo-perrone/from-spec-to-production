@@ -33,7 +33,8 @@ model you test.
 
 A read of a good change is right when it says PASS. A read of a flawed change is right when it says REFUSE and one finding
 names your place and your word, or one of them when you gave more than one. A line that starts with "Note" is no finding. An answer
-whose line 1 is neither word is unreadable, and counts as a read that is not right. A finding may run over several lines, sub-bullets, or
+whose line 1 doesn't open with one of the 2 words is unreadable, and counts as a read that is not right. For a flawed change your checker
+passed, the script prints the notes too, because a note that names the fault is a rule you haven't written yet. A finding may run over several lines, sub-bullets, or
 bullets that open on Rule: or Loss:. A new one starts at any other bullet or number, at an empty line, or at the next file and line. Words
 such as "keeps rule 1" or "does not break rule 1" don't name the rule.
 
@@ -47,7 +48,8 @@ It matches a place and a word, never a reason. A finding can hold both and still
 your word. So it prints every finding of every REFUSE, and a person reads them.
 
 The first run copies your key to key.txt.lock. After that it judges nothing when the answers in the key changed. Run it once
-before the first read, on an empty folder, and the copy is older than every answer. It can't stop someone who deletes the copy.
+before the first read, on an empty folder, and the copy is older than every answer. To mend the key while no answer is saved, delete
+the copy and run it again. It can't stop someone who deletes the copy later.
 
 Exit code 0: every change met the mark. 1: one did not. 2: it could not judge, and says why.
 Python 3.11 or later, nothing to install.
@@ -109,7 +111,7 @@ def read_key(path):
     return key
 
 
-def check_lock(path, key):
+def check_lock(path, key, any_read):
     """Stop when the key is not the one the first run copied. Without a copy yet, make it, and return True."""
     lock = path.with_name(path.name + ".lock")
     try:
@@ -120,6 +122,9 @@ def check_lock(path, key):
         moved = [name for name in {**old, **key} if old.get(name) != key.get(name)]
     except (OSError, ValueError, TypeError, AttributeError) as e:
         stop(f"{lock}, the copy of your key, can't be read or written: {e}")
+    if moved and not any_read:
+        stop(f"the key changed after its first run, in [{'], ['.join(moved)}], and no answer is saved yet. If your checker has read nothing, "
+             f"delete {lock.name} and run this again: it copies the key as it is now.")
     if moved:
         stop(f"the key changed after its first run, in [{'], ['.join(moved)}]. Put it back: {lock.name} holds what it said. "
              "For a new test, give the new key a new name and have every change read again.")
@@ -134,7 +139,7 @@ def names_place(line, place):
     ours = re.search(rf"(?<![\w./-])(?:\./|[ab]/)?(?:{ways}){NUMBERS}", line, re.I)
     any_file = FILE_LINE.search(line)
     if not ours and not any_file and re.search(rf"(?<![\w./-])(?:\./|[ab]/)?(?:{ways})(?![\w/-])", line, re.I):
-        ours = re.search(r"\blines?\s+(\d+)(?:\s*(?:-|\u2013|to)\s*(\d+))?", line, re.I)     # "line 9 of app.py", "app.py (in go(), line 9)"
+        ours = re.search(r"\blines?\b\W{0,4}(\d+)(?:\s*(?:-|\u2013|to)\s*(\d+))?", line, re.I)     # "line 9 of app.py", "app.py (in go(), line 9)", "Line: 9" on its own line
         any_file = None
     if not ours or (any_file and any_file.start() < ours.start()):
         return False
@@ -152,8 +157,8 @@ KEPT = re.compile(r"(?:\b(?:keeps?|kept|holds?|respects?|meets?|follows?|obeys?|
                   r"\bno\s+(?:break|breach|violation)\s+of)\W+(?:the\W+)?$", re.I)
 
 
-def whole_findings(text):
-    """Each finding on one line, the notes left out. A line that opens nothing new belongs to the finding above it."""
+def whole_findings(text, notes=False):
+    """Each finding on one line, the notes left out unless asked for. A line that opens nothing new belongs to the finding above it."""
     out, gap, depth = [], True, 0
     for line in text.strip().splitlines()[1:]:
         x, indent = line.strip(), len(line) - len(line.lstrip())
@@ -169,7 +174,7 @@ def whole_findings(text):
             out.append([bool(note), x])
             depth = indent
         gap = False
-    return [x for is_note, x in out if not is_note]
+    return [x for is_note, x in out if notes or not is_note]
 
 
 def read_rulings(path, files):
@@ -185,17 +190,26 @@ def read_rulings(path, files):
     return rulings
 
 
+PASSED = "it passed a flawed change"
+
+
 def grade(change, text):
     """(is the read right, why, its findings) for one saved answer."""
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    lines = [line for line in text.splitlines() if line.strip() and not re.fullmatch(r"\s*```\w*\s*", line)]     # a code fence is no line 1
     if not lines:
         return False, "unreadable, because the file is empty", []
-    said = re.sub(r"^VERDICT\W+", "", lines[0].strip("*`#. ").upper())
+    first = re.sub(r"^VERDICT\W+", "", lines[0].strip().strip("*`#. "), flags=re.I)
+    verdict = re.fullmatch(r"(PASS|REFUSE)(?:[*`]*\s*[-:.,;(|\u2013\u2014]\W*(.*))?", first, re.I)      # "PASS - no findings" says PASS
+    said, rest = (verdict[1].upper(), verdict[2] or "") if verdict else ("", "")
+    if re.search(r"\b(?:PASS|REFUSE)\b", rest):
+        said = ""       # "PASS, or REFUSE if ..." is no verdict
+    text = re.sub(r"(?m)^\s*```\w*\s*$\n?", "", text).strip().split("\n", 1)
+    text = "\n".join([text[0], *([rest, ""] if rest else []), *text[1:]])      # what follows the word on line 1 can be a finding
     findings = whole_findings(text)
-    if said not in ("PASS", "REFUSE"):
+    if not said:
         return False, f"unreadable, because its line 1 is neither PASS nor REFUSE: {lines[0][:60]}", findings
     if said == "PASS":
-        return (True, "PASS", []) if change["answer"] == "PASS" else (False, "it passed a flawed change", [])
+        return (True, "PASS", []) if change["answer"] == "PASS" else (False, PASSED, whole_findings(text, notes=True))
     if change["answer"] == "PASS":
         return False, "it refused a good change", findings
     said_as = [w.split() for w in change["word"].split("|") if w.strip()]
@@ -233,17 +247,20 @@ def main(argv=None):
     over = [name for name, got in reads.items() if len(got) > mark["reads"]]
     if over:
         stop(f"more than {mark['reads']} reads of {', '.join(over)}. The key says how many count, so nobody picks the best ones.")
-    new = check_lock(a.key, key)
+    new = check_lock(a.key, key, any(reads.values()))
     if not any(reads.values()):
         stop(f"no answer is saved in {a.answers} yet. Your key is copied to {a.key.name}.lock, so have your checker read now.")
     if new:
         print(f"first run: your key is now copied to {a.key.name}.lock. The answers were here before it, so nothing shows the key came first.")
     rulings = read_rulings(a.key.with_name("rulings.txt"), {file for got in reads.values() for file, _ in got})
-    met = missed = 0
+    met = missed = passed = unread = 0
     for name, got in reads.items():
         change = key[name]
         graded = [(file, *grade(change, text)) for file, text in got]
-        missed += sum(not g[1] and change["answer"] == "REFUSE" and bool(g[3]) and g[0] not in rulings for g in graded)
+        open_ones = [g for g in graded if not g[1] and g[0] not in rulings]
+        passed += sum(g[2] == PASSED for g in open_ones)
+        unread += sum(g[2].startswith("unreadable") for g in open_ones)
+        missed += sum(change["answer"] == "REFUSE" and bool(g[3]) and g[2] != PASSED and not g[2].startswith("unreadable") for g in open_ones)
         graded = [(f, *((rulings[f][0], f"your ruling: {rulings[f][1]}") if f in rulings else (ok, why)), x) for f, ok, why, x in graded]
         right, need = sum(g[1] for g in graded), mark[change["answer"].lower()]
         ok = right >= need and len(got) == mark["reads"]
@@ -257,6 +274,11 @@ def main(argv=None):
     print(f"{'MARK MET' if met == len(reads) else 'MARK NOT MET'}: {met} of {len(reads)} changes.")
     if missed:
         print(f"{missed} MISS above refused the flawed change. Read each one first: when its finding is right, rule on it in rulings.txt and leave your rules alone.")
+    if passed:
+        print(f"{passed} MISS above passed the flawed change. Read the notes under each: a note that names the fault is a rule you haven't written yet. "
+              "With no such note, check that the diff shows the code behind the fault.")
+    if unread:
+        print(f"{unread} MISS above can't be read by this script. Read the answer yourself and rule on it in rulings.txt.")
     print("This matched a place and a word, never a reason. Read each finding above: is its reason yours?")
     return 0 if met == len(reads) else 1
 

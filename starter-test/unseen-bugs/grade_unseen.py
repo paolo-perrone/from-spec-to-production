@@ -10,6 +10,7 @@ rules-that-cover.json names the rule that covers a bad change's fault, or null w
 and it changes no class: it only splits the last lines of the count.
 """
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -136,11 +137,21 @@ def split(cases, graded, cover):
     return lines
 
 
-def show(cases, graded, only_table=False, cover=None):
+def whole_reading(base):
+    """answers-read.json, when it speaks of the reads.jsonl that is here, else None."""
+    path = base / "answers-read.json"
+    if not path.exists():
+        return None
+    said = json.loads(rd.text_of(path))
+    return said if said["reads.jsonl sha256"] == hashlib.sha256((base / "reads.jsonl").read_bytes()).hexdigest() else None
+
+
+def show(cases, graded, only_table=False, cover=None, read=None):
     lines = table(cases, graded, "bad", BAD) + [""] + table(cases, graded, "good", GOOD) + ([""] + split(cases, graded, cover) if cover else [])
     ruled = [(r, x) for got in graded.values() for r, x in got if "ruled" in x]
     eye = sum(bool(x["eye"]) for got in graded.values() for _, x in got)
-    lines += ["", "%d reads must be read by a person; ruled so far: %d. Until all are, these counts are the script's first sort by words." % (eye, len(ruled))]
+    lines += ["", "all %d answers were read by %s, on %s. It moved %d, listed here, and kept the rest." % (read["answers read"], read["by"], read["day"], len(ruled)) if read else
+              "%d reads must be read by a person; ruled so far: %d. Until all are, these counts are the script's first sort by words." % (eye, len(ruled))]
     lines += ["ruled: %s | %s | read %d | %s, was %s | %s" % (r["model"], r["change"], r["n"], x["class"], x["was"], x["ruled"]) for r, x in ruled]
     if only_table:
         return "\n".join(lines)
@@ -176,7 +187,7 @@ def main(argv=None, base=HERE):
     if cover and set(cover) != {n for n, c in cases.items() if c["kind"] == "bad"}:
         print("REFUSED: rules-that-cover.json does not name the bad cases, each once.")
         return 2
-    print(show(cases, grade(cases, rows), a.table, cover))
+    print(show(cases, grade(cases, rows), a.table, cover, whole_reading(base)))
     return 0
 
 

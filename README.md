@@ -16,7 +16,7 @@ answers each request, serves repeats from a cache, falls back when a model fails
 latency per request. The code answers to one written spec, [SPEC.md](SPEC.md). Each issue adds one piece: [what each part added](docs/what-each-part-added.md), with its drawings.
 
 New in Part 6: [a checker of 8 lines](starter/README.md#test-a-checker-on-2-changes-of-yours) to test on 2 changes of yours.
-After the install below, grade our checker's 70 reads again for $0: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`.
+After the install below, grade our own checker's test again for $0, 7 changes read 10 times each: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`.
 
 ## Find your part
 
@@ -118,44 +118,24 @@ Part 6 is about one agent, the checker: it reads a change against rules you wrot
 
 1. [Test a checker on 2 changes of yours](starter/README.md#test-a-checker-on-2-changes-of-yours): a skill file of 8 lines, 3 example rules
    to replace with yours, an empty score table, and a script that grades its answers against the key you wrote.
-2. Grade our own checker's 70 reads again: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`. [Its test](checker-test/README.md)
+2. Grade our own checker's test again, 7 changes read 10 times each: `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`. [Its test](checker-test/README.md)
    holds [7 changes with the answers we held](checker-test/changes.txt) and [the pass mark](checker-test/pass-mark.txt), written before the first read.
 3. Run the change our checker wrongly passed, on a stand-in for Gemini: `python shift/second/show_faults.py`. Then
    [copy the 3 tests](examples/more-tests/test_rules_part_6_found.py) that catch its faults in the next change like it.
 
 The rest of Part 6:
 
-- Read [our own checker's skill file](.agents/skills/checker/SKILL.md), the one the 70 reads tested.
-- [Put an agent on a schedule](shift/README.md#put-a-shift-on-a-schedule): the request to type, and why a list of allowed commands doesn't hold an agent in.
-- See how much code a checker needs, on [the $0 change](shift/second/README.md), which it wrongly passed. A paid model call never reaches the cost in
-  `/metrics`, and the change isn't merged. From a plain `git diff`, 0 reads of 19 named that lost cost. From `git diff -W`, which shows each touched
-  function whole, 18 of 18 did. From the plain diff with the repo's files open to it, 14 of 14 did. Count them: `python shift/second/reread/count_reads.py`,
-  then `python shift/second/reread-open/grade_repo.py`. The 3 good changes of the test passed with `-W` in 30 reads of 30
-  (`python shift/second/reread-good/count_good_reads.py`). [What that doesn't show](shift/README.md) is in the folder's summary.
-- See what one rule adds, on [the 8 lines and 8 changes of ours](starter-test/README.md): `python starter-test/grade_8line.py`, then
-  `python starter-test/grade_8line.py new-rule`. With 10 rules, Gemini Hydrogen saw the lost cost, wrote it in a note and passed the change, 5 reads of
-  5, and Gemini Neon refused it 5 of 5. With an 11th rule on that total, both refused it 5 of 5.
-- See what the 8 lines caught in other people's code, on [6 real bugs and 4 good changes of Django and Celery](starter-test/unseen-bugs/README.md):
-  `python starter-test/unseen-bugs/grade_unseen.py --table`. In every read Gemini Neon refused 2 of the 6 bugs and Gemini Hydrogen 1. Neither stopped a bug
-  that no rule covered, and neither refused a good change.
-
-#### Also in this repo, and not in the issue
-
-We also tried 2 more agents around the checker, a planner and a builder, and put them on a schedule. The runs are real and their records stay here. The
-issue doesn't teach them:
-
-- **The planner** reads the gateway's log and writes a ticket: [its skill file](.agents/skills/planner/SKILL.md), [our ticket](planner-test/our-ticket.txt)
-  beside [the planner's](planner-test/tickets/hydrogen.md), and [its grades](planner-test/grades.txt). It missed 1 mark of 3 on both models, so nobody works
-  from its tickets. The 62 failed requests it counts and the 95 slow ones overlap: 51 of the 62 also took over 90 seconds. The 13 links in its 2 tickets
-  lead nowhere: we kept the models' answers as they wrote them.
-- **The builder** takes one ticket and changes the code: [its skill file](.agents/skills/builder/SKILL.md), [the ticket](builder-test/ticket.txt) for the new health
-  path, and [its pass mark](builder-test/pass-mark.txt). The deploy it names is a person's call: no agent here merges or deploys. [AGENTS.md](AGENTS.md)
-  holds the rules all 3 agents share.
-- **2 scheduled shifts,** both run by day ([the folder's summary](shift/README.md)). [The first](shift/record/README.txt) had [2 tickets](shift/tickets/), and both
-  came back with no change. [The second](shift/second/record/README.txt) had [one of them](shift/second/tickets/2-cheaper-change.txt) again, after we fixed 2
-  faults of ours in it: the builder changed the code, all 106 tests passed, and the checker passed it. That is the change above.
-- [Run a shift of your own](starter/README.md#run-a-shift-with-nobody-at-the-screen) from [starter/shift.txt](starter/shift.txt): one builder,
-  then one checker on a diff made with `-W`, for a job of [your own ticket](starter/ticket.md). We have run none from that file.
+- Read [our own checker's skill file](.agents/skills/checker/SKILL.md), kept as its test read it. It judges a plain diff and opens no file, so it still has the blind spot
+  of start 3. For your changes copy the 8 lines instead, and give them a diff made as [step 5](starter/README.md#test-a-checker-on-2-changes-of-yours) says.
+- [Put your checker on a schedule](starter/README.md#put-your-checker-on-a-schedule), once it passes its test.
+- See how much code a checker needs, on [the $0 change](shift/second/README.md): all 51 reads of it, from a plain diff, from `git diff -W` and with the repo's
+  files open, and the 30 reads of 3 good changes. One page has every count and its command.
+- See what the 8 lines did in [every read of them](starter-test/README.md): on 8 changes of ours, where one more rule turned a wrong PASS into a refusal, and on
+  [6 real bugs and 4 good changes of Django and Celery](starter-test/unseen-bugs/README.md). There Gemini Neon refused 2 of the 6 bugs in every read and Gemini
+  Hydrogen 1, neither stopped a bug that no rule covered, and neither refused a good change. Which bugs a rule covers was judged after the reads, and 3 of the
+  4 "no" can be argued.
+- [2 more agents we tried around the checker](docs/what-each-part-added.md#also-in-this-repo-and-not-in-the-issue), a planner and a builder, and the 2 shifts they
+  ran on a schedule. The issue doesn't teach them.
 
 ## The gateway
 
@@ -176,11 +156,9 @@ The drawing leaves out 2 arrows: a cache hit and a blocked prompt write their lo
 The cache key's "model" is the model the request was routed to. The drawing's `GET /healthz` is the path up to Part 5.
 It is `GET /health` now, because on Cloud Run `/healthz` gets a 404 (SPEC.md, section 8).
 
-While we worked on Part 6 we tried 3 agents around the same gateway. The issue teaches one of them, the checker. None merges or deploys. The drawing
-shows the line as we meant it to run, and 2 of its arrows have not run that way: the planner missed its test, so a person wrote every ticket a
-builder got, and we deployed the health fix from its branch, before `main` took it by pull request.
+Part 6 adds no box to the service. The checker reads a change before we merge it, and we still read each change it passes:
 
-![The gateway after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. Below it, the 3 new agents: the planner reads the benchmark's log lines and writes a ticket, the builder makes the change or hands the ticket back, and the checker reads the change against the spec. Main's lock takes only a pull request, and we merge and deploy.](docs/images/part-6-architecture.png)
+![The gateway's architecture after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. New below it: the checker, an agent that reads each change, its new lines and the code they call, against our written rules, and answers PASS or REFUSE. A refusal names the line and the rule it breaks. After a PASS we read the change too, and we decide on the merge.](docs/images/part-6-architecture.png)
 
 ## Run the tests
 
@@ -228,7 +206,9 @@ tests catch 38 of the breaks. The other 24 get through, 2 of the 3 picks the iss
 
 ## Talk to the gateway for $0
 
-The same gateway, with [a stand-in](examples/fake_gemini.py) in Gemini's place. No API key and no Google Cloud account:
+The same gateway, with [a stand-in](examples/fake_gemini.py) in Gemini's place. No API key and no Google Cloud account. It uses ports 8399 and 8080: when
+another program has one of them, `address already in use` is the first thing you see. Then run the last line, `kill`, put a free number in place of that one
+everywhere below, and start again:
 
 ```
 python3 examples/fake_gemini.py 8399 & fake=$!

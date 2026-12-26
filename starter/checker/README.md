@@ -4,7 +4,7 @@ A checker is a second agent that reads one change against rules you wrote, befor
 
 - [SKILL.md](SKILL.md), its 8 lines. In Antigravity it goes in `.agents/skills/checker/` of the folder the checker works in.
 - [rules.md](rules.md), with 3 of our rules to replace with yours.
-- [score-table.md](score-table.md), to fill in after each read. Keep it out of the checker's folder.
+- [score-table.md](score-table.md): your right answers and your pass mark, written before any read, then one row for each read. Keep it out of the checker's folder.
 
 Test it on 2 changes of yours before you trust it: [the 7 steps](../README.md#test-a-checker-on-2-changes-of-yours) make the folders, try it on 2
 changes of ours, and grade its answers against a key you write first. Make each diff with `git diff -W`, and add the body of every function the
@@ -25,4 +25,4 @@ about the next one.
 
 Then it read changes of 2 projects that aren't ours, with 10 rules written from each project's docs ([the test](../../starter-test/unseen-bugs/README.md)). Of 6 real
 bugs of Django and Celery, Gemini Neon refused 2 in every read and Gemini Hydrogen 1. Those 2 are the ones a rule covered: neither model stopped a bug that no rule
-covered. None of 4 good changes was refused, in 40 reads. So your rules decide what it stops, and the stronger model is the safer start.
+covered. None of 4 good changes was refused, in 40 reads. Which bugs a rule covers was judged after the reads, and 3 of the 4 "no" can be argued. So your rules decide what it stops, and the stronger model is the safer start.

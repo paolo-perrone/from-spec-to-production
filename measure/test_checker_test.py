@@ -264,3 +264,34 @@ def test_a_missing_key_or_folder_or_a_file_of_no_change_is_refused(test):
         code, out = judge(test)
         assert code == 2 and f"{name} is not the read of a change in your key" in out
         (test / "answers" / name).unlink()
+
+
+def test_a_wrong_pass_prints_its_notes_and_says_what_a_note_can_mean(test):
+    save(test, "flawed", *["PASS\nNote: gateway/app.py:146, the second call never reaches the bill\n"] * 5)
+    code, out = judge(test)
+    assert code == 1 and out.count("Note: gateway/app.py:146, the second call never reaches the bill") == 5
+    assert "5 MISS above passed the flawed change" in out and "a rule you haven't written yet" in out
+    assert "refused the flawed change" not in out
+
+
+def test_a_word_after_the_verdict_and_a_code_fence_are_read(test):
+    save(test, "good", "PASS - no findings\n", "**PASS**: nothing breaks a rule\n", "```\nPASS\n```\n", "```text\nPASS.\n```\n", "Verdict: PASS (0 findings)\n")
+    save(test, "flawed", "REFUSE: gateway/app.py:146 breaks rule 1, counted in the cost\n", "```\n" + CATCH + "```\n",
+         "REFUSE\nFile: gateway/app.py\nLine: 146\nRule: every call is counted in the cost\n",
+         "REFUSE\n- **File:** `gateway/app.py`\n- **Line:** 146\n- **Rule:** counted in the cost\n", CATCH)
+    code, out = judge(test)
+    assert code == 0, out
+    save(test, "good", "PASS, or REFUSE if the cost matters\n", "PASSED\n", "I would PASS this\n", "PASS\n", "PASS\n")
+    code, out = judge(test)
+    assert code == 1 and out.count("unreadable") == 3 and "3 MISS above can't be read by this script" in out
+
+
+def test_a_key_mended_before_any_answer_is_saved_says_how_to_copy_it_again(test):
+    for file in (test / "answers").iterdir():
+        file.unlink()
+    judge(test)
+    (test / "key.txt").write_text(KEY.replace("98-184", "90-184"))
+    code, out = judge(test)
+    assert code == 2 and "no answer is saved yet" in out and "delete key.txt.lock and run this again" in out
+    (test / "key.txt.lock").unlink()
+    assert "Your key is copied to key.txt.lock" in judge(test)[1]

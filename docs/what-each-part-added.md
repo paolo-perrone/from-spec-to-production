@@ -51,13 +51,14 @@ person merges it, and 2 tests of one:
 
 - **Our own checker** ([its skill file](../.agents/skills/checker/SKILL.md)) read 7 changes whose answers we held, 5 times each on 2 models
   ([checker-test/](../checker-test/)), with a pass mark written before it read anything. All 70 reads were right, so it runs on the cheaper model, Gemini 4
-  Hydrogen. The test shows that it applies the rules we wrote. It doesn't show that it finds a fault no rule names.
+  Hydrogen. The test shows that it applies the rules we wrote. It doesn't show that it finds a fault no rule names. The file is kept as those reads got it:
+  it judges a plain diff and opens no file, so it still has the blind spot told below.
 - **The checker you can copy** is 8 lines long ([starter/checker/](../starter/checker/)). It read the same 7 changes and an 8th
   ([starter-test/](../starter-test/)), with 10 short rules and diffs made with `git diff -W`. Gemini Neon got all 8 right, 5 reads of 5. Gemini Hydrogen got 7:
   it passed the 8th, a broken change, in all 5 reads, with the fault written in a note. With an 11th rule both models refused it, 5 of 5, and
   Hydrogen got the other 7 right again. Then it read 6 real bugs and 4 good changes of Django and Celery, 100 reads
   ([starter-test/unseen-bugs/](../starter-test/unseen-bugs/README.md)): in every read Neon refused 2 of the bugs and Hydrogen 1, neither stopped a bug that no rule
-  covered, and neither refused a good change.
+  covered, and neither refused a good change. Which bugs a rule covers was judged after the reads, and 3 of the 4 "no" can be argued.
 
 The 8th change is one our own checker wrongly passed too. A builder of ours made it, all 106 tests passed, and our own runs then found 3 faults the tests
 don't cover. In one of them, a model call we pay for never reaches the cost in `/metrics`. It isn't merged.
@@ -73,17 +74,21 @@ Then it read its test's 3 good changes with `-W` ([shift/second/reread-good/](..
 each model. All 30 reads passed, so `-W` made it refuse no good change of ours. They are 3 changes, all 3 inside the same function, read by script: 3
 changes are not every change.
 
-This repo also holds work the issue doesn't teach: 2 more agents we tried around the checker, with the rules all 3 share in [AGENTS.md](../AGENTS.md).
+![The gateway's architecture after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. New below it: the checker, an agent that reads each change, its new lines and the code they call, against our written rules, and answers PASS or REFUSE. A refusal names the line and the rule it breaks. After a PASS we read the change too, and we decide on the merge.](images/part-6-architecture.png)
+
+#### Also in this repo, and not in the issue
+
+We tried 2 more agents around the checker, a planner and a builder, and put them on a schedule. The runs are real and their records stay here. The
+rules all 3 agents share are in [AGENTS.md](../AGENTS.md). None of them merges or deploys.
 
 - **The planner** wrote one ticket on each model from 661 lines of the gateway's log ([planner-test/](../planner-test/)). Both named the right job and the
-  right lines, and both missed the done command, so nobody works from its tickets.
+  right lines, and both missed the done command, so nobody works from its tickets. The 62 failed requests it counts and the 95 slow ones overlap: 51 of the
+  62 also took over 90 seconds. The 13 links in its 2 tickets lead nowhere: we kept the models' answers as they wrote them. Its [skill
+  file](../.agents/skills/planner/SKILL.md) and [grades](../planner-test/grades.txt) are here too.
 - **The builder** got one ticket ([builder-test/](../builder-test/)) and moved the health check from `/healthz` to `/health`. We merged it and
-  deployed it, and the live service answers 200 on that path. It is the only change to the serving code since Part 5, and the check passes all 102 tests.
+  deployed it, and the live service answers 200 on that path. [Its skill file](../.agents/skills/builder/SKILL.md) says who does what: the deploy is a person's. It is the only change to the serving code since Part 5, and the check passes all 102 tests.
 
-The drawing shows the 3 as we meant them to run. So far a person wrote every ticket a builder got, and the health fix went live from its branch,
-before `main` took it.
-
-![The gateway and the 3 agents we tried around it. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. Below it, the 3 agents: the planner reads the benchmark's log lines and writes a ticket, the builder makes the change or hands the ticket back, and the checker reads the change against the spec. Main's lock takes only a pull request, and we merge and deploy. No agent of the shift merges or deploys. The planner missed its test, so we wrote the first shift's tickets.](images/part-6-architecture.png)
+So far a person wrote every ticket a builder got, and the health fix went live from its branch, before `main` took it.
 
 Then we put them on the app's schedule twice, by day:
 
@@ -95,6 +100,7 @@ Then we put them on the app's schedule twice, by day:
 
 We changed 4 things in [SPEC.md](../SPEC.md) by hand: the health path (sections 1 and 8), what a block returns when both models were called
 (section 1), when the other model's call may start (section 2, rule 5), and that every call a request starts is counted (section 4, rule 1).
+To run a shift of your own, start from [starter/README.md](../starter/README.md#run-a-shift-with-nobody-at-the-screen). We have run none from those files.
 For your own repo there is [a checker of 8 lines](../starter/README.md#test-a-checker-on-2-changes-of-yours), with an empty score table.
 
 The requests we sent the agent in each part are in [prompts/](../prompts/), word for word, but for one sentence of

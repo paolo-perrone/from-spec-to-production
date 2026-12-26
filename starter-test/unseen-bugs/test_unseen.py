@@ -238,7 +238,7 @@ def test_the_saved_reads_got_the_files_that_are_here_now():
 def test_the_count_the_pages_print():
     code, said = table(HERE, "--table")
     lines = said.splitlines()
-    assert code == 0 and "ruled so far: 3." in said, said
+    assert code == 0 and "It moved 3, listed here" in said, said
     for line in ("a rule covers the fault, hydrogen: caught in all 5 reads on 1 of 2, in at least 1 on 1 (r1-bad-1 by rule 5, r2-bad-3 by rule 4)",
                  "a rule covers the fault, neon: caught in all 5 reads on 2 of 2, in at least 1 on 2 (r1-bad-1 by rule 5, r2-bad-3 by rule 4)",
                  "no rule covers the fault, hydrogen: caught in all 5 reads on 0 of 4, in at least 1 on 0 (r1-bad-2, r1-bad-3, r2-bad-1, r2-bad-2)",
@@ -258,3 +258,12 @@ def test_each_rule_that_covers_a_fault_holds_the_words_named_and_each_project_ha
         text = (HERE / ("LICENSE-%s.txt" % repo)).read_text(encoding="utf-8")
         assert "Copyright (c)" in text and owner in text and "Redistributions of source code must retain" in text
     assert {c["repo"] for c in cases.values()} == {"django/django", "celery/celery"} and {c["license"] for c in cases.values()} == {"BSD-3-Clause"}
+
+
+def test_the_count_says_all_answers_were_read_only_for_the_reads_that_were():
+    said = gr.whole_reading(HERE)
+    assert said and said["answers read"] == len([1 for line in (HERE / "reads.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(line)["kind"] == "read"])
+    base = Path(tempfile.mkdtemp())
+    (base / "answers-read.json").write_text((HERE / "answers-read.json").read_text(encoding="utf-8"), encoding="utf-8")
+    (base / "reads.jsonl").write_bytes((HERE / "reads.jsonl").read_bytes() + b"\n")
+    assert gr.whole_reading(base) is None

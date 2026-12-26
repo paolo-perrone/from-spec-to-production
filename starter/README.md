@@ -6,8 +6,8 @@ itself, and a check script that refuses its work when it changed a test.
 
 Each later part has its own section: [Part 2, find what your tests miss](#find-what-your-tests-miss) ·
 [Part 3, split work between agents](#find-the-tests-that-wait-for-the-merge) and [check their branches](#check-your-agents-branches-before-you-merge) ·
-[Part 4, record a baseline](#record-a-baseline-of-your-own-service) · [Part 6, test a checker](#test-a-checker-on-2-changes-of-yours) and
-[run a shift](#run-a-shift-with-nobody-at-the-screen).
+[Part 4, record a baseline](#record-a-baseline-of-your-own-service) · [Part 6, test a checker](#test-a-checker-on-2-changes-of-yours),
+[put it on a schedule](#put-your-checker-on-a-schedule), and [run a shift](#run-a-shift-with-nobody-at-the-screen).
 
 ## Set it up
 
@@ -304,6 +304,10 @@ The exercise of Part 6, How to Test an AI Code Reviewer With Google Antigravity.
 you wrote, before you merge it. Test it first on 2 changes whose answers you already know. [checker/SKILL.md](checker/SKILL.md) is 8 lines
 and names nothing of our gateway, because the rules sit in [checker/rules.md](checker/rules.md).
 
+If you come from the issue: it does this test by hand, with 5 reads of each change and [the score table](checker/score-table.md), and that is enough. The steps here
+are the same test with 3 things added: a try on 2 changes of ours, a first pass of 1 read of each change before the 5, and a script that grades the answers. The script
+needs your right answers in a file of its own, `key.txt`, which the issue doesn't mention. The folders `read-1` and `read-2` are the same.
+
 1. From the top folder of your repo, make 2 folders beside it: one the checker works in, and one for the answers, which the checker never
    gets. `course` is where you cloned the course repo:
 
@@ -422,6 +426,33 @@ a note, until an 11th rule named it. Last, by script too, it read 6 real bugs an
 covered, and neither refused a good change. Steps 3 to 7 as a reader takes them, by hand in the app on another repo, we have not run. 18 changes of 3 projects are a
 start and no proof. The checker of our
 own gateway is [another file](../.agents/skills/checker/SKILL.md), and it read 7 changes 5 times on each model before we used it.
+
+## Put your checker on a schedule
+
+The issue's last step, for a checker that has met its mark. We have run neither the request below nor the changed line of step 2: our own 2 scheduled runs had a
+builder before the checker ([shift/](../shift/README.md)).
+
+1. Make a folder for it, a clone of your repo that nobody works in, with the checker's 2 files:
+
+   ```
+   git clone <your repo's address> ../checker-scheduled
+   mkdir -p ../checker-scheduled/.agents/skills/checker
+   cp ../checker/.agents/skills/checker/SKILL.md ../checker-scheduled/.agents/skills/checker/ ; cp ../checker/rules.md ../checker-scheduled/
+   ```
+
+2. Nobody will be there to paste in a missing function. So in that copy of `SKILL.md`, put "Read the diff, rules.md and the ticket, and open any function the new
+   lines call." in place of "Read only the diff, rules.md and the ticket, if there is one." Then run your test again in this folder, with "Open no other file" cut from the
+   request: it is another checker now, and its old score says nothing about it.
+3. In Antigravity, type this with your own words in the angle brackets:
+
+   ```text
+   /automation Create an automation named <a name>. Schedule: <every weekday at 07:00, your time zone>. It starts a new conversation on each run, on <the model that met your mark>, and works in the folder <the full path of checker-scheduled>. Its instructions: Run git fetch. Run git switch --detach origin/<the branch to check>. Run git diff -W origin/main...HEAD and save what it prints as change.diff. Then use the checker skill on change.diff, with the rules in rules.md, and end on its whole answer. Change no other file. Leave the automation disabled: I enable it on its card.
+   ```
+
+   One run reads one branch, so that no change is judged by a checker that still holds the last one.
+4. Read what it asks to be allowed, then turn it on. The list of allowed commands holds nothing back ([what ran on ours](../shift/README.md#put-a-shift-on-a-schedule)), so put
+   your push, merge and deploy commands on the deny list, and protect `main` on GitHub ([how](#share-it-with-your-team)).
+5. Read its answer, then the change. A PASS from a schedule is worth no more than one you asked for by hand.
 
 ## Run a shift with nobody at the screen
 
