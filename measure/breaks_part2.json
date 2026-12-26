@@ -362,9 +362,15 @@
  },
  {
   "break": 32,
-  "rule": "`GET /healthz` returns 200 with `status` `ok`",
+  "rule": "`GET /health` returns 200 with `status` `ok`",
   "file": "gateway/app.py",
   "change": [
+   {
+    "find": "    @app.get(\"/health\")\n    def health() -> dict[str, str]:\n        return {\"status\": \"ok\"}",
+    "replace": "    @app.get(\"/health\")\n    def health() -> dict[str, str]:\n        return {\"status\": \"healthy\"}"
+   }
+  ],
+  "on_the_old_build": [
    {
     "find": "    @app.get(\"/healthz\")\n    def healthz() -> dict[str, str]:\n        return {\"status\": \"ok\"}",
     "replace": "    @app.get(\"/healthz\")\n    def healthz() -> dict[str, str]:\n        return {\"status\": \"healthy\"}"

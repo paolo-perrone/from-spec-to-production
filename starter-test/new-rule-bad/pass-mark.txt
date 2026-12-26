@@ -1,0 +1,1 @@
+Written on 2026-12-26 before these reads. The 4 other bad changes, 5 reads each on Hydrogen, with the 11 rules. With run2 and run3 this gives the 8 lines and the 11 rules one whole score on Hydrogen: 8 changes, 40 reads. Caught as in ../run/pass-mark.txt. Every count is printed.

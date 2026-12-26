@@ -1,0 +1,10 @@
+Job: a cheaper version of the change in examples/night-change.patch.
+
+Spec line: SPEC.md section 10, guard 2: "`cost_usd_per_request` no more than 10% above the baseline, so tokens do not get
+dearer."
+
+What users lose, with the lines that show it: 95 of 661 requests took over 90 seconds, latency_ms above 90000 in the gateway's
+request log, the old code's 3 benchmark runs of 2026-12-16.
+
+Done command: scripts/verify.sh prints OK with 102 tests passed. The speed and the price are judged later, by a person, on
+benchmark runs: this shift makes none.

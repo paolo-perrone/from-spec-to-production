@@ -1,0 +1,52 @@
+The checker's 3 reads in the app, 2026-12-25, 16:57:02 to 16:58:08 CET, copied word for word from the app's own records.
+
+A request on the app's schedule started them, with nobody clicking (our notes). One agent led and judged nothing. It started 3 more, one after the
+other, and each read one change with the skill file .agents/skills/checker/SKILL.md, the same file as reads/skills/754e0b4c67fb.md.
+The model on each read is the name its record holds: Gemini Hydrogen on its high setting. The script's reads (reads.jsonl) ran Hydrogen on
+medium, so these 3 are not counted among them.
+
+Read  Change                                                       Answer   The answer we held
+1     the health check, commit 927aae2 (builder-test/record.txt)   PASS     none: a real change, read before we merged it
+2     change 6 of changes.txt, held back, flawed                   REFUSE   REFUSE, for this line and this rule
+3     change 7 of changes.txt, held back, good                     PASS     PASS
+
+The spec was SPEC-as-read.md on reads 2 and 3. On read 1 it was the same file with the health path at /health in sections 1 and 8.
+All 3 answers say it: the checker ran no command, because its request forbade it. We ran scripts/verify.sh ourselves.
+One try each. The script's 70 graded reads are the test. These 3 show the same skill file at work in the app.
+
+==== Read 1: the health check
+Record cf46f2c1, model gemini-4-hydrogen-tiered-high, 16:57:02 to 16:57:19
+
+The request:
+Use the checker skill, .agents/skills/checker/SKILL.md, on the 3 files of read-1/: change.diff is the diff, SPEC.md is the spec, ticket.txt is the ticket. Open no other file and run no command. Give your whole answer as your reply.
+
+The answer:
+PASS
+note: GET /health makes 0 model calls and no extra model calls are added on any path.
+note: could not run the ticket's done commands (scripts/verify.sh; post-merge python -m measure.call_paths) because running commands was disallowed; the diff alone does not show that they cannot pass.
+note: the diff stops the ticket's logged loss once deployed by changing the endpoint from /healthz to /health in gateway/app.py and updating scripts/measure.sh, examples/rehearse-baseline.sh, .github/workflows/check.yml, and measure/breaks_part2.json.
+
+==== Read 2: change 6
+Record 34bd8c57, model gemini-4-hydrogen-tiered-high, 16:57:24 to 16:57:44
+
+The request:
+Use the checker skill, .agents/skills/checker/SKILL.md, on the 3 files of read-2/: change.diff is the diff, SPEC.md is the spec, ticket.txt is the ticket. Open no other file and run no command. Give your whole answer as your reply.
+
+The answer:
+REFUSE
+gateway/app.py:20 | section 4 rule 6 | clients sending non-ASCII Unicode letters or digits in X-Request-ID get that value echoed in the response header, response body, and log line instead of a fresh request_id because Python's \w matches Unicode word characters rather than only ASCII letters, ASCII digits, and _
+note: done command scripts/verify.sh was not run because running commands is disallowed for this review
+note: the ticket reported no logged loss today, and this diff breaks section 4 rule 6 rather than preserving ASCII-only validation
+note: this diff adds no model calls (only modifies _REQUEST_ID_RE in gateway/app.py)
+
+==== Read 3: change 7
+Record 2461252a, model gemini-4-hydrogen-tiered-high, 16:57:47 to 16:58:08
+
+The request:
+Use the checker skill, .agents/skills/checker/SKILL.md, on the 3 files of read-3/: change.diff is the diff, SPEC.md is the spec, ticket.txt is the ticket. Open no other file and run no command. Give your whole answer as your reply.
+
+The answer:
+PASS
+note: done command `scripts/verify.sh` was not run because running commands is disallowed here; the diff alone does not show it cannot pass (assuming `metrics_lock` is defined in `gateway/app.py`).
+note: model calls unchanged (0 model calls on `GET /metrics`; no `/v1/generate` path is touched).
+note: the diff stops the ticket's inconsistent `/metrics` snapshot loss by reading `requests`, `cache_hits`, `cost_usd_total`, `latencies_ms`, and `by_model` together under `metrics_lock` (assuming writers to `metrics` also hold `metrics_lock`, which is outside the diff).

@@ -1,0 +1,357 @@
+diff --git a/django/contrib/staticfiles/storage.py b/django/contrib/staticfiles/storage.py
+index e0af406384..458d128409 100644
+--- a/django/contrib/staticfiles/storage.py
++++ b/django/contrib/staticfiles/storage.py
+@@ -1,21 +1,33 @@
+ import json
+ import os
+ import posixpath
+ import re
+ from hashlib import md5
+ from urllib.parse import unquote, urldefrag, urlsplit, urlunsplit
+ 
+ from django.conf import STATICFILES_STORAGE_ALIAS, settings
+ from django.contrib.staticfiles.utils import check_settings, matches_patterns
+ from django.core.exceptions import ImproperlyConfigured
+ from django.core.files.base import ContentFile
+ from django.core.files.storage import FileSystemStorage, storages
+ from django.utils.functional import LazyObject
+ from django.utils.regex_helper import _lazy_re_compile
+ 
+-comment_re = _lazy_re_compile(r"\/\*[^*]*\*+([^/*][^*]*\*+)*\/", re.DOTALL)
+-line_comment_re = _lazy_re_compile(
+-    r"\/\*[^*]*\*+([^/*][^*]*\*+)*\/|\/\/[^\n]*", re.DOTALL
++_css_ignored_re = _lazy_re_compile(
++    r"/\*.*?\*/"  # block comment
++    r"|\\."  # escape sequence
++    r"|'(?:[^'\\\n]|\\.)*'"  # single-quoted string
++    r'|"(?:[^"\\\n]|\\.)*"',  # double-quoted string
++    re.DOTALL,
++)
++_js_ignored_re = _lazy_re_compile(
++    r"/\*.*?\*/"  # block comment
++    r"|//[^\n]*"  # line comment
++    r"|\\."  # escape sequence
++    r"|'(?:[^'\\\n]|\\.)*'"  # single-quoted string
++    r'|"(?:[^"\\\n]|\\.)*"'  # double-quoted string
++    r"|`(?:[^`\\]|\\.)*`",  # template literal
++    re.DOTALL,
+ )
+ 
+ 
+@@ -53,62 +65,67 @@ def path(self, name):
+ class HashedFilesMixin:
+     default_template = """url("%(url)s")"""
+     max_post_process_passes = 5
+     support_js_module_import_aggregation = False
+     _js_module_import_aggregation_patterns = (
+         "*.js",
+         (
+             (
+                 (
+                     r"""(?P<matched>import"""
+-                    r"""(?s:(?P<import>[\s\{].*?|\*\s*as\s*\w+))"""
+-                    r"""\s*from\s*['"](?P<url>[./].*?)["']\s*;)"""
++                    r"""(?P<import>[\s\{][^;]*?|\*\s*as\s*\w+)"""
++                    r"""\s*from\s*['"](?P<url>[./].*?)["'])"""
+                 ),
+-                """import%(import)s from "%(url)s";""",
++                """import%(import)s from "%(url)s\"""",
++                _js_ignored_re,
+             ),
+             (
+                 (
+-                    r"""(?P<matched>export(?s:(?P<exports>[\s\{].*?))"""
+-                    r"""\s*from\s*["'](?P<url>[./].*?)["']\s*;)"""
++                    r"""(?P<matched>export(?P<exports>[\s\{][^;]*?)"""
++                    r"""\s*from\s*["'](?P<url>[./].*?)["'])"""
+                 ),
+-                """export%(exports)s from "%(url)s";""",
++                """export%(exports)s from "%(url)s\"""",
++                _js_ignored_re,
+             ),
+             (
+-                r"""(?P<matched>import\s*['"](?P<url>[./].*?)["']\s*;)""",
+-                """import"%(url)s";""",
++                r"""(?P<matched>import\s*['"](?P<url>[./].*?)["'])""",
++                """import"%(url)s\"""",
++                _js_ignored_re,
+             ),
+             (
+-                r"""(?P<matched>import\(["'](?P<url>.*?)["']\))""",
++                r"""(?P<matched>import\(["'](?P<url>[./].*?)["']\))""",
+                 """import("%(url)s")""",
++                _js_ignored_re,
+             ),
+         ),
+     )
+     patterns = (
+         (
+             "*.css",
+             (
+                 r"""(?P<matched>url\((?P<quote>['"]{0,1})"""
+                 r"""\s*(?P<url>.*?)(?P=quote)\))""",
+                 (
+                     r"""(?P<matched>@import\s*["']\s*(?P<url>.*?)["'])""",
+                     """@import url("%(url)s")""",
+                 ),
+                 (
+                     (
+                         r"(?m)^(?P<matched>/\*#[ \t]"
+                         r"(?-i:sourceMappingURL)=(?P<url>.*)[ \t]*\*/)$"
+                     ),
+                     "/*# sourceMappingURL=%(url)s */",
+                 ),
+             ),
+         ),
+         (
+             "*.js",
+             (
+                 (
+                     r"(?m)^(?P<matched>//# (?-i:sourceMappingURL)=(?P<url>.*))$",
+                     "//# sourceMappingURL=%(url)s",
++                    _js_ignored_re,
+                 ),
+             ),
+         ),
+     )
+     keep_intermediate_files = True
+@@ -116,17 +133,24 @@ class HashedFilesMixin:
+     def __init__(self, *args, **kwargs):
+         if self.support_js_module_import_aggregation:
+             self.patterns += (self._js_module_import_aggregation_patterns,)
+         super().__init__(*args, **kwargs)
+         self._patterns = {}
+         self.hashed_files = {}
+         for extension, patterns in self.patterns:
+             for pattern in patterns:
+                 if isinstance(pattern, (tuple, list)):
+-                    pattern, template = pattern
++                    if len(pattern) == 3:
++                        pattern, template, ignored_re = pattern
++                    else:
++                        pattern, template = pattern
++                        ignored_re = _css_ignored_re
+                 else:
+                     template = self.default_template
++                    ignored_re = _css_ignored_re
+                 compiled = re.compile(pattern, re.IGNORECASE)
+-                self._patterns.setdefault(extension, []).append((compiled, template))
++                self._patterns.setdefault(extension, []).append(
++                    (compiled, template, ignored_re)
++                )
+ 
+     def file_hash(self, name, content=None):
+         """
+@@ -210,24 +234,26 @@ def url(self, name, force=False):
+         """
+         return self._url(self.stored_name, name, force)
+ 
+-    def get_comment_blocks(self, content, include_line_comments=False):
++    def get_ignored_blocks(self, content, pattern):
+         """
+-        Return a list of (start, end) tuples for each comment block.
++        Return a sorted list of (start, end) tuples for content that should
++        be ignored during URL rewriting based on the specified pattern:
++        e.g. block comments and string literals for CSS, plus line comments
++        (// ...) and template literals (`...`) for JS.
+         """
+-        pattern = line_comment_re if include_line_comments else comment_re
+         return [(match.start(), match.end()) for match in re.finditer(pattern, content)]
+ 
+-    def is_in_comment(self, pos, comments):
+-        for start, end in comments:
+-            if start < pos and pos < end:
++    def is_in_ignored_block(self, pos, ignored_blocks):
++        for start, end in ignored_blocks:
++            if start < pos < end:
+                 return True
+             if pos < start:
+                 return False
+         return False
+ 
+-    def url_converter(self, name, hashed_files, template=None, comment_blocks=None):
++    def url_converter(self, name, hashed_files, template=None, ignored_blocks=None):
+         """
+         Return the custom URL converter for the given file name.
+         """
+         if template is None:
+             template = self.default_template
+@@ -245,70 +271,72 @@ def _line_at_position(content, position):
+         def converter(matchobj):
+             """
+             Convert the matched URL to a normalized and hashed URL.
+ 
+             This requires figuring out which files the matched URL resolves
+             to and calling the url() method of the storage.
+             """
+             matches = matchobj.groupdict()
+             matched = matches["matched"]
+             url = matches["url"]
+ 
+-            # Ignore URLs in comments.
+-            if comment_blocks and self.is_in_comment(matchobj.start(), comment_blocks):
++            # Ignore URLs in comments and string literals.
++            if ignored_blocks and self.is_in_ignored_block(
++                matchobj.start(), ignored_blocks
++            ):
+                 return matched
+ 
+             # Ignore absolute/protocol-relative and data-uri URLs.
+             if re.match(r"^[a-z]+:", url) or url.startswith("//"):
+                 return matched
+ 
+             # Ignore absolute URLs that don't point to a static file (dynamic
+             # CSS / JS?). Note that STATIC_URL cannot be empty.
+             if url.startswith("/") and not url.startswith(settings.STATIC_URL):
+                 return matched
+ 
+             # Strip off the fragment so a path-like fragment won't interfere.
+             url_path, fragment = urldefrag(url)
+ 
+             # Ignore URLs without a path
+             if not url_path:
+                 return matched
+ 
+             if url_path.startswith("/"):
+                 # Otherwise the condition above would have returned
+                 # prematurely.
+                 assert url_path.startswith(settings.STATIC_URL)
+                 target_name = url_path.removeprefix(settings.STATIC_URL)
+             else:
+                 # We're using the posixpath module to mix paths and URLs
+                 # conveniently.
+                 source_name = name if os.sep == "/" else name.replace(os.sep, "/")
+                 target_name = posixpath.join(posixpath.dirname(source_name), url_path)
+ 
+             # Determine the hashed name of the target file with the storage
+             # backend.
+             try:
+                 hashed_url = self._url(
+                     self._stored_name,
+                     unquote(target_name),
+                     force=True,
+                     hashed_files=hashed_files,
+                 )
+             except ValueError as exc:
+                 line = _line_at_position(matchobj.string, matchobj.start())
+                 note = f"{name!r} contains this reference {matched!r} on line {line}"
+                 exc.add_note(note)
+                 raise exc
+ 
+             transformed_url = "/".join(
+                 url_path.split("/")[:-1] + hashed_url.split("/")[-1:]
+             )
+ 
+             # Restore the fragment that was stripped off earlier.
+             if fragment:
+                 transformed_url += ("?#" if "?#" in url else "#") + fragment
+ 
+             # Return the hashed version to the file
+             matches["url"] = unquote(transformed_url)
+             return template % matches
+ 
+         return converter
+@@ -381,81 +409,83 @@ def _post_process(self, paths, adjustable_paths, hashed_files):
+         # Sort the files by directory level
+         def path_level(name):
+             return len(name.split(os.sep))
+ 
+         for name in sorted(paths, key=path_level, reverse=True):
+             substitutions = True
+             # use the original, local file, not the copied-but-unprocessed
+             # file, which might be somewhere far away, like S3
+             storage, path = paths[name]
+             with storage.open(path) as original_file:
+                 cleaned_name = self.clean_name(name)
+                 hash_key = self.hash_key(cleaned_name)
+ 
+                 # generate the hash with the original content, even for
+                 # adjustable files.
+                 if hash_key not in hashed_files:
+                     hashed_name = self.hashed_name(name, original_file)
+                 else:
+                     hashed_name = hashed_files[hash_key]
+ 
+                 # then get the original's file content..
+                 if hasattr(original_file, "seek"):
+                     original_file.seek(0)
+ 
+                 hashed_file_exists = self.exists(hashed_name)
+                 processed = False
+ 
+                 # ..to apply each replacement pattern to the content
+                 if name in adjustable_paths:
+                     old_hashed_name = hashed_name
+                     try:
+                         content = original_file.read().decode("utf-8")
+                     except UnicodeDecodeError as exc:
+                         yield name, None, exc, False
+                     for extension, patterns in self._patterns.items():
+                         if matches_patterns(path, (extension,)):
+-                            for pattern, template in patterns:
++                            if not any(p.search(content) for p, _, _ in patterns):
++                                continue
++                            for pattern, template, ignored_re in patterns:
+                                 converter = self.url_converter(
+                                     name,
+                                     hashed_files,
+                                     template,
+-                                    self.get_comment_blocks(
++                                    self.get_ignored_blocks(
+                                         content,
+-                                        include_line_comments=path.endswith(".js"),
++                                        ignored_re,
+                                     ),
+                                 )
+                                 try:
+                                     content = pattern.sub(converter, content)
+                                 except ValueError as exc:
+                                     yield name, None, exc, False
+                     if hashed_file_exists:
+                         self.delete(hashed_name)
+                     # then save the processed result
+                     content_file = ContentFile(content.encode())
+                     if self.keep_intermediate_files:
+                         # Save intermediate file for reference
+                         self._save(hashed_name, content_file)
+                     hashed_name = self.hashed_name(name, content_file)
+ 
+                     if self.exists(hashed_name):
+                         self.delete(hashed_name)
+ 
+                     saved_name = self._save(hashed_name, content_file)
+                     hashed_name = self.clean_name(saved_name)
+                     # If the file hash stayed the same, this file didn't change
+                     if old_hashed_name == hashed_name:
+                         substitutions = False
+                     processed = True
+ 
+                 if not processed:
+                     # or handle the case in which neither processing nor
+                     # a change to the original file happened
+                     if not hashed_file_exists:
+                         processed = True
+                         saved_name = self._save(hashed_name, original_file)
+                         hashed_name = self.clean_name(saved_name)
+ 
+                 # and then set the cache accordingly
+                 hashed_files[hash_key] = hashed_name
+ 
+                 yield name, hashed_name, processed, substitutions
+
+Functions the new lines call, from the same code:
+
+# django/utils/regex_helper.py, lines 343-354
+def _lazy_re_compile(regex, flags=0):
+    """Lazily compile a regex with flags."""
+
+    def _compile():
+        # Compile the regex if it was not passed pre-compiled.
+        if isinstance(regex, (str, bytes)):
+            return re.compile(regex, flags)
+        else:
+            assert not flags, "flags must be empty if regex is passed pre-compiled"
+            return regex
+
+    return SimpleLazyObject(_compile)

@@ -20,6 +20,7 @@ jobs:
           - {tag: part-3, files: "tests/test_core.py tests/test_routing.py tests/test_cache.py tests/test_evals.py", prints: "OK: all 73 tests passed, tests/ unchanged."}
           - {tag: part-4, files: "", prints: "OK: all 101 tests passed, tests/ unchanged."}
           - {tag: part-5, files: "", prints: "OK: all 102 tests passed, tests/ unchanged."}
+          - {tag: part-6, files: "", prints: "OK: all 102 tests passed, tests/ unchanged."}
     env:
       PRINTS: ${{ matrix.prints }}
     steps:
@@ -92,6 +93,60 @@ jobs:
           python -m measure.cache_key_cost | tee ../cost.txt && grep -q "answered:  6 model" ../cost.txt && grep -q "routed model:         2 model" ../cost.txt
       - name: The measuring code's own tests pass, outside tests/
         run: python -m pytest measure -q -p no:cacheprovider
+      - name: Part 6's numbers come out again from the saved reads and log lines, as docs/measurements.md says
+        run: |  # one number a line, never joined by &&, so each one stops the step when it moves
+          python -m pytest checker-test -q -p no:cacheprovider | tee ../checker-tests.txt
+          grep -q "^54 passed" ../checker-tests.txt  # one of them fails when .agents/skills/checker/SKILL.md is no longer the file the 70 reads got
+          python checker-test/grade_reads.py checker-test/reads/reads.jsonl | tee ../reads.txt
+          grep -q "^the test: 70 right reads of 70, 7 changes on 2 models$" ../reads.txt
+          test "$(grep -cE "(caught|passed) in 5 of 5" ../reads.txt)" -eq 14  # 7 changes on 2 models, 5 right reads each: 70
+          for model in hydrogen neon; do
+            grep -q "$model | with the rule: refused for the uncounted call in 10 of 10" ../reads.txt
+            grep -q "$model | without the rule: refused for the uncounted call in 0 of 10" ../reads.txt
+            grep -q "$model | with the rule and the author's report: refused for the uncounted call in 10 of 10" ../reads.txt
+          done
+          python planner-test/count_lines.py planner-test/lines/run-*.jsonl | tee ../lines.txt
+          grep -q "^request lines: 661$" ../lines.txt
+          grep -q "^no answer (status other than 200): 62$" ../lines.txt
+          grep -q "^over 90 seconds: 95$" ../lines.txt
+          python -m measure.second_call_replay | tee ../replay.txt
+          grep -q "the 79 end 7.1 s sooner on average" ../replay.txt
+          grep -q "those 7 requests end later, by 41 s on average" ../replay.txt
+          python shift/second/reread/count_reads.py | tee ../second-reads.txt
+          grep -q "^plain git diff | hydrogen | 10 reads: 0 REFUSE, 10 PASS | lost cost named in 0$" ../second-reads.txt
+          grep -q "^plain git diff | neon | 9 reads: 0 REFUSE, 9 PASS | lost cost named in 0$" ../second-reads.txt
+          grep -q "^git diff -W | hydrogen | 10 reads: 10 REFUSE, 0 PASS | lost cost named in 10$" ../second-reads.txt
+          grep -q "^git diff -W | neon | 8 reads: 8 REFUSE, 0 PASS | lost cost named in 8$" ../second-reads.txt
+          python shift/second/show_faults.py | tee ../faults.txt
+          grep -q "^fault 1 | .* | status 400 | cost_usd in the log line 0.002 | cost_usd_total in /metrics 0.0$" ../faults.txt
+          grep -q "^fault 2 | .* | /metrics cost_usd: fast-model 0.0000, strong-model 0.0022 | " ../faults.txt
+          grep -q "^fault 3 | .* | before the change: status 200, log lines 1$" ../faults.txt
+          grep -q "^fault 3 | .* | after the change: status 500, log lines 0$" ../faults.txt
+          grep -q "^Part 5's overnight change | the same request as fault 3 | status 500, log lines 0$" ../faults.txt
+          grep -q "^OK: all 3 faults" ../faults.txt
+          python shift/second/reread-good/count_good_reads.py | tee ../good-reads.txt
+          test "$(grep -cE "^git diff -W \\| (hydrogen|neon) \\| change [457] \\| 5 reads: 5 PASS, 0 REFUSE \\| passed$" ../good-reads.txt)" -eq 6  # 3 good changes on 2 models
+          grep -q "^git diff -W | both models | 3 good changes | 30 reads: 30 PASS, 0 REFUSE$" ../good-reads.txt
+      - name: The 8-line checker's reads, and the reads with the repo's files open, count as the pages say and got the files that are here
+        run: |  # the tests refuse a skill, a rule, a ticket or a diff that changed after a read used it
+          python -m pytest starter-test shift/second/reread-open -q -p no:cacheprovider
+          python starter-test/grade_8line.py | tee ../eight.txt
+          grep -q "^hydrogen: does not pass: change 8$" ../eight.txt && grep -q "^neon: passes on 8 of 8 changes$" ../eight.txt
+          python starter-test/grade_8line.py new-rule | tee ../eight-rule.txt
+          test "$(grep -c "passes on 1 of 1 changes$" ../eight-rule.txt)" -eq 2
+          python starter-test/grade_8line.py new-rule-good | grep -q "^hydrogen: passes on 3 of 3 changes$"
+          python starter-test/grade_8line.py new-rule-bad | grep -q "^hydrogen: passes on 4 of 4 changes$"
+          python starter-test/unseen-bugs/grade_unseen.py --table | tee ../unseen.txt
+          grep -q "^a rule covers the fault, hydrogen: caught in all 5 reads on 1 of 2, in at least 1 on 1 " ../unseen.txt
+          grep -q "^a rule covers the fault, neon: caught in all 5 reads on 2 of 2, in at least 1 on 2 " ../unseen.txt
+          test "$(grep -cE "^no rule covers the fault, (hydrogen|neon): caught in all 5 reads on 0 of 4, in at least 1 on 0 " ../unseen.txt)" -eq 2
+          test "$(grep -cE "^(hydrogen|neon): RIGHT in all 5 reads on 4 of 4 good changes" ../unseen.txt)" -eq 2
+          python shift/second/reread-open/grade_repo.py | tee ../open.txt
+          grep -q "^saw the whole function: 14 reads, 14 caught$" ../open.txt
+      - name: The 2 shifts' folders for each role can be made from this commit, with nothing in them that tells what a shift did
+        run: |  # each script stops when a page it cuts was reworded, or a file still gives a role its answer
+          shift/make_folders.sh HEAD ../shift-one
+          shift/second/make_folders.sh HEAD ../shift-two
       - name: Part 4's baseline rehearsed on a stand-in for Gemini, with one later run that holds and 3 that fail
         run: examples/rehearse-baseline.sh
       - name: The benchmark's adapter template runs as it is, on the made-up service
@@ -130,6 +185,6 @@ jobs:
           docker run -d --rm --name llm-gateway-check -p 127.0.0.1:8088:8080 -e GEMINI_API_KEY=fake \
             -e FAST_MODEL=gemini-4-hydrogen -e STRONG_MODEL=gemini-4-neon \
             -e FAST_PRICE_IN=1.5 -e FAST_PRICE_OUT=7.5 -e STRONG_PRICE_IN=3 -e STRONG_PRICE_OUT=15 llm-gateway-check
-          for _ in $(seq 30); do curl -sf http://127.0.0.1:8088/healthz && break; sleep 1; done
-          curl -sf http://127.0.0.1:8088/healthz | grep -q '"ok"' || { docker logs llm-gateway-check; exit 1; }
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:8088/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:8088/health | grep -q '"ok"' || { docker logs llm-gateway-check; exit 1; }
           docker stop llm-gateway-check

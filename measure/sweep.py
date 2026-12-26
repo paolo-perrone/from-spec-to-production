@@ -10,6 +10,10 @@ runs `scripts/verify.sh tests/test_core.py`: once on this checkout, and once on 
 The check catches all 47 because the agent wrote its tests from this list, so that number says the list is covered. It
 doesn't say the spec is, and the 8 are there to show it. measure/breaks_part2.json holds the 47, measure/breaks_part2_ours.json
 the 8. The verdicts go to a new file, results/sweep-<commit>-<time>.json.
+
+A break whose code a later part rewrote keeps 2 texts: `change` for this checkout, and `on_the_old_build` for commit 20a5752, where
+the old code still stands. Break 32 has both since Part 6 moved the health check from /healthz to /health. Rewrite a break for
+today's code and leave its old text out, and the sweep stops on the old build and names the break.
 """
 import argparse
 import datetime as dt
@@ -102,7 +106,7 @@ def main(argv=None):
             if not last.startswith("OK"):
                 sys.exit("the check fails before any break: " + last)
         now = list(pool.map(lambda b: failing(ROOT, b), breaks))
-        before = list(pool.map(lambda b: failing(old, b), breaks))
+        before = list(pool.map(lambda b: failing(old, {**b, "change": b.get("on_the_old_build", b["change"])}), breaks))
         ours_now = list(pool.map(lambda b: failing(ROOT, b), ours))
     caught = [x[0].startswith("FAIL") for x in now]
     print(f"the check caught {sum(caught)} of {len(breaks)} breaks")

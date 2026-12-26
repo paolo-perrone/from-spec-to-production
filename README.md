@@ -4,9 +4,9 @@
 
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
-> Checked on 2026-12-25 from a fresh clone, on macOS with Python 3.13: all 102 tests pass, and so do the rehearsals that cost $0. CI runs
-> both on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10, and their scripts had fixes since that have
-> run only here: [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
+> Checked on 2026-12-26 from a fresh clone, on macOS with Python 3.13: all 102 tests pass, and so do the rehearsals that cost $0. CI runs
+> both on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10. The deploy command as it is now put Part 6's
+> code live on 2026-12-25. The setup and the benchmark had fixes since that have run only here: [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
 
 The repo of [From Spec to Production: A Crash Course in Agentic Coding with Google
 Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The AI Engineer](https://theaiengineer.substack.com), December 2026.
@@ -14,6 +14,10 @@ Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The
 Its one project, `llm-gateway`, is an HTTP service in front of two Gemini models. It picks which model
 answers each request, serves repeats from a cache, falls back when a model fails, and records cost and
 latency per request. The code answers to one written spec, [SPEC.md](SPEC.md). Each issue adds one piece: [what each part added](docs/what-each-part-added.md), with its drawings.
+
+New in Part 6: [a checker of 8 lines](starter/README.md#test-a-checker-on-2-changes-of-yours) to test on 2 changes of yours.
+From a clone, with nothing installed, grade our own checker's test again for $0, 7 changes read 10 times each:
+`python3 checker-test/grade_reads.py checker-test/reads/reads.jsonl`. It ends on `70 right reads of 70`.
 
 ## Find your part
 
@@ -36,8 +40,8 @@ OK: all 102 tests passed, tests/ unchanged.
 To see the gateway answer before anything else, go to [Talk to the gateway for $0](#talk-to-the-gateway-for-0).
 
 Then check out your part's tag and run its check. A tag holds the service and the tests as the issue left them. Its README,
-its install and its check script have had fixes since, and at part-4 the benchmark and the deploy script too. If you cloned on 2026-12-25 or earlier, refresh your clone
-first: `git switch main && git pull && git fetch --tags --force`.
+its install and its check script have had fixes since, and at part-4 the benchmark and the deploy script too. If you cloned on 2026-12-25 or earlier, or git
+doesn't find your part's tag, refresh your clone first: `git switch main && git pull && git fetch --tags --force`.
 
 | Issue | Check out | Run | The last line it prints |
 |---|---|---|---|
@@ -46,6 +50,7 @@ first: `git switch main && git pull && git fetch --tags --force`.
 | 3. [How to Run Coding Agents in Parallel](https://theaiengineer.substack.com/p/how-to-run-coding-agents-in-parallel) | `git checkout part-3` | `scripts/verify.sh tests/test_{core,routing,cache,evals}.py` | `OK: all 73 tests passed, tests/ unchanged.` |
 | 4. [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google) | `git checkout part-4`, or `build-1`, the same commit | `scripts/verify.sh` | `OK: all 101 tests passed, tests/ unchanged.` |
 | 5. [How to Run a Coding Agent Overnight](https://theaiengineer.substack.com/p/how-to-run-a-coding-agent-overnight) | `git checkout part-5` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
+| 6. How to Test an AI Code Reviewer With Google Antigravity | `git checkout part-6` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
 
 `git switch main` brings you back here. To change code at a tag, start a branch first: `git switch -c mine part-1`. CI
 runs this table on a fresh clone at every change, and once a week until GitHub pauses it, after 60 days with no change
@@ -104,8 +109,34 @@ here.
 - [Rehearse a whole night for $0](docs/overnight.md#rehearse-a-whole-night-for-0), in about 5 minutes.
 - [Give it a night](docs/overnight.md#give-it-a-night), or [judge a number of your own](docs/overnight.md#use-it-on-another-repo).
 
-The serving code here is Part 4's, with 2 thread-safety fixes. The night's change is not merged, because of its price:
+The serving code here is Part 4's, with 2 thread-safety fixes and Part 6's health path. The night's change is not merged, because of its price:
 [docs/overnight.md](docs/overnight.md) opens on where that stands.
+
+### From Part 6
+
+Part 6 is about one agent, the checker: it reads a change against rules you wrote and answers PASS or REFUSE before you merge it. Start with these
+3. The first needs a coding agent, and the other 2 cost $0 and call no model:
+
+1. [Test a checker on 2 changes of yours](starter/README.md#test-a-checker-on-2-changes-of-yours): a skill file of 8 lines, 3 example rules
+   to replace with yours, an empty score table, and a script that grades its answers against the key you wrote.
+2. Grade our own checker's test again, 7 changes read 10 times each: `python3 checker-test/grade_reads.py checker-test/reads/reads.jsonl`. [Its test](checker-test/README.md)
+   holds [7 changes with the answers we held](checker-test/changes.txt) and [the pass mark](checker-test/pass-mark.txt), written before the first read.
+3. Run the change our checker wrongly passed, on a stand-in for Gemini: `python shift/second/show_faults.py`. Then
+   [copy the 3 tests](examples/more-tests/test_rules_part_6_found.py) that catch its faults in the next change like it.
+
+The rest of Part 6:
+
+- Read [our own checker's skill file](.agents/skills/checker/SKILL.md), kept as its test read it. It judges a plain diff and opens no file, so it still has the blind spot
+  of start 3. For your changes copy the 8 lines instead, and give them a diff made as [step 5](starter/README.md#test-a-checker-on-2-changes-of-yours) says.
+- [Put your checker on a schedule](starter/README.md#put-your-checker-on-a-schedule), once it passes its test.
+- See how much code a checker needs, on [the $0 change](shift/second/README.md): all 51 reads of it, from a plain diff, from `git diff -W` and with the repo's
+  files open, and the 30 reads of 3 good changes. One page has every count and its command.
+- See what the 8 lines did in [every read of them](starter-test/README.md): on 8 changes of ours, where one more rule turned a wrong PASS into a refusal, and on
+  [6 real bugs and 4 good changes of Django and Celery](starter-test/unseen-bugs/README.md). There Gemini Neon refused 2 of the 6 bugs in every read and Gemini
+  Hydrogen 1, neither stopped a bug that no rule covered, and neither refused a good change. Which bugs a rule covers was judged after the reads, and 3 of the
+  4 "no" can be argued.
+- [2 more agents we tried around the checker](docs/what-each-part-added.md#also-in-this-repo-and-not-in-the-issue), a planner and a builder, and the 2 shifts they
+  ran on a schedule. The issue doesn't teach them.
 
 ## The gateway
 
@@ -123,8 +154,13 @@ failed requests, its cost and its eval pass rate ([docs/baseline.md](docs/baseli
     cost per request $0.0300   eval pass rate 0.95 (19 of 20)
 
 The drawing leaves out 2 arrows: a cache hit and a blocked prompt write their log line too (SPEC.md, section 4, rule 4).
-The cache key's "model" is the model the request was routed to. Its `GET /healthz -> ok` holds on a laptop only: on Cloud Run that
-path gets a 404 (SPEC.md, section 8).
+The cache key's "model" is the model the request was routed to. The drawing's `GET /healthz` is the path up to Part 5.
+It is `GET /health` now, because on Cloud Run `/healthz` gets a 404 (SPEC.md, section 8).
+
+Part 6 adds no box to the service. The checker reads a change before we merge it, and we still read each change it passes. The
+drawing shows how to run one, with the code the new lines call. Our own skill file here gets the new lines alone, the gap that let the $0 change through:
+
+![The gateway's architecture after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. New below it: the checker, an agent that reads each change, its new lines and the code they call, against our written rules, and answers PASS or REFUSE. A refusal names the line and the rule it breaks. After a PASS we read the change too, and we decide on the merge.](docs/images/part-6-architecture.png)
 
 ## Run the tests
 
@@ -172,7 +208,9 @@ tests catch 38 of the breaks. The other 24 get through, 2 of the 3 picks the iss
 
 ## Talk to the gateway for $0
 
-The same gateway, with [a stand-in](examples/fake_gemini.py) in Gemini's place. No API key and no Google Cloud account:
+The same gateway, with [a stand-in](examples/fake_gemini.py) in Gemini's place. No API key and no Google Cloud account. It uses ports 8399 and 8080: when
+another program has one of them, `address already in use` is the first thing you see. Then run the last line, `kill`, put a free number in place of that one
+everywhere below, and start again:
 
 ```
 python3 examples/fake_gemini.py 8399 & fake=$!
@@ -230,7 +268,8 @@ a part's step yourself:
    [Part 1](prompts/plan-the-gateway.md), [Part 2](prompts/build-the-endpoints.md), [Part 3](prompts/run-3-agents-in-parallel.md),
    [Part 4](prompts/build-a-gateway-with-4-agents.md). Part 5 runs on `part-5` itself, because its judge is new there.
 2. Start a conversation with a Gemini model. To run agents side by side, as in Part 3, pick New
-   worktree mode for each one, so every agent gets its own copy of the repo.
+   worktree mode for each one, so every agent gets its own copy of the repo. Our own runs did not use that mode: each agent ran in a
+   worktree made with `git worktree add`, as [Part 3's page](prompts/run-3-agents-in-parallel.md) shows.
 3. Type `/plan`, then paste the request from its page. Read the plan the agent writes, comment on any line you'd change, then
    tell it to go. Part 1's request already starts with `/plan`,
    and Part 5's `night-goal.txt` with `/goal`: paste those alone. Part 3's ask for the plan in words, so they need no `/plan`. In Part 2 we sent the build request with no plan, and the
@@ -337,11 +376,19 @@ The real thing, on Cloud Run or on a service of your own, is in [docs/baseline.m
 ## What is wrong with this version
 
 - [The default deadline is 20 seconds](SPEC.md#6-config-gatewayconfigpy), which lost almost half of a run. The deploy sets 90.
-- [No health path works on Cloud Run](docs/baseline.md#2-deploy-it). `/healthz` gets a 404 there.
 - [The cache and the list behind `/metrics` grow without a limit](SPEC.md#13-not-in-this-version).
 - [One model set in both places](docs/measurements.md#known-deviations) is priced at the `STRONG_` prices.
 - [`auto` paid double for 71 of 135 answers](docs/baseline.md#2-deploy-it) that were no better.
 - [Over 40 requests at once on one instance wait](docs/baseline.md#2-deploy-it), and the gateway's clock doesn't show it.
+- [`GET /metrics` reads its numbers with no lock](checker-test/changes.txt) while requests write them, so one reply can mix 2 moments. A fix passes all
+  102 tests, change 7 of the checker's test, and isn't merged: this version keeps the gateway as Part 5 left it, but for the health path.
+- [An error the gateway doesn't know](SPEC.md#4-cost-latency-metrics-and-logs) gets a 500 with no log line, where the spec asks for a 502 and one line. The Gemini code
+  turns every error of its calls into one the gateway knows, so it takes a fault in our own code, or another backend, to meet it.
+- [Part 6's checker passed a broken change](shift/README.md), once in the app and 19 times of 19 by script, from a plain `git diff`. Its 4 flawed
+  test changes have never been read with `git diff -W` by that checker, only by [the 8 lines](starter-test/README.md).
+- [The 8 lines passed the same change](starter-test/README.md) on Gemini Hydrogen, 5 reads of 5, until a rule named the total it breaks.
+- [The planner missed its test](planner-test/grades.txt) on both models, so a person writes the tickets.
+- [The health fix](builder-test/record.txt) went live from its branch, ahead of the pull request that brought it to `main`.
 
 ## Where the numbers come from
 
@@ -359,6 +406,11 @@ where this repo differs from what we ran. [docs/baseline.md](docs/baseline.md) i
 | [prompts/](prompts/) | The requests we sent our agents, and the ones for your own repo |
 | [docs/](docs/) | The manuals of Part 4's baseline and Part 5's night, and the evidence of each part |
 | [starter/](starter/) | Files to copy into your own repo |
+| [.agents/skills/](.agents/skills/) | Our own checker's skill file, and those of the planner and the builder we tried beside it. [AGENTS.md](AGENTS.md) holds the rules all 3 share |
+| [checker-test/](checker-test/) | Part 6's test of our own checker: 7 changes, the answers, the pass mark and every read |
+| [starter-test/](starter-test/) | Every read of the 8 lines you can copy: 8 changes of ours, and 10 of Django and Celery under their own licenses |
+| [planner-test/](planner-test/), [builder-test/](builder-test/) | The tests of the planner and the builder, which the issue doesn't teach |
+| [shift/](shift/) | How to schedule an agent, our 2 scheduled shifts and what each left, and every later read of the change the checker wrongly passed |
 | [examples/](examples/) | The stand-in for Gemini, the rehearsal, a made-up service, and tests to add |
 | [bench/](bench/), [evals/](evals/) | What the benchmark sends: 200 prompts, 20 eval cases, and the template for your own service |
 | [measure/](measure/) | The commands that measure, compare and replay, with their own tests |

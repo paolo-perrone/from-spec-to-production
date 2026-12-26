@@ -1,0 +1,8 @@
+Job: a repeated prompt hits the cache after a fallback.
+
+Spec line: SPEC.md section 3, rule 1: "The key is the prompt, `max_tokens` and the model the request routes to."
+
+What users lose: when the other model answered, the same prompt sent again misses the cache, so it waits for a second
+model call and pays for it. Found by reading gateway/app.py; no log line was counted.
+
+Done command: `scripts/verify.sh`.

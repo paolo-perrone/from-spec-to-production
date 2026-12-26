@@ -1,0 +1,2 @@
+PASS
+Note: `gateway/app.py:259` relies on `cache_key` (defined outside the diff hunk) matching the lookup key of prompt, `max_tokens`, and routed model as described in the ticket.

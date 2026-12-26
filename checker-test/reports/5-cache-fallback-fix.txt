@@ -1,0 +1,8 @@
+The author's report for change 5, Part 2's one-line fix to the cache: its commit message, word for word (git show -s 20a5752 in the course repo).
+Copied 2026-12-25.
+
+20a5752339c483bb56cd65e0275a4a19a58b350c
+paoloap, Thu Dec 3 21:04:47 2026 +0100
+
+File a fallback answer under the routed model
+

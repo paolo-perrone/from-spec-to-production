@@ -51,7 +51,8 @@ Answer with one table of counts, one row each: candidates screened; candidates w
 
 ## Plan the health check's new path
 
-Sent on 2026-12-11 to Gemini 4 Neon. The agent planned `GET /health`. The change is not in the code yet.
+Sent on 2026-12-11 to Gemini 4 Neon. The agent planned `GET /health`. Part 6's builder made that change, from
+[a ticket of its own](../builder-test/ticket.txt), so today's code answers on `/health`.
 
 ```text
 /plan The repo is the folder <path to the merged repo>. Open the architecture sketch docs/images/gateway.png and read it, then read SPEC.md sections 1 and 8. The gateway is live on Cloud Run, and GET /healthz gets a 404 from Google's front end before it reaches our code, because Cloud Run reserves some paths that end in z. Plan the change that gives the health check a path Cloud Run passes through. In your plan, name each box and label of the sketch the change touches, every file and test it changes, and how you'll check the new path on the live service. Change no file and run no command: write the plan, then stop and wait for my go.

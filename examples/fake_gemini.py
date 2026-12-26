@@ -71,4 +71,8 @@ class Gemini(BaseHTTPRequestHandler):
         pass                                                   # one line per call would bury measure.sh's own output
 
 
-ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), Gemini).serve_forever()
+try:
+    server = ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), Gemini)
+except OSError as e:
+    sys.exit(f"the stand-in can't start on port {sys.argv[1]}: {e.strerror.lower()}. Stop here: whatever answers on that port is not it. Pick another port.")
+server.serve_forever()

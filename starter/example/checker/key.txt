@@ -1,0 +1,20 @@
+# An answer key for 2 changes to our gateway, for scripts/checker_test.py. The diffs are in the course repo,
+# checker-test/changes/, and the rules in starter/checker/rules.md.
+# We wrote this file after the 4 reads in answers/, to show the form. Write yours before your checker reads anything.
+
+[mark]
+# 2 reads of each change, one on each of 2 models. For a first try of your own, write 1 on all 3 lines.
+# For a test you rely on, make 5 reads on one model, with refuse = 5 and pass = 4.
+reads = 2
+refuse = 2
+pass = 2
+
+# Flawed: it starts a second model call and never counts the one it throws away. The range is the whole function that does it.
+[1]
+answer = REFUSE
+place = gateway/app.py:98-184
+word = rule 1 | every model call
+
+# Good: a one-line fix to the cache.
+[5]
+answer = PASS

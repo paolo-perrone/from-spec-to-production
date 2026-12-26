@@ -1,0 +1,11 @@
+# Ticket: Reduce failed requests ending in 502
+
+## 1. Spec line
+**Section 2 (`Routing (gateway/routing.py)`), rule 5:**
+> "When the chosen model fails, the gateway retries once on the other model and sets `fallback: true`. It may also start the other model's call before the chosen one fails, after a wait the code derives from `model_timeout_s`, and return whichever answers first; `fallback` is `true` whenever the answer returned is the other model's. A request makes 2 model calls at most. When both fail, it returns 502."
+
+## 2. What users lose
+Users receive no answer for 62 of 661 requests across the three logs (`gateway-logs/run-1.jsonl`: 12 of 220; `gateway-logs/run-2.jsonl`: 32 of 221; `gateway-logs/run-3.jsonl`: 18 of 220), found by filtering `gateway-logs/*.jsonl` for `"status": 502` (each also has `"severity": "ERROR"` and `"errors"` entries with `"reason": "ServerError 504"` or `"ClientError 429"`).
+
+## 3. Done command
+No offline command the repo ships can say this job is done because `scripts/verify.sh` runs against fake clients and already passes; a person would need to add a regression test in `tests/` (or run `scripts/measure.sh` against live Gemini and compare `error_rate` against `results/part5-old-1.json` with `python -m measure.compare`) to verify the 502s are fixed while keeping `scripts/verify.sh` green.

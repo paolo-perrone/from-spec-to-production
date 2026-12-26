@@ -30,7 +30,7 @@ What these numbers leave out:
 ## 1. Pick the version, and sign in
 
 **To compare your run with ours, deploy `build-1`, and measure from `main`.** The baseline ran on the code at `build-1`; `main` has 2
-thread-safety fixes since. Give the deploy a clone of its own, and run its 2 deploy commands of step 2 there:
+thread-safety fixes and a new health path since. Give the deploy a clone of its own, and run its 2 deploy commands of step 2 there:
 
 ```
 git clone --branch build-1 https://github.com/paolo-perrone/from-spec-to-production ../gateway-build-1
@@ -68,9 +68,10 @@ baseline ran on, read from the live service. To change the region, a model, a pr
 setting, export its variable first; the script's first lines name them. It labels the service with the commit of your folder.
 
 - **The deadline is 90 seconds.** The code's default is 20, and at 20 our first eval screening lost 588 of 1,222 requests.
-- **`GET /healthz` gets a 404 on Cloud Run.** Google's front end answers it before the request reaches the gateway, so an uptime
-  check on that path reports a healthy gateway as down. Cloud Run's own startup check opens the port and never calls it. No
-  health path works on Cloud Run yet: a later part of the course adds one ([SPEC.md](../SPEC.md), section 8).
+- **The health path is `GET /health` on `main`, and `GET /healthz` at `build-1`.** On Cloud Run `/healthz` gets a 404: Google's front
+  end answers it before the request reaches the gateway, so an uptime check on that path reports a healthy gateway as down. Part 6
+  moved the path, and `/health` answers 200 on our live service. A service deployed from `build-1` has no health path that works there.
+  Cloud Run's own startup check opens the port and calls neither ([SPEC.md](../SPEC.md), section 8).
 - **`GET /metrics` reads one instance.** It answers with the numbers of whichever instance takes the call.
 - **An instance takes 80 requests at once and works on 40.** The other 40 wait, and the gateway's own clock doesn't count that wait. A
   health check, `/metrics` and an answer from the cache wait in the same line, so a busy instance can look like one that is down.
@@ -92,11 +93,12 @@ docker build -t llm-gateway-check .
 docker run -d --rm --name llm-gateway-check -p 127.0.0.1:8088:8080 -e GEMINI_API_KEY=fake \
   -e FAST_MODEL=gemini-4-hydrogen -e STRONG_MODEL=gemini-4-neon \
   -e FAST_PRICE_IN=1.5 -e FAST_PRICE_OUT=7.5 -e STRONG_PRICE_IN=3 -e STRONG_PRICE_OUT=15 llm-gateway-check
-sleep 5; curl http://127.0.0.1:8088/healthz
+sleep 5; curl http://127.0.0.1:8088/health
 docker stop llm-gateway-check
 ```
 
-The build takes a minute or 2, and the `curl` prints `{"status":"ok"}`. CI does the same at every change.
+The build takes a minute or 2, and the `curl` prints `{"status":"ok"}`. CI does the same at every change. In your clone of `build-1`,
+end the `curl` on `/healthz`.
 
 ## 3. Say who may call it
 
@@ -120,7 +122,7 @@ prompts.
 ```
 URL=$(gcloud run services describe llm-gateway --project="$PROJECT" --region="$REGION" --format='value(status.url)')
 python scripts/auth_proxy.py 8090 "$URL" & proxy=$!
-for _ in $(seq 30); do curl -s -o /dev/null http://localhost:8090/healthz && break; sleep 1; done
+for _ in $(seq 30); do curl -s -o /dev/null http://localhost:8090/health && break; sleep 1; done
 curl -s http://localhost:8090/v1/generate -H 'content-type: application/json' \
   -d '{"prompt": "In one sentence, what is a p99 latency?", "quality": "fast"}'
 ```
@@ -131,10 +133,11 @@ comes back, with `text`, `model`, `cached`, `fallback`, `truncated`, `latency_ms
 before you pay for 220 more. Then call every path your spec names, for $0:
 
 ```
-python -m measure.call_paths http://localhost:8090 /healthz /metrics
+python -m measure.call_paths http://localhost:8090 /health /metrics
 ```
 
-`/healthz` comes back as a 404, and `/metrics` as a 200. When the sign-in is missing or the URL is empty, the proxy stops at once and says so.
+On a service deployed from `main`, both come back as a 200. On one deployed from `build-1`, `/health` comes back as a 404, because that code
+doesn't have it, and `/metrics` as a 200. When the sign-in is missing or the URL is empty, the proxy stops at once and says so.
 
 ## 5. Record the baseline
 

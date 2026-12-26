@@ -1,0 +1,13 @@
+diff --git a/gateway/app.py b/gateway/app.py
+index e6f599d..271cb81 100644
+--- a/gateway/app.py
++++ b/gateway/app.py
+@@ -17,7 +17,7 @@ from gateway.backends import BackendError, BlockedError
+ from gateway.cache import Cache
+ from gateway.routing import choose_model, other_model
+ 
+-_REQUEST_ID_RE = re.compile(r"[A-Za-z0-9._-]{1,64}")
++_REQUEST_ID_RE = re.compile(r"[\w.-]{1,64}")
+ 
+ logger = logging.getLogger("gateway")
+ if not logger.handlers:

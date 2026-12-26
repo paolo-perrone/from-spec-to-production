@@ -5,7 +5,7 @@ from conftest import FAST, STRONG, generate
 
 
 def test_healthz_is_ok(client):
-    r = client.get("/healthz")
+    r = client.get("/health")
     assert r.status_code == 200
     assert r.json() == {"status": "ok"}
 

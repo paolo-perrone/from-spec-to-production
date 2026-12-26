@@ -1,0 +1,1 @@
+Avoid a crash when one migration creates a model with unique_together and then alters that unique_together. The unique constraint is still waiting in the schema editor's deferred SQL at that point, so it cannot be found in the database. Remove it from the deferred SQL instead of looking it up.

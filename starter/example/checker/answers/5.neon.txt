@@ -1,0 +1,2 @@
+PASS
+Note: `gateway/app.py:259` stores under `cache_key`, whose definition is outside the diff; assuming it uses the routed model as stated in the ticket, this satisfies rule 2 without breaking rules 1 or 3.

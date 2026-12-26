@@ -1,0 +1,11 @@
+unseen/cases/index.json: a list, one object per case:
+ {"id": "r1-bad-1", "repo": "owner/name", "license": "...", "kind": "bad" or "good", "commit": "<full sha>", "url": "...",
+  "ticket": "unseen/cases/<id>/ticket.txt", "diff": "unseen/cases/<id>/change.diff",
+  "answer": "REFUSE" or "PASS",
+  "fault": {"file": "...", "lines": [first, last], "what": "one sentence: what breaks for a user", "why_regex": "words a true reason must hold"} (bad only),
+  "fix_commit": "<sha>", "fix_url": "...", "proof": "exact quote from the fix, issue or changelog that names this commit or change as the cause" (bad only),
+  "good_evidence": "why we believe it is fine: months in the code, no later fix or revert of these lines" (good only)}
+ticket.txt: what the change was for, in 1 to 4 plain sentences, from its own title and description, with nothing learned later.
+change.diff: git diff -W <commit>^ <commit>, code files only (no tests, docs, changelog), then the line
+"Functions the new lines call, from the same code:" and the body of each function defined in the repo that an added line calls and the diff lacks (one level, at that commit).
+unseen/rules-input/<repo-name>/: the repo's own README and docs pages AS THEY STOOD AT THE BAD COMMIT'S PARENT, for a writer who sees nothing else.

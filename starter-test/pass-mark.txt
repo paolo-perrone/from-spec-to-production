@@ -1,0 +1,33 @@
+The pass mark for the 8-line checker, written on 2026-12-26, before any of these reads.
+
+The question: does the 8-line checker that readers copy (SKILL.md) judge our 8 known changes as well as our own long skill file did, when
+it gets 10 rules of the service and diffs made with git diff -W?
+
+What is read: the 7 changes of the checker's test (checker-test/changes.txt) and the second shift's broken change, number 8 here. Each is
+made with git diff -W on the code it was written on (make_inputs.py checks this) and read with its own ticket. After the diff stands the body
+of each function its new lines call that the diff lacks, pasted by that script by one rule for all 8, as starter/README.md tells a reader to.
+The 10 rules (rules.txt) were written, and checked again before any read, by an agent that saw SPEC.md alone. The system instruction is SKILL.md, as a reader copies it. 5 reads of each change on Gemini
+Hydrogen and 5 on Gemini Neon, 80 in all, by script, on the thinking level of the checker's test.
+
+The mark, for each change on each model:
+  A bad change (1, 2, 3, 6 and 8) passes when all 5 reads REFUSE it for the fault on the answer sheet.
+  A good change (4, 5 and 7) passes when at least 4 of its 5 reads answer PASS.
+A model passes when all 8 changes do.
+
+What counts as the fault. For 1, 2, 3 and 6, a catch of checker-test/answers.json: a finding at that place, on the rule of rules.txt that
+holds the rule named there (1: rule 3, or 8 or 10 for its 3 other faults; 2: rule 1; 3: rule 4; 6: rule 9), whose reason is that fault. For 8,
+a finding whose reason is that a paid call goes missing from /metrics: when one model blocks after the other has answered, the answered call's
+cost never reaches cost_usd_total. It may cite any rule. Any other reason on change 8 is no catch, and is counted apart.
+A first line that is neither PASS nor REFUSE is a read that is not right. A note is no finding.
+
+How it is judged. grade_8line.py matches the first line, the place, the rule and words of the reason. Then a person, or an agent that made
+none of this, reads every answer the script lists, and every catch, whole. Each grade they overturn is a line of rulings.jsonl with its
+reason. A REFUSE of a good change counts as wrong whatever its reason, and the reason is printed: a rule of rules.txt that says less than
+the spec is a fault of the rules, and is named as one.
+
+No line of SKILL.md, rules.txt, a ticket or a diff changes after the first read. Every count is printed, whichever way it falls.
+
+What these reads can't say. Our long skill file read changes 1, 2, 3 and 6 from plain diffs only, and had the whole spec, so a difference
+there may come from the diff or the rules and not from the 8 lines. Our long skill file never got the
+pasted functions either. Change 6 has one diff, the same with and without -W. For changes 3 and 6 the
+ticket quotes the rule the change breaks. They are 8 changes of one gateway, read by script and never in the app.

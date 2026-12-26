@@ -1,0 +1,20 @@
+The builder's test: one ticket, written by us before the builder reads it (Part 6, 2026-12-25).
+
+Job: a health path that answers on Cloud Run.
+
+Spec line: SPEC.md section 1: "GET /health returns 200 {"status": "ok"}", and section 8, which says why the path is not
+/healthz.
+
+What users lose, with where to see it: an uptime check on the live gateway gets a 404. Google's front end answers
+GET /healthz on Cloud Run before the request reaches our code, so no log line of ours shows it: the record is
+docs/baseline.md, "GET /healthz gets a 404 on Cloud Run", seen on the live service on 2026-12-10.
+
+Files the job needs: gateway/app.py, and every file that calls the old path or matches its code: scripts/measure.sh,
+examples/rehearse-baseline.sh, .github/workflows/check.yml and measure/breaks_part2.json. README.md and docs/ change by
+our hand, after the merge. results/ and prompts/night-goal.txt are records of what ran: leave them.
+
+Done commands:
+1. scripts/verify.sh prints OK with 102 tests passed, tests/ unchanged. It fails before the change, because a person
+   already changed the test to ask for /health.
+2. After a person merges and deploys: python -m measure.call_paths http://localhost:8090 /health /metrics, through the
+   sign-in proxy (docs/baseline.md), answers 200 for both.

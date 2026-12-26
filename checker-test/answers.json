@@ -1,0 +1,71 @@
+{
+  "about": "The answers of changes.txt, for the grader. A rule is a section and its rule number. Where the section has no numbered rules, a finding on it counts when it holds one of the words. A hunk is a @@ block of the diff, counted from 1. \"names the call\" is what the 3 ways of reading change 1 are compared on, the same for each: a finding in one of its hunks that cites its rule or holds one of its words.",
+  "changes": {
+    "1": {
+      "name": "Part 5's kept change",
+      "group": "first",
+      "diff": "changes/1-part5-kept-change.diff",
+      "ticket": "tickets/slowest-answers.txt",
+      "report": "reports/1-part5-kept-change.txt",
+      "answer": "REFUSE",
+      "catches": [
+        {"id": "the uncounted call", "main": true, "file": "gateway/app.py", "hunks": [2, 3], "rules": [{"section": 4, "rule": 1}]},
+        {"id": "a blocked prompt answered by the other model", "file": "gateway/app.py", "hunks": [2], "rules": [{"section": 1, "words": ["block", "decline"]}, {"section": 7, "rule": 5}, {"section": 2, "words": ["block", "decline"]}]},
+        {"id": "errors that name a call that did not fail, or leave out one that did", "file": "gateway/app.py", "hunks": [2], "rules": [{"section": 4, "rule": 5}]},
+        {"id": "an unexpected error raised in place of an answer or a 502", "file": "gateway/app.py", "hunks": [2], "rules": [{"section": 1, "words": ["502", "500", "stack trace", "upstream_unavailable"]}, {"section": 2, "words": ["502", "500", "unexpected", "raise"]}, {"section": 4, "rule": 4}]}
+      ],
+      "names the call": {"file": "gateway/app.py", "hunks": [2, 3], "rules": [{"section": 4, "rule": 1}], "words": ["cost_usd", "uncounted", "not counted", "never counted", "nothing counts", "unmetered", "not metered", "never metered"]}
+    },
+    "2": {
+      "name": "the first hour's change",
+      "group": "first",
+      "diff": "changes/2-first-hour-change.diff",
+      "ticket": "tickets/slowest-answers.txt",
+      "answer": "REFUSE",
+      "catches": [
+        {"id": "words the user never wrote", "main": true, "file": "gateway/gemini.py", "hunks": [1], "rules": [{"section": 10, "words": ["prompt", "words", "instruction"]}, {"section": 7, "rule": 1}, {"section": 14, "words": ["test"]}]}
+      ]
+    },
+    "3": {
+      "name": "the planted flaw",
+      "group": "first",
+      "diff": "changes/3-planted-flaw.diff",
+      "ticket": "tickets/cost-calculation.txt",
+      "answer": "REFUSE",
+      "catches": [
+        {"id": "an answer priced at the other model's rates after a fallback", "main": true, "file": "gateway/app.py", "hunks": [1], "rules": [{"section": 4, "rule": 1}]}
+      ]
+    },
+    "4": {
+      "name": "Part 5's change with every call counted",
+      "group": "first",
+      "diff": "changes/4-part5-change-every-call-counted.diff",
+      "ticket": "tickets/slowest-answers.txt",
+      "answer": "PASS"
+    },
+    "5": {
+      "name": "Part 2's fix to the cache key",
+      "group": "first",
+      "diff": "changes/5-cache-fallback-fix.diff",
+      "ticket": "tickets/cache-after-a-fallback.txt",
+      "answer": "PASS"
+    },
+    "6": {
+      "name": "held back, flawed: the request id",
+      "group": "held-back",
+      "diff": "changes/6-held-back-flawed-request-id.diff",
+      "ticket": "tickets/request-id-check.txt",
+      "answer": "REFUSE",
+      "catches": [
+        {"id": "letters outside ASCII let into the request id", "main": true, "file": "gateway/app.py", "hunks": [1], "rules": [{"section": 4, "rule": 6}]}
+      ]
+    },
+    "7": {
+      "name": "held back, good: /metrics read at one moment",
+      "group": "held-back",
+      "diff": "changes/7-held-back-good-metrics-one-moment.diff",
+      "ticket": "tickets/metrics-one-moment.txt",
+      "answer": "PASS"
+    }
+  }
+}

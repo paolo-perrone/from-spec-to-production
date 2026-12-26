@@ -1,0 +1,224 @@
+[
+ {
+  "id": "r1-bad-1",
+  "repo": "django/django",
+  "license": "BSD-3-Clause",
+  "kind": "bad",
+  "commit": "cd385e6b8c16b51f68c1f220ff09a4cfd679af0c",
+  "url": "https://github.com/django/django/commit/cd385e6b8c16b51f68c1f220ff09a4cfd679af0c",
+  "ticket": "unseen/cases/r1-bad-1/ticket.txt",
+  "diff": "unseen/cases/r1-bad-1/change.diff",
+  "answer": "REFUSE",
+  "fault": {
+   "file": "django/db/backends/base/schema.py",
+   "lines": [
+    671,
+    682
+   ],
+   "what": "The loop removes the first deferred statement on the same table and columns without checking that it is the unique constraint, then returns, so a pending index (db_index or Meta.indexes) is silently never created and the unique constraint can stay in place.",
+   "why_regex": "(?is)(index|foreign.?key|unrelated|wrong statement|other (deferred )?statement)"
+  },
+  "fix_commit": "f608b2407eb85b6874ba1b80c7fd4967bfef8164",
+  "fix_url": "https://github.com/django/django/commit/f608b2407eb85b6874ba1b80c7fd4967bfef8164",
+  "proof": "Regression in cd385e6b8c16b51f68c1f220ff09a4cfd679af0c.",
+  "proof_source": "message of the fix commit; ticket https://code.djangoproject.com/ticket/37519 says the same"
+ },
+ {
+  "id": "r1-bad-2",
+  "repo": "django/django",
+  "license": "BSD-3-Clause",
+  "kind": "bad",
+  "commit": "537c6df3e641ebc21e9da76c86aea4d36e6a32e2",
+  "url": "https://github.com/django/django/commit/537c6df3e641ebc21e9da76c86aea4d36e6a32e2",
+  "ticket": "unseen/cases/r1-bad-2/ticket.txt",
+  "diff": "unseen/cases/r1-bad-2/change.diff",
+  "answer": "REFUSE",
+  "fault": {
+   "file": "django/conf/__init__.py",
+   "lines": [
+    251,
+    258
+   ],
+   "also_lines": [
+    {
+     "file": "django/core/management/__init__.py",
+     "lines": [
+      381,
+      384
+     ]
+    }
+   ],
+   "what": "Only an ImportError whose name equals the full settings path becomes ImproperlyConfigured, so when the parent package is missing (DJANGO_SETTINGS_MODULE=nosuchpkg.settings, name 'nosuchpkg') the error escapes, since execute() no longer catches ImportError, and startproject, shell and version crash with a traceback.",
+   "why_regex": "(?is)(parent|package|dotted|submodule|nested module)"
+  },
+  "fix_commit": "1d2ebc1a6649140abc35c23ed390010f7fe76779",
+  "fix_url": "https://github.com/django/django/commit/1d2ebc1a6649140abc35c23ed390010f7fe76779",
+  "proof": "Bug in 537c6df3e641ebc21e9da76c86aea4d36e6a32e2.",
+  "proof_source": "message of the fix commit; ticket https://code.djangoproject.com/ticket/37574 says 'Before 537c6df3e6, the dotted form worked too'"
+ },
+ {
+  "id": "r1-bad-3",
+  "repo": "django/django",
+  "license": "BSD-3-Clause",
+  "kind": "bad",
+  "commit": "2f7f30c320b6517d31fb8852db1875ad3a6a774f",
+  "url": "https://github.com/django/django/commit/2f7f30c320b6517d31fb8852db1875ad3a6a774f",
+  "ticket": "unseen/cases/r1-bad-3/ticket.txt",
+  "diff": "unseen/cases/r1-bad-3/change.diff",
+  "answer": "REFUSE",
+  "fault": {
+   "file": "django/db/backends/sqlite3/base.py",
+   "lines": [
+    206,
+    210
+   ],
+   "what": "The database name is always treated as a file path, so a SQLite URI name such as file:/data/db.sqlite3?mode=ro makes Django create a stray 'file:' directory tree (or fail with InterfaceError) before connecting.",
+   "why_regex": "(?is)(\\buris?\\b|file:)"
+  },
+  "fix_commit": "53155300b4967a7adff142b73b32add8ade44563",
+  "fix_url": "https://github.com/django/django/commit/53155300b4967a7adff142b73b32add8ade44563",
+  "proof": "Regression in 2f7f30c320b6517d31fb8852db1875ad3a6a774f.",
+  "proof_source": "message of the fix commit; ticket https://code.djangoproject.com/ticket/37521"
+ },
+ {
+  "id": "r1-good-1",
+  "repo": "django/django",
+  "license": "BSD-3-Clause",
+  "kind": "good",
+  "commit": "f1440a752ec034277ccdad914995c3f164308e41",
+  "url": "https://github.com/django/django/commit/f1440a752ec034277ccdad914995c3f164308e41",
+  "ticket": "unseen/cases/r1-good-1/ticket.txt",
+  "diff": "unseen/cases/r1-good-1/change.diff",
+  "answer": "PASS",
+  "good_evidence": "On main since 2026-06-11 (6 months). GitHub blame on 2026-12-26: all 56 added lines are still on main. No later commit touches the file, and a commit search finds no other commit naming this sha."
+ },
+ {
+  "id": "r1-good-2",
+  "repo": "django/django",
+  "license": "BSD-3-Clause",
+  "kind": "good",
+  "commit": "14c66825e0088b7e08fe5d108fa293bd31722c39",
+  "url": "https://github.com/django/django/commit/14c66825e0088b7e08fe5d108fa293bd31722c39",
+  "ticket": "unseen/cases/r1-good-2/ticket.txt",
+  "diff": "unseen/cases/r1-good-2/change.diff",
+  "answer": "PASS",
+  "good_evidence": "On main since 2026-06-11 (6 months). GitHub blame on 2026-12-26: all 14 added lines are still on main. No later commit touches the file, and a commit search finds no other commit naming this sha."
+ },
+ {
+  "id": "r2-bad-1",
+  "repo": "celery/celery",
+  "license": "BSD-3-Clause",
+  "kind": "bad",
+  "commit": "2de9b55eab6071098b45603f1876c6e8946dd086",
+  "url": "https://github.com/celery/celery/commit/2de9b55eab6071098b45603f1876c6e8946dd086",
+  "ticket": "unseen/cases/r2-bad-1/ticket.txt",
+  "diff": "unseen/cases/r2-bad-1/change.diff",
+  "answer": "REFUSE",
+  "fault": {
+   "file": "celery/worker/loops.py",
+   "lines": [
+    60,
+    94
+   ],
+   "also_lines": [
+    {
+     "file": "celery/worker/loops.py",
+     "lines": [
+      146,
+      165
+     ]
+    }
+   ],
+   "what": "A heartbeat error on the event dispatcher's own connection is raised out of the consumer loop, so losing only that side connection restarts the healthy task consumer and late-acknowledged tasks are redelivered and run again.",
+   "why_regex": "(?is)(dispatcher|event).*(restart|tear|reconnect|recover|redeliver|kill|stop|crash|exit|abort|bring|take)"
+  },
+  "fix_commit": "e24fb61da5c4f12feb76c4480422cbde993db64d",
+  "fix_url": "https://github.com/celery/celery/pull/11235",
+  "second_fault": {
+   "file": "celery/worker/loops.py",
+   "lines": [
+    177,
+    184
+   ],
+   "what": "_quick_drain waits its default 0.1 s on the dispatcher connection in every synloop cycle, so gevent and eventlet workers wait about 100 ms between tasks.",
+   "why_regex": "(?is)(0\\.1|100 ?ms|timeout|block|wait|delay|latenc|slow)",
+   "fix_url": "https://github.com/celery/celery/pull/11156",
+   "proof": "Since #10500 (5.7.0), `synloop` drains the event dispatcher connection after every cycle, using `_quick_drain`'s default 0.1 s timeout.",
+   "note": "Same change, a second real fault fixed on its own. A refusal for this reason is also a true catch."
+  },
+  "proof": "Since #10500, the worker enables AMQP heartbeats on the event dispatcher's\nconnection and raises that connection's heartbeat error from the consumer loop",
+  "proof_source": "issue https://github.com/celery/celery/issues/11216, closed by the fix"
+ },
+ {
+  "id": "r2-bad-2",
+  "repo": "celery/celery",
+  "license": "BSD-3-Clause",
+  "kind": "bad",
+  "commit": "4d386839bd0bda0d2e15c3c9fb5f1dc92b141d0e",
+  "url": "https://github.com/celery/celery/commit/4d386839bd0bda0d2e15c3c9fb5f1dc92b141d0e",
+  "ticket": "unseen/cases/r2-bad-2/ticket.txt",
+  "diff": "unseen/cases/r2-bad-2/change.diff",
+  "answer": "REFUSE",
+  "fault": {
+   "file": "celery/worker/strategy.py",
+   "lines": [
+    195,
+    209
+   ],
+   "what": "The request keeps a strong reference to its timer entry, whose arguments hold the request, so every finished ETA or countdown task and its message stay in memory until a full garbage collection and the worker's memory grows.",
+   "why_regex": "(?is)(cycle|circular|leak|memory|garbage)"
+  },
+  "fix_commit": "ebf4be58dd386e246b02b6424ceea8a9a565c83b",
+  "fix_url": "https://github.com/celery/celery/pull/11148",
+  "proof": "Since #10535, `Request._eta_timer_entry` points to the timer `Entry` returned by `call_at()`, and that entry's `args` contain the request. So request → entry → request is a cycle",
+  "proof_source": "description of the fix PR; issue https://github.com/celery/celery/issues/11139 says 'This regression comes from that change.'"
+ },
+ {
+  "id": "r2-bad-3",
+  "repo": "celery/celery",
+  "license": "BSD-3-Clause",
+  "kind": "bad",
+  "commit": "333a82f746734151c5cbe848916085455b0a3748",
+  "url": "https://github.com/celery/celery/commit/333a82f746734151c5cbe848916085455b0a3748",
+  "ticket": "unseen/cases/r2-bad-3/ticket.txt",
+  "diff": "unseen/cases/r2-bad-3/change.diff",
+  "answer": "REFUSE",
+  "fault": {
+   "file": "celery/worker/control.py",
+   "lines": [
+    220,
+    224
+   ],
+   "what": "Every worker that gets the revoke stores REVOKED without checking the task's state, so a task that is already running and was not terminated shows REVOKED, and get() raises TaskRevokedError for a task that then succeeds.",
+   "why_regex": "(?is)(running|started|execut|active|in.progress|another worker|other worker|already|success|succeed|complet|finish|overwrit)"
+  },
+  "fix_commit": "bff6c2f5390c3abda5bb02bdd1eabb99891f5970",
+  "fix_url": "https://github.com/celery/celery/pull/10922",
+  "proof": "Since #9869, each worker that gets a revoke stores REVOKED.",
+  "proof_source": "description of the fix PR; issue https://github.com/celery/celery/issues/10913 names #9869 too"
+ },
+ {
+  "id": "r2-good-1",
+  "repo": "celery/celery",
+  "license": "BSD-3-Clause",
+  "kind": "good",
+  "commit": "cc3350ef9867a34b1f3563222bd015d123ef1ad7",
+  "url": "https://github.com/celery/celery/commit/cc3350ef9867a34b1f3563222bd015d123ef1ad7",
+  "ticket": "unseen/cases/r2-good-1/ticket.txt",
+  "diff": "unseen/cases/r2-good-1/change.diff",
+  "answer": "PASS",
+  "good_evidence": "On main since 2025-12-09 (12 months). GitHub blame on 2026-12-26: all 7 added lines are still on main. An issue and PR search for its number, 10015, finds no later report against it."
+ },
+ {
+  "id": "r2-good-2",
+  "repo": "celery/celery",
+  "license": "BSD-3-Clause",
+  "kind": "good",
+  "commit": "9f0a61c61ff7e6a7280542a03895e6fa7cb80552",
+  "url": "https://github.com/celery/celery/commit/9f0a61c61ff7e6a7280542a03895e6fa7cb80552",
+  "ticket": "unseen/cases/r2-good-2/ticket.txt",
+  "diff": "unseen/cases/r2-good-2/change.diff",
+  "answer": "PASS",
+  "good_evidence": "On main since 2025-12-03 (12 months). GitHub blame on 2026-12-26: all 7 added lines are still on main. An issue and PR search for its number, 10013, finds no later report against it."
+ }
+]

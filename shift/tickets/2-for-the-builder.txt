@@ -1,0 +1,6 @@
+
+For the builder alone; the checker does not get this part:
+The patch makes the slowest answers about a third faster, and an answer costs an estimated 11 to 17% more, over the limit of 10%.
+Its price comes from starting the other model's call while the first one is still running. The new version keeps the slow answers
+faster than today's code, starts fewer second calls than the patch, and holds every rule of SPEC.md. Change only the serving code
+in gateway/.

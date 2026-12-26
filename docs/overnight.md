@@ -2,7 +2,7 @@
 
 > Status, Part 5: the 3-of-3 rule kept the night's change after we paid for its third run, and we haven't merged it,
 > because of its price: with every call counted, an answer costs an estimated 11 to 17% more, over our 10% limit. So
-> the serving code is Part 4's, with 2 thread-safety fixes, in the cache and the request counters. The judge shipped here has run only offline: on the Dec 11 change, in
+> the serving code is Part 4's, with Part 6's health path and 2 thread-safety fixes, in the cache and the request counters. The judge shipped here has run only offline: on the Dec 11 change, in
 > its tests and against a stand-in for Gemini. 102 tests pass on Python 3.12 to 3.15, checked on 2026-12-21 before
 > the push, and CI runs them on 3.11 to 3.15; a real run needs Gemini access.
 

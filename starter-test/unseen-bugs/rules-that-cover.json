@@ -1,0 +1,8 @@
+{
+ "r1-bad-1": {"rule": 5, "words": "must leave the database and the recorded model state in agreement"},
+ "r1-bad-2": null,
+ "r1-bad-3": null,
+ "r2-bad-1": null,
+ "r2-bad-2": null,
+ "r2-bad-3": {"rule": 4, "words": "The state recorded for a task must match what happened to it"}
+}

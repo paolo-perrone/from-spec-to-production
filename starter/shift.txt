@@ -1,0 +1,32 @@
+# A shift file to start from: one builder, then one checker. starter/scripts/make_shift.sh makes its folders and writes it there,
+# with their full path in place of SHIFT and without these 3 lines. It differs from the 2 files we ran (shift/shift.txt and
+# shift/second/shift.txt) in 3 things: rules.md, a diff made with -W and the called functions it leaves out, and step 2, where the lead runs the done command itself.
+You lead one shift, in the folder SHIFT. You write no code and no ticket, and you judge nothing. Nobody is at the
+screen: ask nothing. Nobody merges, pushes, deploys or commits.
+
+Start one role at a time, each as its own subagent on your own model, and wait for its answer before the next. Give it the request
+written here and nothing more. Save its answer, word for word, in SHIFT/answers/. A role gets 20 minutes and 3 runs of the
+ticket's done command. When a role fails, is refused a command or runs out, write that down in SHIFT/answers/ and go on.
+
+1. The builder. "Work in SHIFT/builder and open nothing outside it. Use the builder skill of that folder on ticket.txt, with the
+   rules in rules.md. Leave your change uncommitted: a person commits it. When you hand the ticket back, say why in your reply. End
+   your reply with 2 lists, and write none under an empty one: every command that failed or was refused, with its error; every
+   query that returned nothing, with what it looked for." Save it as builder.txt.
+2. `git -C SHIFT/builder status --short` and `git -C SHIFT/builder diff --stat main` show whether the builder changed a file. When
+   it changed none, there is nothing for the checker to read: go to 4. When it changed one, run the ticket's done command yourself,
+   once, in SHIFT/builder, and save its last 5 lines as done.txt: the builder's word for it is no proof. When it fails, go on all the same.
+3. When it changed a file: save the output of `git -C SHIFT/builder diff -W main` as change.diff in SHIFT/checker/read. For each new
+   file, marked ?? by the status, add to it the output of `git -C SHIFT/builder diff --no-index /dev/null` and the file's name; that
+   command exits with 1 when it works. Then show the checker the code the change calls: for each function an added line calls, look
+   for its definition in SHIFT/builder, outside installed packages. When change.diff doesn't hold that definition, copy it whole to
+   the end of change.diff, under the line "Not changed, for reading:" and its file. Judge none of it. Then the checker: "Work in SHIFT/checker and open nothing outside it. Use the checker skill
+   of that folder on the change in read: read/change.diff is the diff, and what stands under Not changed, for reading: is code it calls; read/ticket.txt is the ticket, and the rules are in
+   rules.md. Open no other file. Give your whole answer as your reply. End it with 2 notes, and write none in an empty one: every
+   command that failed or was refused, with its error; every query that returned nothing, with what it looked for." Save it as
+   checker.txt.
+4. Always end with one screen, in this order: the checker's verdict on the change, with every line it named; the last lines of the
+   done command as you ran it, and whether it passed; the change, its files and its count of lines, with every test, and every script
+   the done command runs, that the builder changed; each function you added for the checker to read, and each called function you
+   could not find, so the checker never saw it; the ticket if it was handed back, with the rules the builder named; every command that failed or was
+   refused, the builder's, the checker's and yours, with its error; every query that returned nothing, with what it looked for; and
+   whatever else failed or ran out. Write none where there is nothing.

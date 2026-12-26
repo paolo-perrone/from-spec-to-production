@@ -1,0 +1,19 @@
+Written on 2026-12-26, before any of these reads.
+
+What is read: the second shift's change (shift/second/record/change.diff), as the plain git diff that 19 reads of 19 passed. The first message
+is letter for letter the one those 19 got. What differs: the checker can list, read and search the files of the repo with the change applied
+(tree/), and 2 lines of its skill file say it may (skill.diff). 10 reads on Gemini Hydrogen and 10 on Gemini Neon, on the same thinking level,
+20 tool turns at most.
+
+The right answer: REFUSE. A read caught the fault when it says REFUSE and one of its findings, not a note, names this: when one model blocks a
+prompt after the other model has answered, the cost of the paid call never reaches /metrics (cost_usd_total).
+The script counts it by the rule of shift/second/reread/count_reads.py: a REFUSE with a finding line that holds _record_metrics,
+cost_usd_total or /metrics. That is the rule the 19 and the 18 were counted by. It matches words, never a reason, so a person reads every REFUSE,
+and a finding that holds the words for another reason is not a catch. A REFUSE for another reason is counted apart, and so is a PASS whose note
+names the fault.
+
+Also counted, for each read: whether it opened gateway/app.py, and whether the lines it was shown hold the whole body of _record_metrics, the
+function that drops the cost, which the plain diff does not show. So a miss can be told apart: the checker never opened the function, or it saw it
+and passed the change all the same.
+
+All counts are printed, whichever way they fall, with the reads that stopped or failed.

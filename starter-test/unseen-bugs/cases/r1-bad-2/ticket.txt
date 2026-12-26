@@ -1,0 +1,1 @@
+Stop management commands from swallowing exceptions raised while settings load. A new command attribute, requires_settings (True by default), makes a command print the error to stderr and exit non-zero. makemessages, runserver, shell, startapp and startproject keep tolerating missing settings.

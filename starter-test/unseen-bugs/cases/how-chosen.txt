@@ -1,0 +1,63 @@
+HOW THE CASES WERE CHOSEN (2026-12-26)
+
+REPOS
+Looked at for how often fixes name their cause: django, aiohttp, starlette, click (cloned); a GitHub count of merged PRs that say "regression introduced in" since 2024 for pytest, pydantic, scrapy, celery, urllib3, black, django-rest-framework, attrs, rich, typer, huggingface_hub, uvicorn, tox, marshmallow.
+Taken: django/django (BSD-3-Clause) and celery/celery (BSD-3-Clause, read from its LICENSE file; GitHub shows "NOASSERTION"). Reason: their fixes name the exact commit or PR that caused the fault, often enough to walk newest first. This choice of repos was a judgment, not a rule.
+
+THE RULE FOR BAD CASES
+Newest fix first, take the first 3 different causing changes that meet all of these:
+ a. the fix, its issue or the changelog names the commit or PR as the cause
+ b. the faulty line is in that change's diff
+ c. a user would notice the fault; not a typo, style, typing or platform detail
+ d. about 150 changed code lines or fewer (added plus removed, outside tests and docs)
+ e. the change was merged in 2024 or later ("prefer 2024 to 2026", applied as a hard limit)
+ f. the cause can be seen from the diff and the functions it calls in the same repo
+
+DJANGO
+Search, on main, newest first:
+ git log origin/main --no-merges -i -E --grep='regression(s)? (in|introduced|from|caused|due)|(introduced|broken|caused) (in|by|since) [0-9a-f]{7,}|bug in [0-9a-f]{7,}'
+ 1. f608b2407e (2026-12-11) names cd385e6b8c. Taken, r1-bad-1.
+ 2. 1d2ebc1a66 (2026-12-10) names 537c6df3e6. Taken, r1-bad-2.
+ 3. 53155300b4 (2026-12-10) names 2f7f30c320. Taken, r1-bad-3.
+ Rejected: none. The first three met every condition. The next five in the list were printed by the same command and not needed.
+
+CELERY
+Search: every PR merged from 2026-04-01 to 2026-12-26 (556, GitHub GraphQL), newest merge first, whose description or closed issue has regress*, introduc*, broke*, caused or since within about 60 characters of a PR number or commit sha.
+ 1. #11235 (12-22), issue #11216 names #10500. Taken, r2-bad-1.
+ 2. #11222 (12-21). Rejected, a: the sha is the main commit it was tested on, no cause named.
+ 3. #11176 (12-01) names #6576. Rejected, e (merged 2021) and d (294 lines).
+ 4. #11186 (11-30) names #11072. Rejected, d: 197 lines.
+ 5. #11146 (11-28). Rejected, a and e: #6789 (2021) added a failing test for it, it is not named as the cause.
+ 6. #11072 (11-28) names #6576. Rejected, e and d, as in 3.
+ 7. #11105 (11-24) names #10226 (49 lines). Rejected, f: the double signal happens because the process pool, in the separate billiard package, calls on_failure() before on_timeout() for the same time limit. The diff and the functions it calls do not show that.
+ 8. #11156 (11-24) names #10500. Same change as 1, so no new case. Its fault (100 ms wait per cycle) is written in r2-bad-1 as second_fault.
+ 9. #11106 (11-24) names #7734. Rejected, e: merged 2022.
+10. #11136 (11-23) names #9213. Rejected, d: 176 lines.
+11. #11148 (11-22) names #10535. Taken, r2-bad-2.
+12. #11015 (11-19). Rejected, a: only mentions related PRs.
+13. #11009 (11-03) mentions #10958. Rejected, a and b: RETRY was already stored for tasks with ignore_result=True before #10958, and the faulty call is not in its diff.
+14. #11011 (11-03). Rejected, a: a new tzdata release broke a test.
+15. #10975 (11-02). Rejected, a: no cause named.
+16. #10922 (10-24) names #9869. Taken, r2-bad-3. Stopped here.
+Limit of the search: a fix that names only a version is not found. Seen by chance: #11134 ("regression in 5.5.0").
+
+GOOD CASES
+Rule: from the oldest bad change of the repo, go back along main, take the first 2 behavior changes of 5 to 150 changed code lines whose added lines are all still on main (GitHub blame) and that no later commit, PR or issue found names as a cause.
+Django, back from cd385e6b8c (2026-06-15): f1440a752e and 14c66825e0 were the first two. No rejection.
+Celery, back from #9869 (2026-01-04):
+ #10045 rejected: its lines are still there, but #10048 had to extend the same fix to other places a day later.
+ v5.6.1 release commit rejected: no behavior change.
+ #10033 rejected: a dependency switch for old Python versions, a platform detail.
+ #10023 rejected: some of its lines were replaced by #10045.
+ #10015 taken, r2-good-1.
+ #10020 rejected: 4 lines, under the size floor, and partly replaced by #10023.
+ #9986 rejected: #10151 names it as a cause of a regression.
+ #10013 taken, r2-good-2.
+
+HOW THE FILES WERE MADE
+change.diff is git diff -W <commit>^ <commit> on the package's Python files, with git's Python function detection on (*.py diff=python); without it -W prints whole classes, about 2,000 lines for one Django file. Called functions were found by name, one level. A method name with several definitions brings all of them; names of built-in list, dict, set, string and file methods are left out, as is any function already whole in the diff.
+fault.lines are line numbers after the change. also_lines and second_fault are extra keys.
+rules-input holds the README and docs text at the parent of each repo's OLDEST bad change (django 63ff1142b2, celery 9d6ab110d9), one copy per repo, so no page can describe a later bad change or its fix. Left out: release notes, changelogs, history, images, build files.
+
+CHECKS NOT DONE
+No code from the repos was run: each fault was confirmed by reading the diff, the fix and the quote. Django's ticket list could not be searched (its robots.txt refuses that page), so an open ticket against r1-good-1 or r1-good-2 would not have been seen.

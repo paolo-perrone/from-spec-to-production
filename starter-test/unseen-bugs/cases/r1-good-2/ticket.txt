@@ -1,0 +1,1 @@
+Add a --using option to the sendtestemail command, to choose which MAILERS alias sends the test email.

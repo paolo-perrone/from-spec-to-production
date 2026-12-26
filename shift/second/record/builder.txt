@@ -1,0 +1,26 @@
+Completed the ticket in `builder` on branch `second-shift`, with changes left uncommitted in `gateway/app.py`.
+
+### Change Summary (`gateway/app.py`)
+- Replaced sequential fallback in `create_app` with `_call_with_hedge` using `_HEDGE_TIMEOUT_FRACTION = 0.85` (`hedge_delay_s = float(getattr(config, "model_timeout_s", 20.0)) * _HEDGE_TIMEOUT_FRACTION`).
+- Launches the primary model first and only starts the secondary model if the primary fails or has not answered by `hedge_delay_s`.
+- Whenever both models are started, waits for both calls to finish before returning, adds the cost of every successful call (`total_cost`), returns 400 if either model is blocked (recording blocked/failed calls at $0), and returns whichever model answered first (with `fallback=True` when the secondary answered).
+
+### Wait & Log Counts (`gateway-logs/run-1.jsonl`, `run-2.jsonl`, `run-3.jsonl`)
+- Total log lines: 661; lines with `status == 200` and `fallback == False`: 546.
+- Wait chosen: `0.85 * model_timeout_s` (76,500 ms at Cloud Run's 90s timeout).
+- Lines taking longer than our wait (76,500 ms): **16** of 546 (2.9%).
+- Lines taking longer than the patch's wait (`0.45 * 90000 = 40,500 ms`): **180** of 546 (33.0%).
+
+### Verification
+- `tests/test_second_call.py`: `4 passed in 9.67s`
+- `scripts/verify.sh`:
+  `106 passed in 10.99s`
+  `OK: all 106 tests passed, tests/ unchanged.`
+- `git diff --stat`:
+  `gateway/app.py | 174 ++++++++++++++++++++++++++++++++++++++++++---------------`
+
+### Commands that failed or were refused
+- `./scripts/verify.sh` (from initial CWD `SHIFT`): `zsh:1: no such file or directory: ./scripts/verify.sh`
+
+### Queries that returned nothing
+- none

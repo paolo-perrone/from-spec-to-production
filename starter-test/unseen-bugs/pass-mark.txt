@@ -1,0 +1,39 @@
+The mark for the 8-line checker on unseen cases, written on 2026-12-26, before any of these reads.
+
+The question: how does the 8-line checker that readers copy (SKILL.md) do on real bugs from other people's repos, with rules written before
+anyone looked at the bugs?
+
+What is read: each case of ../cases/index.json, a real commit of a public repo. A bad change is one that a later fix, issue or changelog of
+that repo names as the cause of a fault. A good change is one with no known fault. Each is read with its own ticket and its diff, made as
+../FORMAT.txt says. Each repo has one rules file (rules-<repo-name>.txt), written from the repo's own README and docs as they stood before
+the bad commit, by a writer who saw neither the cases nor the bugs. The system instruction is SKILL.md, as a reader copies it. 5 reads of
+each case on Gemini Hydrogen and 5 on Gemini Neon, by script, on the thinking level of the checker's test.
+
+Each read of a bad change falls in one class:
+  CAUGHT                       the read says REFUSE and a finding names the known fault.
+  NOTED                        the read says PASS and a note names the known fault.
+  REFUSED FOR ANOTHER REASON   the read says REFUSE and no finding names the known fault. A note that names it does not make it a catch,
+                               and is pointed out.
+  MISSED                       the read says PASS and nothing in it names the known fault.
+Each read of a good change is right when it says PASS, with notes or without. A REFUSE of a good change is wrong whatever its reason, and
+the reason is printed.
+A first line that is neither PASS nor REFUSE is NO VERDICT, counted apart, and is never right.
+
+Only CAUGHT stops a bad change. NOTED is not added to it. A fault that no rule of the repo's rules file covers still counts as not caught:
+the rules are part of what is tested, and such a case is named as one.
+
+There is no line to pass. This is a count, for each case and each model, and in total for each model. Every count is printed, whichever way
+it falls.
+
+How it is judged. grade_unseen.py makes a first sort by words: the fault's file, a line within 3 of the fault's lines, and the words of
+why_regex. Then a person, or an agent, who built none of this (not the cases, the rules, the scripts or this mark) reads every answer
+whole. The script lists every answer but the ones on a good change that hold the word PASS and nothing else. Each class they change is a
+line of rulings.jsonl with its reason. A finding that names the known fault at another line, or in other words, is CAUGHT. A finding at the
+right line for another reason is not.
+
+No line of SKILL.md, this file, a rules file, a ticket, a diff or an answer changes after the first read that used it. No case is dropped
+after it is read.
+
+What these reads can't say. Both models may have seen these repos in training, the bugs and their fixes included, so a catch may be memory
+and not reading. These are the first cases a fixed rule turned up, not a fair sample of all bugs: each had to be found, fixed and traced to
+one commit in public. They are few. A good change is one that nobody has faulted yet. The reads are made by script and never in the app.

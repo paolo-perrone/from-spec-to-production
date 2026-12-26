@@ -1,0 +1,62 @@
+diff --git a/django/db/backends/sqlite3/base.py b/django/db/backends/sqlite3/base.py
+index 1548dbb307..120c90077c 100644
+--- a/django/db/backends/sqlite3/base.py
++++ b/django/db/backends/sqlite3/base.py
+@@ -1,25 +1,26 @@
+ """
+ SQLite backend for the sqlite3 module in the standard library.
+ """
+ 
+ import datetime
+ import decimal
+ import warnings
+ from collections.abc import Mapping
+ from itertools import chain, tee
++from pathlib import Path
+ from sqlite3 import dbapi2 as Database
+ 
+ from django.core.exceptions import ImproperlyConfigured
+-from django.db import IntegrityError
++from django.db import IntegrityError, InterfaceError
+ from django.db.backends.base.base import BaseDatabaseWrapper
+ from django.utils.asyncio import async_unsafe
+ from django.utils.dateparse import parse_date, parse_datetime, parse_time
+ from django.utils.regex_helper import _lazy_re_compile
+ 
+ from ._functions import register as register_functions
+ from .client import DatabaseClient
+ from .creation import DatabaseCreation
+ from .features import DatabaseFeatures
+ from .introspection import DatabaseIntrospection
+ from .operations import DatabaseOperations
+ from .schema import DatabaseSchemaEditor
+@@ -202,14 +203,19 @@ def get_database_version(self):
+ 
+     @async_unsafe
+     def get_new_connection(self, conn_params):
++        if not self.is_in_memory_db():
++            try:
++                Path(conn_params["database"]).parent.mkdir(exist_ok=True, parents=True)
++            except OSError as e:
++                raise InterfaceError(f"Error creating path to SQLite database: {e}.")
+         conn = Database.connect(**conn_params)
+         register_functions(conn)
+ 
+         conn.execute("PRAGMA foreign_keys = ON")
+         # The macOS bundled SQLite defaults legacy_alter_table ON, which
+         # prevents atomic table renames.
+         conn.execute("PRAGMA legacy_alter_table = OFF")
+         for init_command in self.init_commands:
+             if init_command := init_command.strip():
+                 conn.execute(init_command)
+         return conn
+
+Functions the new lines call, from the same code:
+
+# django/db/utils.py, lines 21-22
+class InterfaceError(Error):
+    pass
+
+# django/db/backends/sqlite3/base.py, lines 339-340
+    def is_in_memory_db(self):
+        return self.creation.is_in_memory_db(self.settings_dict["NAME"])

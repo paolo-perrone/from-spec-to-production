@@ -1,0 +1,2 @@
+REFUSE
+gateway/app.py:146-168 breaks Rule 1 ("Every model call we pay for is counted in the cost we report, a call whose answer is thrown away included."): once `_launch(1, secondary)` runs alongside `primary`, returning only the winning completion (or a primary block at line 154, where line 309 also logs `cost_usd=0.0`) leaves the other in-flight model call running in a daemon thread with its completion discarded and its cost omitted, so users are reported lower spend than the service actually paid for.

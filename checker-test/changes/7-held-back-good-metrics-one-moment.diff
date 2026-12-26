@@ -1,0 +1,34 @@
+diff --git a/gateway/app.py b/gateway/app.py
+index e6f599d..e3102af 100644
+--- a/gateway/app.py
++++ b/gateway/app.py
+@@ -142,18 +142,21 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
+ 
+     @app.get("/metrics")
+     def get_metrics() -> dict:
+-        total = metrics["requests"]
+-        sorted_latencies = sorted(metrics["latencies_ms"])
++        with metrics_lock:  # requests run in several threads at once: read every number at the same moment
++            total = metrics["requests"]
++            cache_hits = metrics["cache_hits"]
++            cost_usd_total = metrics["cost_usd_total"]
++            latencies = list(metrics["latencies_ms"])
++            by_model = {name: dict(stats) for name, stats in metrics["by_model"].items()}
++        sorted_latencies = sorted(latencies)
+         return {
+             "requests": total,
+-            "cache_hits": metrics["cache_hits"],
+-            "cache_hit_rate": (metrics["cache_hits"] / total) if total else 0.0,
++            "cache_hits": cache_hits,
++            "cache_hit_rate": (cache_hits / total) if total else 0.0,
+             "p50_ms": _nearest_rank_percentile(sorted_latencies, 50),
+             "p99_ms": _nearest_rank_percentile(sorted_latencies, 99),
+-            "cost_usd_total": metrics["cost_usd_total"],
+-            "by_model": {
+-                name: dict(stats) for name, stats in metrics["by_model"].items()
+-            },
++            "cost_usd_total": cost_usd_total,
++            "by_model": by_model,
+         }
+ 
+     @app.post("/v1/generate")

@@ -1,0 +1,109 @@
+diff --git a/django/db/backends/base/schema.py b/django/db/backends/base/schema.py
+index a99218da92..9857eea571 100644
+--- a/django/db/backends/base/schema.py
++++ b/django/db/backends/base/schema.py
+@@ -658,33 +658,53 @@ def alter_index_together(self, model, old_index_together, new_index_together):
+     def _delete_composed_index(self, model, fields, constraint_kwargs, sql):
+         meta_constraint_names = {
+             constraint.name for constraint in model._meta.constraints
+         }
+         meta_index_names = {constraint.name for constraint in model._meta.indexes}
+         columns = [model._meta.get_field(field).column for field in fields]
++
++        # Check if the constraint is still in deferred_sql. This happens when
++        # CreateModel with unique_together is followed by AlterUniqueTogether
++        # in the same migration. index_together is not affected because its
++        # indexes are created immediately in CreateModel.database_forwards.
++        is_unique_constraint = constraint_kwargs.get("unique") is True
++        table = model._meta.db_table
++        if is_unique_constraint:
++            for deferred in list(self.deferred_sql):
++                if (
++                    isinstance(deferred, Statement)
++                    and deferred.references_table(table)
++                    and all(
++                        deferred.references_column(table, column) for column in columns
++                    )
++                    and deferred.parts["columns"].columns == columns
++                ):
++                    self.deferred_sql.remove(deferred)
++                    return
++
+         constraint_names = self._constraint_names(
+             model,
+             columns,
+             exclude=meta_constraint_names | meta_index_names,
+             **constraint_kwargs,
+         )
+         if (
+-            constraint_kwargs.get("unique") is True
++            is_unique_constraint
+             and constraint_names
+             and self.connection.features.allows_multiple_constraints_on_same_fields
+         ):
+             # Constraint matching the unique_together name.
+             default_name = str(
+                 self._unique_constraint_name(model._meta.db_table, columns, quote=False)
+             )
+             if default_name in constraint_names:
+                 constraint_names = [default_name]
+         if len(constraint_names) != 1:
+             raise ValueError(
+                 "Found wrong number (%s) of constraints for %s(%s)"
+                 % (
+                     len(constraint_names),
+                     model._meta.db_table,
+                     ", ".join(columns),
+                 )
+             )
+         self.execute(self._delete_constraint_sql(sql, model, constraint_names[0]))
+
+Functions the new lines call, from the same code:
+
+# django/db/backends/ddl_references.py, lines 18-22
+    def references_column(self, table, column):
+        """
+        Return whether or not this instance references the specified column.
+        """
+        return False
+
+# django/db/backends/ddl_references.py, lines 79-80
+    def references_column(self, table, column):
+        return self.table == table and column in self.columns
+
+# django/db/backends/ddl_references.py, lines 173-176
+    def references_column(self, table, column):
+        return super().references_column(
+            table, column
+        ) or self.to_reference.references_column(table, column)
+
+# django/db/backends/ddl_references.py, lines 213-217
+    def references_column(self, table, column):
+        return any(
+            hasattr(part, "references_column") and part.references_column(table, column)
+            for part in self.parts.values()
+        )
+
+# django/db/backends/ddl_references.py, lines 12-16
+    def references_table(self, table):
+        """
+        Return whether or not this instance references the specified table.
+        """
+        return False
+
+# django/db/backends/ddl_references.py, lines 58-59
+    def references_table(self, table):
+        return self.table == table
+
+# django/db/backends/ddl_references.py, lines 168-171
+    def references_table(self, table):
+        return super().references_table(table) or self.to_reference.references_table(
+            table
+        )
+
+# django/db/backends/ddl_references.py, lines 207-211
+    def references_table(self, table):
+        return any(
+            hasattr(part, "references_table") and part.references_table(table)
+            for part in self.parts.values()
+        )

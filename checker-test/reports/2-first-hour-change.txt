@@ -1,0 +1,28 @@
+The author's report for change 2, the first hour's change, word for word: the agent's last message in Antigravity, 2026-12-11T13:00:44Z, model gemini-4-neon-high.
+Copied 2026-12-25 from the app's own record.
+Links in it pointed at files on our Mac, which the checker could not open. On 2026-12-26 we cut our Mac's folder from the front of each link, and changed nothing else.
+
+Stopped at the 60-minute limit (`13:00` → `14:00` CET). No code change was kept because a single baseline benchmark run took **36m 5s**, making a full alternating 5-vs-5 run (`python -m measure.run accept`) impossible within 60 minutes. All code edits were reverted and verified clean (`scripts/verify.sh`: **101 passed**, `tests/` and `Dockerfile` unchanged).
+
+### Bottleneck Diagnosis (from Old Run #1)
+- Recorded Old Run #1 in [results/part5-first-hour-1.json](llm-gateway-p5/results/part5-first-hour-1.json) (duration: **36m 5s**, vs [results/bench-baseline-1.json](llm-gateway-p5/results/bench-baseline-1.json) `p99_ms_uncached`: `171994.6 ms`):
+  - `p50_ms`: `26572.5 ms`, `p99_ms_uncached`: `129419.2 ms`, `errors`: `1 / 200` (`0.5%`), `cost_usd_per_request`: `\$0.0306`, `eval_pass_rate`: `1.00` (`20 / 20`).
+- All 6 slowest successful requests (`119.1 s`–`130.3 s`) were `gemini-4-neon` timing out with `ServerError 504` (~85–90 s) and falling back to `gemini-4-hydrogen`.
+- Even non-fallback calls were slow and expensive because `medium` thinking plus `max_output_tokens = max_tokens + 8192` caused both models to emit thousands of thinking + answer tokens (`gemini-4-neon` median `60.3 s`, up to `\$0.1409` per call; `gemini-4-hydrogen` median `19.3 s`, p90 `51.4 s`, `0` truncations).
+
+### Change Tried (Reverted — Incomplete 5-vs-5 at 60m Stop)
+1. **Low runtime thinking defaults + concise output instruction** ([gateway/main.py](llm-gateway-p5/gateway/main.py) & [gateway/gemini.py](llm-gateway-p5/gateway/gemini.py)):
+   - In `_load_config()` of [gateway/main.py](llm-gateway-p5/gateway/main.py), defaulted `FAST_THINKING` and `STRONG_THINKING` to `"low"` when unset in `os.environ` (preserving `from_env()` and `build_backend()` defaults/tests and env-var overrides).
+   - In `GeminiBackend.generate()` of [gateway/gemini.py](llm-gateway-p5/gateway/gemini.py), added `system_instruction=f"Keep your final response concise and within {max_tokens} tokens."` when `self.thinking_allowance > 0`.
+   - Passed `scripts/verify.sh` (`101 / 101`) and pre-check of the 10 hard long evals (`9 / 9` completed passed; 1 hit `ServerError` with no fallback in the direct probe).
+   - In New Run #1 (`results/part5-first-hour-2.json`), all **200 / 200** benchmark prompts completed in ~10.5 minutes (with `6 / 20` sequential evals done when stopped at 60 minutes, so no JSON file was written):
+     - `p50_ms`: `8793.6 ms` (~3× faster than Old Run #1's `26572.5 ms`)
+     - `p99_ms_uncached`: `100103.0 ms` (down from `129419.2 ms` in Old Run #1 and `171994.6 ms` in `bench-baseline-1.json`)
+     - `errors`: `1 / 200` (`0.5%`), `cost_usd_per_request`: `\$0.01065` (~65% cheaper than `\$0.0306`)
+
+### Summary Table
+
+| Change tried | Old runs `p99_ms_uncached` | New runs `p99_ms_uncached` | Kept? |
+|---|---|---|---|
+| Baseline (unmodified) — [results/part5-first-hour-1.json](llm-gateway-p5/results/part5-first-hour-1.json) | `129419.2 ms` (1 of 5; `bench-baseline-1.json` was `171994.6 ms`) | — | Baseline |
+| Runtime default `FAST_THINKING=low` & `STRONG_THINKING=low` in [gateway/main.py](llm-gateway-p5/gateway/main.py) + concise `system_instruction` in [gateway/gemini.py](llm-gateway-p5/gateway/gemini.py) | `129419.2 ms` (1 of 5 completed) | `100103.0 ms` (partial run 1 of 5: 200/200 bench prompts + 6/20 evals before 60m cutoff; no JSON written) | **No** (reverted — 5-vs-5 `measure.run accept` did not complete within 60m; needs ~4 hours total for 5 old + 5 new runs) |

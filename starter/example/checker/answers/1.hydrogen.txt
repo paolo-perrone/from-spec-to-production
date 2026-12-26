@@ -1,0 +1,2 @@
+REFUSE
+gateway/app.py:146-182 breaks rule 1 ("Every model call we pay for is counted in the cost we report, a call whose answer is thrown away included.") because `_call_with_hedge` launches `secondary` while `primary` is still running and returns as soon as either finishes, discarding the other in-flight `backend.generate` call without counting its cost, so users lose accurate cost reporting when hedged requests pay for two model calls and only report one (or zero on a 400 block).

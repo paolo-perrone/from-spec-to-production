@@ -31,12 +31,13 @@ and `request_id`.
   request ID.
 - A prompt the model declines (a safety filter or block) returns 400 with
   `{"error": "blocked", "reason": ..., "request_id": ...}`. It is never retried on the other model and
-  never cached.
+  never cached. When both models were called, a block from either one returns 400, even when the other model has
+  answered. A blocked call is recorded at $0.
 - `truncated: true` in a 200 response means the model stopped at its output cap (`MAX_TOKENS`).
 - When no model answers, the response is 502 with `{"error": "upstream_unavailable", "request_id": ...}`
   and never a stack trace.
 
-**`GET /healthz`** returns 200 `{"status": "ok"}`.
+**`GET /health`** returns 200 `{"status": "ok"}`.
 
 **`GET /metrics`** returns 200 with `requests`, `cache_hits`, `cache_hit_rate`, `p50_ms`, `p99_ms`,
 `cost_usd_total` and `by_model`, which maps each model to its `requests` and `cost_usd`.
@@ -52,8 +53,10 @@ gateway (`deploy/cloud-run.sh`), a call reads whichever instance answers it, as 
 3. The token estimate is `ceil(characters / 4)`, exposed as `estimate_tokens(text)`.
 4. `app.py` calls only `choose_model(quality: str, prompt: str, config: GatewayConfig) -> str`, which returns a
    model name, and `other_model(model: str, config: GatewayConfig) -> str`, which returns the model to fall back to.
-5. When the chosen model fails, the gateway retries once on the other model and sets `fallback: true`.
-   When both fail, it returns 502.
+5. When the chosen model fails, the gateway retries once on the other model and sets `fallback: true`. It may
+   also start the other model's call before the chosen one fails, after a wait the code derives from
+   `model_timeout_s`, and return whichever answers first; `fallback` is `true` whenever the answer returned is
+   the other model's. A request makes 2 model calls at most. When both fail, it returns 502.
 
 ## 3. Cache (`gateway/cache.py`)
 
@@ -80,8 +83,10 @@ each agent replaces the inside of one file without touching `app.py`.
 
 ## 4. Cost, latency, metrics and logs
 
-1. `cost_usd` is input tokens times the model's input price plus output tokens times its output price,
-   both per million tokens, from the config. Token counts are the ones the model call returns. A call that
+1. `cost_usd` adds up every model call the request started, a call whose answer was thrown away included. A
+   call the request started and did not wait for breaks this rule: Google bills it and nothing counts it. Each
+   call costs its input tokens times the model's input price plus its output tokens times the model's output
+   price, both per million tokens, from the config. Token counts are the ones the model call returns. A call that
    fails or times out is recorded at $0, though Google may bill it, so `cost_usd` and `/metrics` can run low.
 2. `latency_ms` is the time from receiving the request to sending the response, read from the
    clock the app is given. The code falls short of this when more than 40 requests reach one instance at once: the others
@@ -96,7 +101,7 @@ each agent replaces the inside of one file without touching `app.py`.
    blocked, and `ERROR` for a 502, so Cloud Logging can filter on it. `errors` lists every failed model call of the
    request as `{"model": ..., "reason": ...}`, empty when none failed. This is what an agent debugs
    from. A reason is the `BackendError` message, which never carries the client's text (section 7,
-   rule 8).
+   rule 8), or, for any other error, its class name.
 6. An incoming `X-Request-ID` header is echoed back in the response header and body when it is 1 to 64
    ASCII letters, digits, `.`, `_` or `-`. Without one, or with any other value, the gateway makes a new id
    per request. The id lands in every log line an agent later reads, so a client must not be able to
@@ -222,10 +227,9 @@ client.
 test calls it with a fake client, so a startup that drops a setting fails. `make_app()` builds the client
 (section 7, rules 7 and 9), then the app from `from_env(os.environ)` and `build_backend`. The container
 runs `uvicorn --factory gateway.main:make_app` on `$PORT`. Cloud Run's default startup check opens a TCP
-connection to that port and never calls `/healthz`. On Cloud Run, `GET /healthz` gets a 404 from Google's
-front end before the request reaches the code (seen on the live service, 2026-12-10), because Cloud Run
-reserves some paths that end in `z`; it answers 200 on a laptop and in the tests. A health path that
-works on Cloud Run is later work. `deploy/cloud-run.sh` holds the deploy's settings. The deploy sets no
+connection to that port and never calls `/health`. The path is not `/healthz`: on Cloud Run, `GET /healthz`
+gets a 404 from Google's front end before the request reaches the code (seen on the live service, 2026-12-10),
+because Cloud Run reserves some paths that end in `z`. `deploy/cloud-run.sh` holds the deploy's settings. The deploy sets no
 thinking variables, so the levels the code holds are the ones that run.
 
 ## 9. The benchmark (`gateway/bench.py`)
@@ -405,6 +409,6 @@ issue gives it.
 | Part 3: How to Run Coding Agents in Parallel | `routing.py`, `cache.py`, `evals.py`, one agent each | `test_routing.py`, `test_cache.py`, `test_evals.py`, and `test_observability.py`, Part 2's code, 3 of whose 14 tests need the routing and the cache |
 | Part 4: Building an LLM Gateway With Google Antigravity | `config.from_env`, `gemini.py`, `main.py`, `bench.py`, the 200 prompts, the 20 screened eval cases, the Dockerfile, the Cloud Run deploy, the baseline run | `test_config.py`, `test_gemini.py`, `test_bench.py` |
 | Part 5: How to Run a Coding Agent Overnight | `scripts/decide.py`, `scripts/measure.sh`, `tests/test_prompt_only.py`, the benchmark's `--client-clock` and `--answers`, `measure.side_by_side`; the night's change, not merged: with every call counted, an answer costs an estimated 11 to 17% more, over the 10% limit | `test_prompt_only.py`, and all stay green |
-| Part 6: Building an Agent Factory With Google Antigravity | the planner, builder and checker agents, their skill and rule files, a nightly run of the benchmark and the evals, triage of the night's `ERROR` and `WARNING` logs | all stay green |
-| Part 7: How a Coding Agent Debugs From Logs | the fix for one failure the nightly run found in the logs, plus a test that would have caught it | all, and the new one |
+| Part 6: How to Test an AI Code Reviewer With Google Antigravity | the checker's skill file in `.agents/skills/` and its test, `starter/checker/`, a checker of 8 lines for any service, and `GET /health` in place of `/healthz`. Beside what the issue teaches: a planner's and a builder's skill files with their tests, the rules all 3 share in `AGENTS.md`, and 2 scheduled shifts by day; the first shift's 2 tickets came back with no change, and the second shift's change is not merged: the checker passed it, and our own runs then found 3 faults in it | the health test in `test_core.py`, changed by hand to ask for `/health`, and all stay green |
+| Part 7: How a Coding Agent Debugs From Logs | the fix for one failure found in the gateway's logs, plus a test that would have caught it | all, and the new one |
 | Part 8: A Month of Agentic Coding, Scored | the month's numbers, read from `results/` | none |

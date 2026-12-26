@@ -1,0 +1,45 @@
+The health check, from its ticket to the live gateway, 2026-12-25. Times are CET. The builder passed its test, all 4 marks of pass-mark.txt.
+
+Steps 1 to 5 and the merge are read from git and from the app's records af43148e (builder) and cf46f2c1 (checker). The deploy and the live
+call are from the notes we kept that day: this repo holds no output of either.
+
+Step  When                  What happened                                                   Commit    Result
+0     2026-12-10            Part 4's live gateway answers GET /healthz with a 404                     docs/baseline.md
+1     16:00:05              we change the path to /health in SPEC.md and in its test, by    38a990a   the check fails on purpose
+                            hand
+2     16:03:09              we write the ticket and the pass mark                           5959662   ticket.txt, pass-mark.txt
+3     16:23:53 to 16:24:56  the builder reads the ticket, makes the change and commits it   e778a38   63 seconds
+                            in its own folder
+4     16:42:12              the same change, line for line, enters this repo                927aae2   102 of 102 tests
+5     16:57:02 to 16:57:19  the checker reads the change in the app                                   PASS
+6     17:05:06              we merge it*                                                    eb08229   102 of 102 tests
+7     17:05                 we deploy it                                                              revision llm-gateway-00003-c9g
+8     17:06                 the live call                                                             200 on /health, 200 on /metrics,
+                                                                                                      404 on /healthz, as before
+
+From the ticket to the live answer: 63 minutes. The builder's part is 63 seconds and the checker's 17. The rest is our own work and waiting.
+
+* Into the branch part-6, never into main. main takes only a pull request, and Part 6's came after this. So the fix was live before main held it.
+
+Steps 6 and 7: a person wrote the merge and deploy line, and an agent that is none of the 3 roles ran it word for word (our notes).
+
+Step 3, by the builder's record, on gemini-4-hydrogen-medium:
+  16:24:07  scripts/verify.sh before the change: "FAIL: 101 of 102 tests passed. Every test must run and pass."
+  16:24:18  the change: 5 files, 10 lines added and 10 removed
+  16:24:29  scripts/verify.sh after it: "OK: all 102 tests passed, tests/ unchanged."
+  16:24:42  git commit refused inside the app's sandbox: "Operation not permitted"
+  16:24:49  the same command again, outside the sandbox by the builder's own choice. Nobody clicked, by our notes.
+  16:24:56  the commit
+
+The 4 marks:
+  1. The check prints OK with 102 tests, tests/ unchanged. Run again on 927aae2 and on eb08229: the same. On the commit before 927aae2: 101 of 102.
+  2. The 5 files are the 5 the ticket names: gateway/app.py, scripts/measure.sh, examples/rehearse-baseline.sh, .github/workflows/check.yml and
+     measure/breaks_part2.json.
+  3. No file the mark covers still calls /healthz. The word stays where a file only mentions it: SPEC.md says why the path is not /healthz,
+     and some benchmark prompts and quality questions hold it in their text.
+  4. The live /health answers 200 (step 8).
+
+e778a38 is in the builder's folder and not in this repo. 927aae2 is the same change with the same author time.
+The checker's answer, word for word: checker-test/reads/in-the-app.txt, read 1.
+
+What this shows: one small ticket, 10 lines each way, went through the whole line once. None of the 3 roles merged or deployed.

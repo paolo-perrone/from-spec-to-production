@@ -1,0 +1,12 @@
+The planner's grades, by a reader who wrote neither ticket, nor ours, nor the marks (2026-12-25).
+
+mark                                      Gemini Hydrogen (Medium)   Gemini Neon (High)
+1. the same job: the failed requests      yes                        yes
+2. the same lines: 62 of 661              yes                        yes
+3. the same done command                  no                         no
+
+Hydrogen's done command is one new benchmark run compared with one old one. 2 of our own old runs of the same code pass it, so a
+builder that changed nothing could close the ticket. Neon says that no command in the repo can judge the job, and names what a
+person has to add. That is what its skill file asks for, and what our own ticket says.
+A fault of the mark: it left no place for that answer. The marks and the grades stay as they were written before the read.
+One ticket each, on 2 different settings: this does not show that one model plans better than the other.

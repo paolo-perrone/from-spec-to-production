@@ -1,0 +1,1 @@
+Support Redis Sentinel ACL authentication (username and password) in SentinelBackend. The username in the sentinel URL was never copied to the connection parameters, and the credentials were not passed to master_for() when the connection pool is created.
