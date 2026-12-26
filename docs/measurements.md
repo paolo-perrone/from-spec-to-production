@@ -84,8 +84,8 @@ Part 5 also prints numbers read from logs, which have no file here:
 | An answer costs an estimated $0.0343 to $0.0360 with every call counted, against the old code's $0.0309: 11 to 17% more, over the 10% limit | See what one night can get you (11 to 17%), and Decide what the change is worth | The gateway's logs of the kept change's 3 runs: each call the meter left out is priced at its run's average answer, the low end counting the second model's calls thrown away, the high end also the first model's calls left running; only Google's bill holds the true cost |
 
 Part 6's numbers come from the files of its 3 tests and its 2 shifts. Every command below runs from the top folder of this repo, in its
-environment, calls no model and costs $0. CI runs the grading command, the count of the log lines, the replay and the count of the second
-shift's reads, and fails when one of their main numbers moves.
+environment, calls no model and costs $0. CI runs the grading command, the count of the log lines, the replay, the 3 faults, and the 2 counts of
+the reads made after the second shift, and fails when one of their main numbers moves.
 
 | Number | Where the issue prints it | Source |
 |---|---|---|
@@ -121,8 +121,10 @@ git apply -R examples/second-call-at-81-seconds.patch
 
 The check ends on `OK: all 102 tests passed, tests/ unchanged.`, and the last line takes the patch out again.
 
-2 numbers of Part 6 come from the app's own records and have no file here: the 4 times the second builder looked for the slow requests (3 found
-none and 1 stopped on an error), and the last 5 lines an agent read from the live gateway's log.
+These numbers of Part 6 come from the app's own records, which this repo doesn't hold: the 12 seconds Gemini Hydrogen's planner took, the 4 times
+the second builder looked for the slow requests (3 found none and 1 stopped on an error), the 6 to 8 seconds of each read of the 8-line
+checker in the app, and the last 5 lines an agent read from the live gateway's log. For the at least 13 commands that ran on the first shift and
+weren't on its list, [shift/record/commands.txt](../shift/record/commands.txt) says which they were, copied from the same records.
 
 ## Known deviations
 

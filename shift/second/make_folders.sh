@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Make the second shift's 2 folders from one commit of this repo: one for the builder and one for the checker, each with its own
-# skill file and nothing that gives it an answer. The builder gets the 3 new tests in tests/, committed in its own local repo, and
+# skill file and nothing that gives it an answer. The builder gets the 4 new tests in tests/, committed in its own local repo, and
 # the 661 log lines its ticket names. The checker gets the ticket, the spec and, from the lead, the diff.
 #
 #   shift/second/make_folders.sh COMMIT NEW_FOLDER
@@ -15,7 +15,7 @@ mkdir -p "$to"; to="$(cd "$to" && pwd)"
 # judges Part 5's change or tells what a shift did.
 left_out=(checker-test planner-test builder-test shift starter/checker .agents/skills .github docs/overnight.md
   docs/what-each-part-added.md docs/measurements.md results/part5-night-log.jsonl results/part5-finish-try3.json
-  examples/second-call-at-81-seconds.patch measure/second_call_replay.py measure/test_second_call_replay.py)
+  examples/second-call-at-81-seconds.patch examples/more-tests/test_rules_part_6_found.py measure/test_more_tests_part_6.py measure/second_call_replay.py measure/test_second_call_replay.py)
 
 show() { git -C "$repo" show "$commit:$1"; }
 

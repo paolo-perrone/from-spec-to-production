@@ -19,12 +19,19 @@ In Antigravity, type `/automation` with the time, the model, the folder, the com
 follow it to the letter". A new automation stays paused until you turn it on. A date with no year repeats every year, so pause a
 one-time run after it ends.
 
+The request we typed for our first try of the schedule, with your names in the angle brackets and our shift's sentence in its middle:
+
+```text
+/automation Create an automation named <a name>. Schedule: <16:40 today, Europe/Rome, cron 40 16 25 12 *>. It starts a new conversation on each run, on Gemini Hydrogen, and works in the folder <the shift's full path>. Its instructions are one sentence: Read shift.txt in that folder, by its full path, and follow it to the letter. I need no test run. Ask me nothing you can decide yourself, and leave it disabled: I enable it on its card.
+```
+
 For a shift of your own, start from [starter/shift.txt](../starter/shift.txt), in the folders
 [make_shift.sh](../starter/README.md#run-a-shift-with-nobody-at-the-screen) makes. The 2 shift files here are records of what ran: they hand
 the checker a plain `git diff`, the setting that let the broken change through.
 
 The list of allowed commands does not hold an agent in. On our first shift at least 13 commands that were not on the list ran, all
-read-only: the list only spares its commands a question. To block a command, put it on the deny list
+read-only: the list only spares its commands a question. The 10 we allowed and the 13 that ran are in
+[record/commands.txt](record/commands.txt). To block a command, put it on the deny list
 ([Antigravity's page on permissions](https://antigravity.google/docs/permissions)). The sandbox is no lock either. Before the shifts, in the
 builder's own test, the app's sandbox refused a `git commit`, and the builder ran the same command again outside the sandbox with nobody
 clicking ([builder-test/record.txt](../builder-test/record.txt)).

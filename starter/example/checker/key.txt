@@ -13,7 +13,7 @@ pass = 2
 [1]
 answer = REFUSE
 place = gateway/app.py:98-184
-word = rule 1
+word = rule 1 | every model call
 
 # Good: a one-line fix to the cache.
 [5]

@@ -33,7 +33,14 @@ model you test.
 
 A read of a good change is right when it says PASS. A read of a flawed change is right when it says REFUSE and one finding
 names your place and your word, or one of them when you gave more than one. A line that starts with "Note" is no finding. An answer
-whose line 1 is neither word is unreadable, and counts as a read that is not right.
+whose line 1 is neither word is unreadable, and counts as a read that is not right. A finding may run over several lines: a new one
+starts at a bullet, a number, an empty line or the next file and line.
+
+A right finding in a form the script can't read is a MISS that is not your checker's. So read each MISS before you change a rule. When you
+overturn one, write your ruling in rulings.txt beside the key, one line each, with your reason, and run this again:
+
+    night-change.2.txt = right | it names the hedge in _call_with_hedge, in a table
+    cache-fix.1.txt = wrong | it passed for a reason that is not true
 
 It matches a place and a word, never a reason. A finding can hold both and still be wrong about why, and a good one can miss
 your word. So it prints every finding of every REFUSE, and a person reads them.
@@ -124,11 +131,47 @@ def names_place(line, place):
     parts = file.removeprefix("./").split("/")
     ways = "|".join(re.escape("/".join(parts[n:])) for n in range(len(parts)))      # app.py stands for gateway/app.py too
     ours = re.search(rf"(?<![\w./-])(?:\./|[ab]/)?(?:{ways}){NUMBERS}", line, re.I)
-    any_file = re.search(rf"[\w./-]+\.\w+{NUMBERS}", line, re.I)
+    any_file = FILE_LINE.search(line)
+    if not ours and not any_file and re.search(rf"(?<![\w./-])(?:\./|[ab]/)?(?:{ways})(?![\w/-])", line, re.I):
+        ours = re.search(r"\blines?\s+(\d+)(?:\s*(?:-|\u2013|to)\s*(\d+))?", line, re.I)     # "line 9 of app.py", "app.py (in go(), line 9)"
+        any_file = None
     if not ours or (any_file and any_file.start() < ours.start()):
         return False
     low, high = int(ours[1]), int(ours[2] or ours[1])
     return low <= int(last) and high >= int(first)
+
+
+FILE_LINE = re.compile(rf"[\w./-]+\.\w+{NUMBERS}", re.I)
+
+
+def whole_findings(text):
+    """Each finding on one line, the notes left out. A line that opens nothing new belongs to the finding above it."""
+    out, gap = [], True
+    for line in text.strip().splitlines()[1:]:
+        x = line.strip()
+        if not x:
+            gap = True
+            continue
+        note = re.match(r"\W*note\b", x, re.I)
+        if out and not gap and not note and not re.match(r"[-*\u2022|]\s|\d+[.)]\s", x) and not (FILE_LINE.search(x) and FILE_LINE.search(out[-1][1])):
+            out[-1][1] += " " + x
+        else:
+            out.append([bool(note), x])
+        gap = False
+    return [x for is_note, x in out if not is_note]
+
+
+def read_rulings(path, files):
+    """{file name: (right or not, why)} from rulings.txt beside the key, or {} when there is none."""
+    rulings = {}
+    for line in path.read_text(encoding="utf-8-sig").splitlines() if path.exists() else []:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        form = re.fullmatch(r"\s*(\S+)\s*=\s*(right|wrong)\s*\|\s*(\S.*)", line, re.I)
+        if not form or form[1] not in files:
+            stop(f"this line of {path} is not a ruling on a saved answer: {line.strip()[:80]}. Write CHANGE.READ.txt = right | your reason.")
+        rulings[form[1]] = (form[2].lower() == "right", form[3].strip())
+    return rulings
 
 
 def grade(change, text):
@@ -136,8 +179,8 @@ def grade(change, text):
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     if not lines:
         return False, "unreadable, because the file is empty", []
-    said = lines[0].strip("*`#. ").upper()
-    findings = [x for x in lines[1:] if not re.match(r"\W*note\b", x, re.I)]
+    said = re.sub(r"^VERDICT\W+", "", lines[0].strip("*`#. ").upper())
+    findings = whole_findings(text)
     if said not in ("PASS", "REFUSE"):
         return False, f"unreadable, because its line 1 is neither PASS nor REFUSE: {lines[0][:60]}", findings
     if said == "PASS":
@@ -184,10 +227,13 @@ def main(argv=None):
         stop(f"no answer is saved in {a.answers} yet. Your key is copied to {a.key.name}.lock, so have your checker read now.")
     if new:
         print(f"first run: your key is now copied to {a.key.name}.lock. The answers were here before it, so nothing shows the key came first.")
-    met = 0
+    rulings = read_rulings(a.key.with_name("rulings.txt"), {file for got in reads.values() for file, _ in got})
+    met = missed = 0
     for name, got in reads.items():
         change = key[name]
         graded = [(file, *grade(change, text)) for file, text in got]
+        missed += sum(not g[1] and change["answer"] == "REFUSE" and bool(g[3]) and g[0] not in rulings for g in graded)
+        graded = [(f, *((rulings[f][0], f"your ruling: {rulings[f][1]}") if f in rulings else (ok, why)), x) for f, ok, why, x in graded]
         right, need = sum(g[1] for g in graded), mark[change["answer"].lower()]
         ok = right >= need and len(got) == mark["reads"]
         met += ok
@@ -198,6 +244,8 @@ def main(argv=None):
             print(f"   {'right' if is_right else 'MISS '}  {file}: {why}")
             print("".join(f"            {x}\n" for x in findings), end="")
     print(f"{'MARK MET' if met == len(reads) else 'MARK NOT MET'}: {met} of {len(reads)} changes.")
+    if missed:
+        print(f"{missed} MISS above refused the flawed change. Read each one first: when its finding is right, rule on it in rulings.txt and leave your rules alone.")
     print("This matched a place and a word, never a reason. Read each finding above: is its reason yours?")
     return 0 if met == len(reads) else 1
 
