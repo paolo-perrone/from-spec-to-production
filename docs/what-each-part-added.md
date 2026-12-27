@@ -46,7 +46,7 @@ needs 3 runs a side, where it needed 5, and guards what users get, and `scripts/
 commit. CI runs the checks on Python 3.11 to 3.15 with the versions the baseline ran on (`constraints.txt`), and runs
 the gateway, the benchmark and the judge through a whole night against a stand-in for Gemini.
 
-Part 6, How to Test an AI Code Reviewer With Google Antigravity: a checker, an agent that reads a change against written rules and answers PASS or REFUSE before a
+Part 6, [How to Test an AI Code Reviewer With Google Antigravity](https://theaiengineer.substack.com/p/how-to-test-an-ai-code-reviewer): a checker, an agent that reads a change against written rules and answers PASS or REFUSE before a
 person merges it, and 2 tests of one:
 
 - **Our own checker** ([its skill file](../.agents/skills/checker/SKILL.md)) read 7 changes whose answers we held, 5 times each on 2 models
