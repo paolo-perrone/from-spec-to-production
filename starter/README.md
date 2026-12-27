@@ -300,7 +300,7 @@ takes a prompt over HTTP and answers with text. You need Python 3.11 or later an
 
 ## Test a checker on 2 changes of yours
 
-The exercise of Part 6, How to Test an AI Code Reviewer With Google Antigravity. A checker is a second agent: it reads one change against rules
+The exercise of Part 6, [How to Test an AI Code Reviewer With Google Antigravity](https://theaiengineer.substack.com/p/how-to-test-an-ai-code-reviewer). A checker is a second agent: it reads one change against rules
 you wrote, before you merge it. Test it first on 2 changes whose answers you already know. [checker/SKILL.md](checker/SKILL.md) is 8 lines
 and names nothing of our gateway, because the rules sit in [checker/rules.md](checker/rules.md).
 

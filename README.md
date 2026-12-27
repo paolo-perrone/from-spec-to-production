@@ -50,7 +50,7 @@ doesn't find your part's tag, refresh your clone first: `git switch main && git 
 | 3. [How to Run Coding Agents in Parallel](https://theaiengineer.substack.com/p/how-to-run-coding-agents-in-parallel) | `git checkout part-3` | `scripts/verify.sh tests/test_{core,routing,cache,evals}.py` | `OK: all 73 tests passed, tests/ unchanged.` |
 | 4. [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google) | `git checkout part-4`, or `build-1`, the same commit | `scripts/verify.sh` | `OK: all 101 tests passed, tests/ unchanged.` |
 | 5. [How to Run a Coding Agent Overnight](https://theaiengineer.substack.com/p/how-to-run-a-coding-agent-overnight) | `git checkout part-5` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
-| 6. How to Test an AI Code Reviewer With Google Antigravity | `git checkout part-6` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
+| 6. [How to Test an AI Code Reviewer With Google Antigravity](https://theaiengineer.substack.com/p/how-to-test-an-ai-code-reviewer) | `git checkout part-6` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
 
 `git switch main` brings you back here. To change code at a tag, start a branch first: `git switch -c mine part-1`. CI
 runs this table on a fresh clone at every change, and once a week until GitHub pauses it, after 60 days with no change
