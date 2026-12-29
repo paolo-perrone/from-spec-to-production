@@ -1,0 +1,14 @@
+all 3 runs: 33 requests whose 2 calls both ran out of time
+  the same question answered with no failed call in at least 1 of the 2 other runs: 33
+  in both other runs: 26
+  middle time of those 59 answers: 27.5 seconds; the slowest: 82.3
+
+requests whose 2 calls both ran out of time, runs 2 and 3: 26
+  the same question answered in the other run, with no failed call: 23
+    middle time of those answers: 29.3 seconds; under 45 seconds: 16
+  answered in the other run after a failed call: 0
+  no answer in either run: 3
+
+one of them:
+  "What HTTP status code means 'Created'? Reply with just the number."
+  run 3: no answer after 177.8 seconds; run 2: answered in 27.1 seconds

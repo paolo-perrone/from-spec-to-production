@@ -1,6 +1,6 @@
 # Ask about the live gateway
 
-Part 4, "Building an LLM Gateway With Google Antigravity". 3 requests on the deployed gateway, each a new conversation in
+Part 4, "How to Build an LLM Gateway With Google Antigravity". 3 requests on the deployed gateway, each a new conversation in
 Antigravity, word for word but for the folder each names and one model's nickname. What each agent answered is in
 [results/part4-agents.md](../results/part4-agents.md).
 

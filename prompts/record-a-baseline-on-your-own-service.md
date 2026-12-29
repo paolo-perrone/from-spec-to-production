@@ -1,6 +1,6 @@
 # Record a baseline on your own service
 
-Part 4, "Building an LLM Gateway With Google Antigravity". The request for your own service that calls a model: the agent fills in the benchmark's adapter, writes the prompts and eval cases, and records the 4 numbers every later change is measured against. Replace the names in angle brackets with yours. In Google Antigravity, type `/plan` before the request to see the agent's steps first.
+Part 4, "How to Build an LLM Gateway With Google Antigravity". The request for your own service that calls a model: the agent fills in the benchmark's adapter, writes the prompts and eval cases, and records the 4 numbers every later change is measured against. Replace the names in angle brackets with yours. In Google Antigravity, type `/plan` before the request to see the agent's steps first.
 
 ```text
 Record a baseline of <your service> before anyone changes it. It runs at <its URL> and <how a request signs in, or: needs no sign-in>. Change no file of <your service> and none of its settings. Work in a clone of github.com/paolo-perrone/from-spec-to-production at the tag part-4.

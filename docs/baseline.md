@@ -1,6 +1,6 @@
 # Deploy the gateway and record its baseline
 
-The manual for Part 4, [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google),
+The manual for Part 4, [How to Build an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google),
 in the order you do it. The deploy and the baseline need a Google Cloud project with a billing account, and a full baseline costs
 about $7. For the same commands on a stand-in for Gemini, with no account and for $0, start with
 [examples/rehearse-baseline.sh](../README.md#rehearse-the-baseline-for-0). For a service of your own, go to
@@ -30,7 +30,7 @@ What these numbers leave out:
 ## 1. Pick the version, and sign in
 
 **To compare your run with ours, deploy `build-1`, and measure from `main`.** The baseline ran on the code at `build-1`; `main` has 2
-thread-safety fixes and a new health path since. Give the deploy a clone of its own, and run its 2 deploy commands of step 2 there:
+thread-safety fixes, a new health path and Part 7's third call since. Give the deploy a clone of its own, and run its 2 deploy commands of step 2 there:
 
 ```
 git clone --branch build-1 https://github.com/paolo-perrone/from-spec-to-production ../gateway-build-1
@@ -222,13 +222,17 @@ python -m measure.failed_calls ../log.json --result results/bench-baseline-2.jso
 
 The log also holds your test request and step 6's. With `--result` it counts only the requests of that benchmark, by their ids.
 
-It ends on the number of requests whose 2 calls both ran out of time, which no fallback saves. There are 2 reasons, and they need
-opposite fixes. When that kind of question usually takes about as long as your deadline, the deadline is too short: raise it. When it
-usually takes far less, the calls stalled, and a longer deadline only makes the wait longer. We met both. At 20 seconds, most
+It ends on the number of requests whose 2 calls both ran out of time, which no fallback saves. Ask how long that
+kind of question usually takes, because the fixes are opposite. When that kind of question usually takes about as long as your deadline, the deadline is too short: raise it. When it
+usually takes far less, those calls ran slow or stalled, and a longer deadline may only make the wait longer. No field of the log says which. We met both. At 20 seconds, most
 failed calls had hit the deadline, and one question that got through at 90 took 21.5 and 33.7. At 90, we sent 31 one-sentence questions, and 28 took 3 to 44 seconds; one took 84, one lost its
 first call at 90 seconds, and one lost both and failed after 178 ([results/real-traffic-1.json](../results/real-traffic-1.json)).
-A 429 means Google's shared capacity ran short. This gateway answers a 429 with the other model and
-never waits and tries again. For your own service, [examples/wait_and_retry.py](../examples/wait_and_retry.py) is 10 lines to copy.
+A 429 means Google's shared capacity ran short. The gateway answers it with the other model. Since Part 7, when both calls are turned away
+within 60 seconds of the request, it waits 2 seconds and asks the first model once more; the code at `build-1` never does. To deploy without that third
+call, `export RETRY_WITHIN_S=0` first. No run of ours has judged it: that takes runs with 0 and with 60 by turns, at the same hours, until both have met refusals. For your own
+service, [examples/wait_and_retry.py](../examples/wait_and_retry.py) is 10 lines to copy, with a wait that grows.
+
+The count tells the 2 apart: `requests the fallback saved` are answers after 1 failed call, and `requests the third call saved` after 2.
 
 ## Compare a new run with the baseline
 

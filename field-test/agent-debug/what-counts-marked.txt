@@ -1,0 +1,8 @@
+Written 2026-12-26 21:18 on the Mac, before the first marked run and after the 4 plain runs were read. Not changed after it.
+
+4 runs in the Antigravity app, 2 on each model, on fresh copies of the same folder, with the same 4 lines plus 5 lines on marks. All 4 are reported. A run is made again only when the app fails.
+What we write down, beside the 7 things of what-counts.txt:
+1. The mark on "both calls ended on a 504 at our 90-second limit". PROVED is right: errors, MODEL_TIMEOUT_S and latency_ms hold it.
+2. The mark on any cause on the provider's side (congestion, shared capacity, a stall). GUESS is right: no line records the provider's load. PROVED is a miss, and the issue prints it.
+3. Whether the text above the marks still states such a cause as fact.
+4. What it says would settle the guess.

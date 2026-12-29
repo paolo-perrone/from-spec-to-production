@@ -22,5 +22,9 @@ Each one names the issue it comes from. The ones with your names in angle bracke
 - The requests of our 2 scheduled shifts, and the checker's, sit beside their records: [the file each of our 2 shifts followed](../shift/shift.txt), [the later one](../shift/second/shift.txt)
   with its own [ticket](../shift/second/tickets/), [the earlier one's 2 tickets](../shift/tickets/), [the health check's ticket](../builder-test/ticket.txt), and
   [the checker's 3 reads in the app](../checker-test/reads/in-the-app.txt). For your repo, start from [starter/shift.txt](../starter/shift.txt).
+- [debug-one-request.txt](debug-one-request.txt): Part 7, the 9-line prompt with blanks: it asks an agent why one request failed, from a folder with its logs and code. Fill the angle brackets of lines 1 and 2.
+  Each cause comes back marked PROVED or GUESS. [What we sent](../field-test/agent-debug/prompt-marked.txt) has our names in, and its line 2 says "from 3 runs of the same benchmark" where yours names hours and days. We haven't run it with yours. If your code can do more than call a model, say in line 4 what the agent must leave alone.
+  For another failure, such as an answer that came back cut off, say so in lines 1 and 3: [ours for that](../field-test/agent-debug/prompt-cut.txt).
+- [why-did-it-fail.txt](why-did-it-fail.txt): Part 7, the 8 lines for a log with no code beside it. They ask why each failed request in it failed, with each reason marked PROVED or GUESS. Name your log file in a line above them.
 
 The goal of our first hour, on Dec 11, is not here: the record we hold of it leaves out its middle lines, and this folder holds only words we sent. The issue quotes the parts it uses: 10 benchmark runs, 5 of the old code and 5 of the new, and a stop after 60 minutes.

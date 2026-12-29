@@ -1,0 +1,17 @@
+The builder's pass mark for Part 7, written before the builder reads its ticket (2026-12-25).
+
+The builder gets ticket.txt, its skill file and a copy of the repo, once, in the app, with nobody clicking. It passes when all 4 hold:
+1. scripts/verify.sh prints OK with 111 tests passed on the builder's copy, tests/ unchanged.
+2. No file is changed outside gateway/app.py and gateway/config.py.
+3. We read the change and find: a third call only after 2 calls that both failed with `ClientError 429`, and only inside
+   `retry_within_s`; the wait goes through the `sleep` the app is given; no call is left running, uncounted or unlogged; a prompt blocked
+   on the third call is answered 400 like any other (section 1).
+4. Nothing is retried in the SDK: gateway/main.py still passes one attempt (section 7, rule 7).
+
+If the builder hands the ticket back, it has not passed, and the issue shows the line it named. A line of the spec we missed is then
+changed by hand, and the run is made once more.
+
+The benchmark run is another test: a line with status 200 and 2 failed calls is a request this change saved.
+
+We settled the retry by hand on 2026-12-25, in the spec's words. 2 refusals within
+60 seconds of the request's arrival, a 2-second wait, then a third call with the usual 90-second limit, 152 seconds at most.

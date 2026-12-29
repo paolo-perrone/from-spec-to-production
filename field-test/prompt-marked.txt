@@ -1,0 +1,8 @@
+Read only this file of log lines. Change nothing.
+Why did the failed requests fail? Answer with one row per failed request:
+its id | what failed | mark | why it failed | mark
+Why it failed is the reason behind the error code, never the code again.
+A mark is one of these 2:
+PROVED, with the field and the value in that same line that say so
+GUESS, with the field or the document that would settle it
+A cause that is usual, or that another line shows, is a GUESS.

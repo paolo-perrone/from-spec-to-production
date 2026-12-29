@@ -21,6 +21,9 @@ gateway whose answers we held: the 7 of [our own checker's test](../checker-test
 5 of the 8 are bad and 3 are good. Each diff was made with `git diff -W`, and the functions its new lines call were pasted after it. The rules are 10
 sentences ([rules.txt](rules.txt)), written by an agent that saw only [SPEC.md](../SPEC.md). Every read was made by script.
 
+These rules are Part 6's, and so are the 11 of the other 3 runs below. Since Part 7 the spec, section 2, rule 5, allows a third model call in one case, and
+rule 5 of ours still refuses every third call.
+
 | Run | What it read | Reads | Right |
 |---|---|---|---|
 | this folder | all 8 changes, 10 rules, on Gemini Hydrogen | 40 | 35: change 8 passed in 5 of 5 |

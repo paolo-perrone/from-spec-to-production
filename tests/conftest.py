@@ -28,6 +28,7 @@ class FakeBackend:
         self.clock = clock
         self.calls = []          # (model, prompt, max_tokens) per call
         self.failing = set()     # models that raise BackendError
+        self.reasons = []        # the BackendError message of each next call, in order; None lets that call answer
         self.blocked = set()     # models that decline the prompt (BlockedError)
         self.finish_reason = "STOP"
         self.latency_s = {}      # model -> seconds each call takes
@@ -37,6 +38,10 @@ class FakeBackend:
     def generate(self, model, prompt, max_tokens):
         self.calls.append((model, prompt, max_tokens))
         self.clock.advance(self.latency_s.get(model, 0.05))
+        if self.reasons:
+            reason = self.reasons.pop(0)
+            if reason:
+                raise BackendError(reason)
         if model in self.failing:
             raise BackendError(f"{model} unavailable")
         if model in self.blocked:

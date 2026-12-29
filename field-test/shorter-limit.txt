@@ -1,0 +1,19 @@
+answered on the first model call: 546 of 661 requests, 426 by gemini-4-hydrogen, 120 by gemini-4-neon
+  left out, answered after one failed call: 53
+  the slowest of the 546: 84.2 seconds, under the 90-second limit they ran with
+
+time limit a call, first answers it would have cut off:
+  45 seconds: 160 of 546 (29%); 66 by gemini-4-hydrogen, 94 by gemini-4-neon
+  60 seconds: 96 of 546 (18%); 36 by gemini-4-hydrogen, 60 by gemini-4-neon
+  70 seconds: 40 of 546 (7%); 16 by gemini-4-hydrogen, 24 by gemini-4-neon
+  80 seconds: 7 of 546 (1%); 2 by gemini-4-hydrogen, 5 by gemini-4-neon
+
+what a shorter limit could win: 40 answers came only after a first call ran out of time, the fastest after 105 seconds; asking the other model sooner could bring up to 40 of them sooner
+
+What the lines can't say:
+  cut off is not always lost: the gateway would then ask the other model, and no line shows what that call would have given
+    in these lines 79 first calls ran out of time at 90 seconds; the other model then answered 40 of them. That is an estimate at best for calls cut sooner
+  whether a second try started sooner would have saved any of the 39 lost requests whose first call ran out of time: 33 whose second call did too, and 6 whose second call got a 429
+  the exact cut: the 90-second limit ended those calls after about 87 to 89 seconds, so a new limit may cut a little earlier than counted here: 173 at 45, 100 at 60, 49 at 70, 12 at 80 if it also ends 2 seconds early
+  what a longer limit would have saved: every call was stopped at 90 seconds
+  when the first words of an answer came: a line holds one time, for the whole answer

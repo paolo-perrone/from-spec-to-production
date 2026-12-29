@@ -112,7 +112,7 @@ def test_a_fallback_logs_a_warning_with_the_reason(client, backend, caplog):
         generate(client, quality="fast")
     (entry,) = _log_entries(caplog)
     assert entry["severity"] == "WARNING"
-    assert entry["errors"] == [{"model": FAST, "reason": "fast-model unavailable"}]
+    assert entry["errors"] == [{"model": FAST, "reason": "fast-model unavailable", "ms": 50}]
 
 
 def test_a_502_logs_an_error_with_both_reasons(client, backend, caplog):

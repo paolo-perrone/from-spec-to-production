@@ -143,6 +143,7 @@ def test_the_app_calls_agent_platform_once_per_model_with_no_sdk_retries(monkeyp
 
     r = TestClient(make_app()).post("/v1/generate", json={"prompt": "hi"})
     assert r.status_code == 502
-    assert len(urls) == 2  # one call per model: the SDK retries nothing, the fallback is the only retry
+    # Every call is turned away at once, so the third call of SPEC.md section 2, rule 5 is made. The SDK retries nothing.
+    assert [next(m for m in ("fast-model", "strong-model") if m in u) for u in urls] == ["fast-model", "strong-model", "fast-model"]
     assert all(u.startswith("https://aiplatform.googleapis.com/") for u in urls)
 

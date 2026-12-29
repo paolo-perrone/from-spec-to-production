@@ -2,7 +2,7 @@
 
 > Status, Part 5: the 3-of-3 rule kept the night's change after we paid for its third run, and we haven't merged it,
 > because of its price: with every call counted, an answer costs an estimated 11 to 17% more, over our 10% limit. So
-> the serving code is Part 4's, with Part 6's health path and 2 thread-safety fixes, in the cache and the request counters. The judge shipped here has run only offline: on the Dec 11 change, in
+> the serving code at `part-5` is Part 4's, with 2 thread-safety fixes, in the cache and the request counters. The judge shipped here has run only offline: on the Dec 11 change, in
 > its tests and against a stand-in for Gemini. 102 tests pass on Python 3.12 to 3.15, checked on 2026-12-21 before
 > the push, and CI runs them on 3.11 to 3.15; a real run needs Gemini access.
 
@@ -13,7 +13,7 @@ the change up to 3 times with [scripts/measure.sh](../scripts/measure.sh). A cha
 1. It touches nothing outside `gateway/`, and none of `gateway/bench.py`, `gateway/evals.py` and
    `gateway/__init__.py`, which run inside the benchmark, and it adds nothing Python would run in their place, such
    as a folder `gateway/bench/`.
-2. All 102 tests pass.
+2. Every test passes: 102 at `part-5`, where a night starts, and 111 on `main`.
 3. Each of its 3 runs has a lower p99 than the best of 3 runs of the old code, over every answer, timed by the
    benchmark and never by the gateway. A reply with no answer counts as a failed request.
 4. Requests fail no more often than in the old runs' average, an answer costs at most 10% more, the typical answer is at most a fifth shorter, at most a

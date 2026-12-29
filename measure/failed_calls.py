@@ -6,8 +6,9 @@
 
 --result counts only the requests of that benchmark, by their request ids: a log also holds every other request of its hours.
 It also reads a file of the log lines the gateway prints on a laptop. The gateway writes one line per request, and its
-"errors" lists each model call that failed, with the reason (SPEC.md, section 4). When both calls of one request ran out
-of time, no fallback saves that request. Either the deadline is shorter than the model needs, or the calls stalled: compare
+"errors" lists each model call that failed, with the reason (SPEC.md, section 4). An answer after 1 failed call came from the
+other model, the fallback, and an answer after 2 from the third call. When both calls of one request ran out
+of time, no fallback saves that request. Either the deadline is shorter than the model needs, or the calls ran slow or stalled, and no field says which: compare
 the deadline with the usual time for that kind of question before you raise it.
 """
 import argparse
@@ -41,16 +42,21 @@ def report(lines):
     failed = Counter(f"{x['model']} {x['reason']}" for e in lines for x in e.get("errors") or [])
     both = [e for e in lines if len(e.get("errors") or []) > 1 and all(OUT_OF_TIME.search(x["reason"]) for x in e["errors"])]
     saved = [e for e in lines if e.get("errors") and int(e["status"]) == 200]
+    by_fallback = [e for e in saved if e.get("fallback")]
+    by_third_call = [e for e in saved if len(e["errors"]) == 2]  # both calls turned away, then an answer (SPEC.md, section 2, rule 5)
+    # made: after 2 refusals the request was answered, was blocked, or failed a third time
+    made = [e for e in lines if len(e.get("errors") or []) > 2 or (len(e.get("errors") or []) == 2 and int(e["status"]) != 502)]
     out = [f"requests {len(lines)}: " + ", ".join(f"{n} with status {s}" for s, n in sorted(statuses.items())),
            f"failed model calls {sum(failed.values())}"]
     out += [f"  {n:>5}  {what}" for what, n in sorted(failed.items(), key=lambda x: (-x[1], x[0]))]
-    out += [f"requests the fallback saved {len(saved)}", f"requests whose 2 calls both ran out of time {len(both)}"]
+    out += [f"requests the fallback saved {len(by_fallback)}", f"third calls made {len(made)}",
+            f"requests the third call saved {len(by_third_call)}", f"requests whose 2 calls both ran out of time {len(both)}"]
     if both:
         times = sorted(e["latency_ms"] / 1000 for e in lines if int(e["status"]) == 200 and not e.get("cached") and e.get("latency_ms"))
         if times:
             out.append(f"The answers took {times[(len(times) - 1) // 2]:.1f} s in the middle and {times[-1]:.1f} s at most.")
         out.append("How long does that kind of question usually take? If it is near your deadline or over it, raise MODEL_TIMEOUT_S. "
-                   "If it is far\nunder, the calls stalled, and a longer deadline only makes the wait longer.")
+                   "If it is far\nunder, those calls ran slow or stalled, and a longer deadline may only make the wait longer. No field of the log says which.")
     return "\n".join(out)
 
 

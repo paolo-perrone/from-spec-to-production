@@ -1,6 +1,6 @@
 # Build the endpoints, then fix the rule the tests missed
 
-Part 2, "Make Coding Agents Prove Their Work". The request that built the gateway's 3 endpoints in 1 minute and 47
+Part 2, "How to Make Coding Agents Prove Their Work". The request that built the gateway's 3 endpoints in 1 minute and 47
 seconds, and the one message that fixed them. We sent both to Gemini 4 Hydrogen in Google Antigravity on 2026-12-03.
 
 The agent starts from Part 1, where nothing is built and 7 tests of the endpoints fail. Give it a clone of its own that

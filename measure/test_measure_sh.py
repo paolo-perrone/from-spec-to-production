@@ -119,7 +119,8 @@ def test_a_run_that_stops_before_its_first_request_exits_75_and_leaves_no_log_to
 
 
 def test_a_gateway_setting_exported_in_your_terminal_does_not_reach_the_gateway(tmp_path, gemini, monkeypatch):
-    for name in ("FAST_THINKING", "STRONG_THINKING", "THINKING_ALLOWANCE_TOKENS", "AUTO_STRONG_ABOVE_TOKENS", "CACHE_TTL_SECONDS"):
+    for name in ("FAST_THINKING", "STRONG_THINKING", "THINKING_ALLOWANCE_TOKENS", "AUTO_STRONG_ABOVE_TOKENS", "CACHE_TTL_SECONDS",
+                 "RETRY_WITHIN_S", "RETRY_WAIT_S"):
         monkeypatch.setenv(name, "not a setting")                             # the gateway refuses to start on any of these
     done, _ = measure(tmp_path, gemini)
     assert done.returncode == 0, done.stderr

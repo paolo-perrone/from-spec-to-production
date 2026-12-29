@@ -7,7 +7,8 @@ itself, and a check script that refuses its work when it changed a test.
 Each later part has its own section: [Part 2, find what your tests miss](#find-what-your-tests-miss) ·
 [Part 3, split work between agents](#find-the-tests-that-wait-for-the-merge) and [check their branches](#check-your-agents-branches-before-you-merge) ·
 [Part 4, record a baseline](#record-a-baseline-of-your-own-service) · [Part 6, test a checker](#test-a-checker-on-2-changes-of-yours),
-[put it on a schedule](#put-your-checker-on-a-schedule), and [run a shift](#run-a-shift-with-nobody-at-the-screen).
+[put it on a schedule](#put-your-checker-on-a-schedule), and [run a shift](#run-a-shift-with-nobody-at-the-screen) ·
+[Part 7, debug from your logs](#debug-from-your-logs).
 
 ## Set it up
 
@@ -47,7 +48,7 @@ FAIL: a locked file changed since your last commit, so no test was run. Read the
 
 ## Find what your tests miss
 
-What Part 2, [Make Coding Agents Prove Their Work](https://theaiengineer.substack.com/p/make-coding-agents-prove-their-work),
+What Part 2, [How to Make Coding Agents Prove Their Work](https://theaiengineer.substack.com/p/make-coding-agents-prove-their-work),
 has your agent do, checked by a script. A break is one line changed so the code breaks one rule. If your tests still
 pass, no test checks that rule.
 
@@ -238,7 +239,7 @@ reading them shows that.
 
 ## Record a baseline of your own service
 
-The last step of Part 4, [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google),
+The last step of Part 4, [How to Build an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google),
 kept in your own repo: the numbers your service gives today, so every later change has something to beat. It works for any service that
 takes a prompt over HTTP and answers with text. You need Python 3.11 or later and one package, httpx.
 
@@ -529,6 +530,23 @@ a builder to stop and report a refusal, which is an instruction and no lock.
 
 We have run no shift from this file or from these folders: our 2 shifts used the files in [shift/](../shift/), and tests run the folder maker
 on a made-up repo.
+
+## Debug from your logs
+
+Part 7's 4 files, from the top folder of your repo: the 9-line prompt for one failed request, when your agent has the code too, the 8-line one for a log alone, a sheet for your
+guesses and counts, and a script that takes one field out of half of a log's lines and writes down which.
+
+```
+course=../from-spec-to-production
+mkdir -p prompts scripts
+cp -n $course/prompts/debug-one-request.txt $course/prompts/why-did-it-fail.txt prompts/ ; cp -n $course/starter/debug-from-logs.md . ; cp -n $course/starter/scripts/take_out_a_field.py scripts/
+```
+
+With the code at hand, make the agent's folder first. [One block](../docs/debug-from-logs.md#with-the-code-beside-the-log-give-your-agent-the-folder) makes it from your repo, your logs and the file that says what each
+request asked. Then paste the 9 lines.
+
+[docs/debug-from-logs.md](../docs/debug-from-logs.md) says when each is used, and [our sheet](example/debug-from-logs-filled.md) is filled in.
+The script's commands are in [its extra step](../docs/debug-from-logs.md#an-extra-step-take-the-field-out-of-half-the-lines-and-ask-again).
 
 ## Share it with your team
 

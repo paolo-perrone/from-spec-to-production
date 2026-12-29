@@ -1,0 +1,9 @@
+Request 3468d88177d0469fa847fdbf6aeb8701 got no answer from our gateway.
+Its logs are in logs/, from 3 runs of the same benchmark, and its code is in gateway/.
+Find out why it failed, and show me the evidence.
+Change no file and call no model.
+End with one line per cause you name: the cause | mark | what shows it
+A mark is one of these 2:
+PROVED, with the file, the line and the value that say so
+GUESS, with the log, the page or the test that would settle it
+A cause that fits the pattern, but that no line names, is a GUESS.

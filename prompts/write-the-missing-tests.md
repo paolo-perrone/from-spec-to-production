@@ -1,6 +1,6 @@
 # Write the missing tests
 
-Part 2, "Make Coding Agents Prove Their Work". We sent the first message with the agent's own list of missed breaks pasted below it. The agent wrote 21 tests; we read them and committed them ourselves, then sent the second message. The check then caught all 47 breaks.
+Part 2, "How to Make Coding Agents Prove Their Work". We sent the first message with the agent's own list of missed breaks pasted below it. The agent wrote 21 tests; we read them and committed them ourselves, then sent the second message. The check then caught all 47 breaks.
 
 The first message starts from commit `a830c1c`, where the check has 9 tests (`git switch -c tests a830c1c` in a clone of your own). The list to paste is at the end of [our agent's report](https://github.com/paolo-perrone/from-spec-to-production/blob/main/results/part2-agent-report.md); leave out the `max_tokens` limit of 4,096, which our ninth test covers.
 

@@ -2,7 +2,7 @@
 
     python3 examples/wait_and_retry.py        a call that is busy twice, then answers; no model is called
 
-Part 4's issue advises this, and the course's gateway doesn't do it: its only answer to a 429 is the other model. The
+Part 4's issue advises this. The course's gateway does less: after 2 refusals it waits 2 seconds, once (SPEC.md, section 2, rule 5). The
 waits are 1, 2 and 4 seconds, each made up to half longer at random, so clients turned away together don't all come back
 together. Around a Gemini call:
 
@@ -11,7 +11,7 @@ together. Around a Gemini call:
                             busy=lambda exc: isinstance(exc, errors.APIError) and exc.code == 429)
 
 Count the waits in your deadline: 3 of them add 7 to 10.5 seconds to the slowest answers. Retry a 429 only. A call that ran
-out of time was working, and asking again pays for it twice. We have not run this against Gemini.
+out of time may have been working, and asking again may pay for it twice. We have not run this against Gemini.
 """
 import random
 import time

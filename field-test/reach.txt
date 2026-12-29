@@ -1,0 +1,11 @@
+requests that got no answer: 62
+  both calls ran out of time, so no retry of a turned-away call reaches them: 33
+  at least one call turned away: 29
+  both calls turned away: 15
+  both turned away less than 60 seconds after the request arrived: 11, by run: 4, 6, 1
+
+a typical answer with no failed call took 27.5 seconds
+the longest a retried request can take: 60 + 2 + 90 = 152 seconds
+the slowest answer the old code gave: 158.3 seconds
+answered requests whose line lists 2 failed calls, in the old code's lines: 0
+  so a line with status 200 and 2 failed calls is a request the retry saved, with no old run to compare

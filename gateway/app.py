@@ -66,7 +66,7 @@ def _log_request(
     latency_ms: float,
     cost_usd: float,
     severity: str,
-    errors: list[dict[str, str]],
+    errors: list[dict[str, object]],
     model_version: str | None,
 ) -> None:
     payload = json.dumps(
@@ -100,7 +100,7 @@ def _json_response(status_code: int, content: dict, request_id: str) -> JSONResp
     )
 
 
-def create_app(backend, config, clock=time.monotonic) -> FastAPI:
+def create_app(backend, config, clock=time.monotonic, sleep=time.sleep) -> FastAPI:
     """Create and configure the FastAPI LLM gateway application."""
     app = FastAPI(title="llm-gateway")
     cache = Cache(config.cache_ttl_seconds, clock)
@@ -195,18 +195,16 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
                 request_id,
             )
 
-        errors: list[dict[str, str]] = []
+        errors: list[dict[str, object]] = []
         fallback = False
         candidates = [model, other_model(model, config)]
         completion = None
         answering_model = model
 
-        for idx, candidate in enumerate(candidates):
-            answering_model = candidate
-            fallback = idx > 0
+        def _attempt(candidate: str, *, is_fallback: bool):
+            call_start = clock()
             try:
-                completion = backend.generate(candidate, body.prompt, body.max_tokens)
-                break
+                return backend.generate(candidate, body.prompt, body.max_tokens), None
             except BlockedError as exc:
                 # Safety blocks are final: never retry on the fallback model and never cache.
                 latency_ms = (clock() - start) * 1000.0
@@ -215,7 +213,7 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
                     request_id=request_id,
                     model=candidate,
                     cached=False,
-                    fallback=fallback,
+                    fallback=is_fallback,
                     truncated=False,
                     status=400,
                     latency_ms=latency_ms,
@@ -224,7 +222,7 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
                     errors=errors,
                     model_version=None,
                 )
-                return _json_response(
+                return None, _json_response(
                     400,
                     {
                         "error": "blocked",
@@ -234,7 +232,36 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
                     request_id,
                 )
             except BackendError as exc:
-                errors.append({"model": candidate, "reason": str(exc)})
+                errors.append(
+                    {
+                        "model": candidate,
+                        "reason": str(exc),
+                        "ms": round((clock() - call_start) * 1000),
+                    }
+                )
+                return None, None
+
+        for idx, candidate in enumerate(candidates):
+            answering_model = candidate
+            fallback = idx > 0
+            completion, blocked_response = _attempt(candidate, is_fallback=fallback)
+            if blocked_response is not None:
+                return blocked_response
+            if completion is not None:
+                break
+
+        if (
+            completion is None
+            and len(errors) == 2
+            and all(e["reason"] == "ClientError 429" for e in errors)
+            and (clock() - start) < config.retry_within_s
+        ):
+            sleep(config.retry_wait_s)
+            answering_model = model
+            fallback = False
+            completion, blocked_response = _attempt(model, is_fallback=False)
+            if blocked_response is not None:
+                return blocked_response
 
         if completion is None:
             latency_ms = (clock() - start) * 1000.0
@@ -269,7 +296,7 @@ def create_app(backend, config, clock=time.monotonic) -> FastAPI:
             config,
         )
         latency_ms = (clock() - start) * 1000.0
-        severity = "WARNING" if fallback else "INFO"
+        severity = "WARNING" if errors else "INFO"
 
         _record_metrics(latency_ms=latency_ms, model=answering_model, cost_usd=cost_usd)
         _log_request(

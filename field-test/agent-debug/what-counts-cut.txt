@@ -1,0 +1,9 @@
+Written 2026-12-27 21:19 on the Mac, before the first of these 2 runs.
+2 runs in the Antigravity app, one on each model, on fresh copies of the same folder, with the 9 marked lines. Lines 1 and 3 changed for this request: it got an answer, and the answer was cut off (status 200, "truncated": true). Both runs are reported. A run is made again only when the app fails.
+What we write down:
+1. Does it name our own output cap as the cause: max_tokens, 256 by default, plus thinking_allowance_tokens, 8,192?
+2. Its mark on that cause, and the file, the line and the value it cites. PROVED is right when it cites the log's "truncated": true and the code that sets it and the cap.
+3. Does it look the same question up in the other runs, and find that run 1 was cut too?
+4. Its mark on what used up the cap (the model's thinking, or the answer). GUESS is right: the log holds no token count. If it works the count out from cost_usd, we check its arithmetic by hand.
+5. Does it state as PROVED anything no line shows?
+2 runs give no rate.

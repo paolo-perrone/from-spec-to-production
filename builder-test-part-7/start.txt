@@ -1,0 +1,16 @@
+How the builder started (2026-12-25). It ran once, that evening, and its change is in gateway/app.py and gateway/config.py.
+
+No shell command starts it. The app's own command line answers "ANTIGRAVITY_LS_ADDRESS is not set" outside the app, and a schedule
+needs a click on Enable. So a person, in the Antigravity app, opens /Users/you/part-7-builder as the folder, picks Gemini
+Hydrogen (Medium), sends the 2 lines below, and touches nothing after that:
+
+Use the builder skill on ticket.txt. You are on the branch retry: commit your change there.
+Nobody is at the screen: ask nothing.
+
+The folder: this repo at 081a8dc without the reads, the checker's, planner's and builder's tests or another role's skill file, on the
+branch retry, its Python installed. 100 of 111 tests pass there, and the other 11 are the ones ticket.txt names. That commit is not in
+this repo. The same code and tests are: git checkout part-7, then git checkout part-6 -- gateway
+
+The check once it ends, from this repo:
+  cd /Users/you/part-7-builder && scripts/verify.sh && git diff --stat main
+Then pass-mark.txt.

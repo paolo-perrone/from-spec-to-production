@@ -1,0 +1,23 @@
+The builder's ticket for Part 7, written by us before the builder reads it (2026-12-25).
+
+Job: one more call for a request Google turned away twice, and the time each failed call ran.
+
+Spec lines, changed by hand before this ticket:
+- SPEC.md section 2, rule 5: "When both of those calls fail with a `BackendError` whose message is `ClientError 429`, and less than
+  `retry_within_s` seconds have passed since the request arrived, the gateway waits `retry_wait_s` seconds on the `sleep` the app is
+  given (`create_app(backend, config, clock, sleep)`, `time.sleep` by default) and calls the chosen model once more." No other failure
+  is tried again, and a request makes 3 model calls at most.
+- SPEC.md section 4, rule 5: `errors` lists every failed model call "as `{"model": ..., "reason": ..., "ms": ...}`". `ms` is how long
+  that call ran, and `severity` is `WARNING` when the answer needed a third call.
+- SPEC.md section 6: `retry_within_s` (default 60) and `retry_wait_s` (default 2), from `RETRY_WITHIN_S` and `RETRY_WAIT_S`.
+
+What users lose, with the lines that show it: 62 of 661 requests got no answer, a 502 after both models failed. They are the lines with
+status 502 in field-test/lines.jsonl. In 15 of them Google turned both calls away, and in 11 of those both refusals came back within 60
+seconds of the request (field-test/reach.txt). This job is for those 11. The 33 whose 2 calls ran out of time stay as they are.
+
+Files the job needs: gateway/app.py and gateway/config.py. README.md, docs/ and measure/breaks_part2.json, which quotes lines of
+gateway/app.py, change by our hand after the merge: leave them. field-test/ and results/ are records: leave them.
+
+Done command: scripts/verify.sh prints OK with 111 tests passed, tests/ unchanged. Before the change 100 pass: the other 11 are the 9 of
+tests/test_retry.py, test_a_fallback_logs_a_warning_with_the_reason, and
+test_the_app_calls_agent_platform_once_per_model_with_no_sdk_retries, which a person already changed for this job.

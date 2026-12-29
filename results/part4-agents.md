@@ -1,6 +1,6 @@
 # Part 4's agents: their plans, their walkthroughs, and the 10 times we stepped in
 
-What the agents of [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google)
+What the agents of [How to Build an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google)
 wrote, in their own words, copied on 2026-12-25 from the conversations in Antigravity. Links to files on our Mac are cut to the
 file's name, one model's nickname is left out, and `<llm-gateway-b1>` stands for the folder. The line numbers are those of the day each agent wrote. The requests
 they answer are in [prompts/build-a-gateway-with-4-agents.md](../prompts/build-a-gateway-with-4-agents.md) and

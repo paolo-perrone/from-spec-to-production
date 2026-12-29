@@ -18,9 +18,14 @@ seconds on both models, in place of the 45:
     python3 examples/fake_gemini.py 8399 good      it knows the 3 answers of evals/trial-cases.jsonl
     python3 examples/fake_gemini.py 8399 wrong     it knows none of them
     python3 examples/fake_gemini.py 8399 dear      it knows them, and uses 3 times the tokens
+
+One more word shows the gateway's third call (SPEC.md, section 2, rule 5), "Talk to the gateway for $0" in README.md:
+
+    python3 examples/fake_gemini.py 8399 refuse    it turns the first 2 calls for each prompt away with a 429, then answers at once
 """
 import json
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -29,8 +34,13 @@ ANSWER = "Here is how it works, with a query to copy.\n\n```sql\nSELECT id FROM 
 PROMPTS = [json.loads(line)["prompt"] for line in (Path(__file__).parent.parent / "bench" / "prompts.jsonl").open()]
 SLOW, SLOW_MODEL, WAIT_S = set(PROMPTS[49::50]), "gemini-4-neon", 45  # measure.sh's STRONG_MODEL
 MODE = sys.argv[2] if len(sys.argv) > 2 else ""
+if len(sys.argv) < 2 or MODE not in ("", "good", "wrong", "dear", "refuse"):
+    sys.exit(__doc__)
+REFUSED, LOCK = {}, threading.Lock()  # with refuse: how many calls for each prompt were turned away
 KNOWN = {}
-if MODE:
+if MODE == "refuse":
+    SLOW = set()  # no prompt waits, so the only wait is the gateway's own
+elif MODE:
     ROOT = Path(__file__).parent.parent
     SLOW, WAIT_S = {json.loads(line)["prompt"] for line in list((ROOT / "bench" / "trial-prompts.jsonl").open())[3::4]}, 2
     if MODE != "wrong":
@@ -44,22 +54,36 @@ def texts(node):
     return [t for v in node for t in texts(v)] if isinstance(node, list) else []
 
 
+def turned_away(prompt):
+    """With refuse, True for the first 2 calls that carry a prompt, whichever model they ask."""
+    if MODE != "refuse":
+        return False
+    with LOCK:
+        REFUSED[prompt] = REFUSED.get(prompt, 0) + 1
+        return REFUSED[prompt] <= 2
+
+
 class Gemini(BaseHTTPRequestHandler):
     def do_POST(self):
         asked = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
         model = self.path.split("/models/")[-1].split(":")[0]
         said = texts(asked.get("contents", []))
+        if turned_away("\n".join(said)):
+            return self.reply(429, {"error": {"code": 429, "message": "Resource exhausted, please try again later.", "status": "RESOURCE_EXHAUSTED"}})
         if (MODE or model == SLOW_MODEL) and SLOW.intersection(said):
             time.sleep(WAIT_S)
         answer = next((KNOWN[x] for x in said if x in KNOWN), "") + ANSWER + "word " * 30
         tokens = 240 if MODE == "dear" else 80
-        reply = json.dumps({
+        self.reply(200, {
             "candidates": [{"content": {"role": "model", "parts": [{"text": answer}]}, "finishReason": "STOP"}],
             "usageMetadata": {"promptTokenCount": 40, "candidatesTokenCount": tokens, "totalTokenCount": 40 + tokens},
             "modelVersion": model,
-        }).encode()
+        })
+
+    def reply(self, status, body):
+        reply = json.dumps(body).encode()
         try:
-            self.send_response(200)
+            self.send_response(status)
             self.send_header("content-type", "application/json")
             self.send_header("content-length", str(len(reply)))
             self.end_headers()

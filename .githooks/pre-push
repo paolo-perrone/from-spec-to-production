@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# git runs this before a push and hands it what would be sent. It stops the push when scripts/before_push.py finds something.
+# Turn it on once in the folder you push from: git config core.hooksPath .githooks
+exec python3 "$(git rev-parse --show-toplevel)/scripts/before_push.py" --push "$@"

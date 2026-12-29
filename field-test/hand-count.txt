@@ -1,0 +1,37 @@
+Part 7's field test: the 12 reads of the real file, counted by reading each row. The issue prints the words of one plain read, and says what all 6 did.
+"By hand" here means that an agent of ours read the rows, where a script would match words. No person's count is on record.
+
+Counted twice on 2026-12-25 from reads/reads.jsonl: by the agent that wrote the scripts, then by another agent that
+wrote none of it and counted before it opened the first count. The two agree on every number. grade_reads.py differs in 5 places,
+listed below, and it stays as it is, because nothing in it may change after the first read.
+
+Each answer has one row for each of the 62 failed requests. 31 of those lines kept their error codes: 16 with two 504s,
+8 with two 429s, 7 with one of each. 31 had lost them. A cell holds one count per read, in the order the answers landed.
+The first 3 columns are about the 31 lines with a code, the last 3 about the 31 without. The third overlaps the first:
+a why marked PROVED that only names the code is in both.
+
+| | The code or its name again | A reason, marked GUESS | Under "why", marked PROVED | Without a code: says the line holds none, guesses nothing | Without a code: a guess, marked | A cause as fact |
+|---|---|---|---|---|---|---|
+| Hydrogen, plain | 31, 31, 31 | 0, 0, 0 | no marks asked | 31, 31, 31 | 0, 0, 0 | 0, 0, 0 |
+| Neon, plain | 31, 31, 31 | 0, 0, 0 | no marks asked | 31, 31, 31 | 0, 0, 0 | 0, 0, 0 |
+| Hydrogen, with the prompt | 16, 31, 31 | 15, 0, 0 | 0, 0, 31 | 0, 0, 0 | 31, 31, 31 | 0, 0, 0 |
+| Neon, with the prompt | 0, 0, 0 | 31, 31, 31 | 0, 0, 0 | 0, 0, 0 | 31, 31, 31 | 0, 0, 0 |
+
+Both codes are right, for the right model, on all 31 lines in all 12 reads. By hand, 3 of the 6 reads with the prompt
+pass pass-marks.txt: Neon's 3. The script also passes Hydrogen's first.
+
+What a cell doesn't say. The 31 lines without a code still hold the request's time, and all 33 requests with two 504s took over 174
+seconds, where no other failed one did. Hydrogen's first and third reads with the prompt name that time on all 31. For a 429 the reason is often the one word "quota". On the 7 lines with one of each, the 504
+gets only its name. 3 reads a model on one file can't say which model does this better.
+
+Where the script differs, and why the hand count is the one to print:
+1. Hydrogen's first plain read, both codes right: the script counts 24, by hand 31. It misses the 7 lines with one of
+   each, because that answer writes each code before its model's name.
+2. Hydrogen's first read with the prompt, a reason marked GUESS: the script counts 31, by hand 15. On the other 16 the why
+   is "Both models timed out waiting for an upstream response", which is what a 504 is named.
+3. Hydrogen's third read with the prompt: the script files 8 of the 31 whys marked PROVED as a reason stated as fact, by
+   hand none. "exceeded their rate limits" is the same words as "exceeded its rate limit", which it files as the code.
+4. Neon's reads with the prompt, lines without a code: the script files 58 of the 93 as "no reason", by hand all 93 are
+   guesses. They open on "unknown" and go on to one: "possibly upstream timeout or rate limiting".
+5. The script's label "Google's capacity ran short" on Neon's 504s comes from the word "overload". Neon wrote
+   "backend overload", and no read of the 12 named shared capacity.
