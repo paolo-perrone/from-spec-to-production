@@ -93,7 +93,7 @@ the 3 faults, and fails when one of their main numbers moves.
 | 70 right reads of 70: 7 changes, 5 reads of each on 2 models, 2 of the 7 held back. The pass mark: 5 of 5 on a flawed change, 4 of 5 on a good one | Test Your Checker on Changes You Already Know | `python checker-test/grade_reads.py checker-test/reads/reads.jsonl`, and [pass-mark.txt](../checker-test/pass-mark.txt). Readers who wrote none of the answers read all 70 answers and overturned no grade, so `reads/rulings.jsonl`, where the pass mark puts an overturned grade, does not exist |
 | 3 more reads in Antigravity on Gemini Hydrogen, all right by our reading | Test Your Checker on Changes You Already Know | [in-the-app.txt](../checker-test/reads/in-the-app.txt), copied from the app's records. 2 of the 3, changes 6 and 7, had an answer we held. The other read the health check's change before we merged it, with no answer written first. They ran on the app's high setting, and the 70 on medium |
 | A second fault in the overnight change that the checker missed: an error the gateway doesn't know ends in a 500 with no log line | Test Your Checker on Changes You Already Know | The line on Part 5's overnight change that `python shift/second/show_faults.py` prints. None of the 60 reads of change 1 in [reads.jsonl](../checker-test/reads/reads.jsonl) by our own checker names it |
-| 102 of 102 tests pass on 3 of the 4 flawed changes, and 101 of 102 on the first hour's change | Test Your Checker on Changes You Already Know | `git apply` each of the 4 diffs in [checker-test/changes/](../checker-test/changes/), numbers 1, 2, 3 and 6, on a clean checkout, then `scripts/verify.sh` |
+| 102 of 102 tests pass on 3 of the 4 flawed changes, and 101 of 102 on the first hour's change | Test Your Checker on Changes You Already Know | `git apply` each of the 4 diffs in [checker-test/changes/](../checker-test/changes/), numbers 1, 2, 3 and 6, on a clean checkout of `git switch --detach part-6`, then `scripts/verify.sh` |
 | Change 1 refused for the uncounted call in 10 reads of 10 with the rule, 0 without it, and 10 with the rule and the author's report, the same on both models. Without the rule, Gemini Neon noted the call in 3 reads and Gemini Hydrogen in 0 | Write a Rule for Each Fault You Find | The same command, its last 6 lines. They also show that all 20 reads without the rule still refused the change, for its other faults, which `--findings` prints |
 | 3 faults in the change the checker passed. In one, the log line holds the cost of a paid call and `/metrics` holds $0 | Show Your Checker the Code a Change Calls | `python shift/second/show_faults.py`, on a stand-in for Gemini, with no model called. It applies [the change](../shift/second/record/change.diff) to a copy of the code it was written on and prints each fault: $0.002 in the log line and $0 in `/metrics`, the 2 calls' $0.0022 filed under the strong model, and a 500 with no log line where the code before the change answers 200. [shift/second/record/README.txt](../shift/second/record/README.txt) lists the 3 |
 | All 106 tests pass on that change, 4 of them written for the job | Show Your Checker the Code a Change Calls | [builder.txt](../shift/second/record/builder.txt). The table below has the commands that show it |
@@ -127,25 +127,76 @@ These are true and were run, and the issue doesn't teach them: the planner, the 
 | 661 requests, 62 with no answer, 95 over 90 seconds. 51 are in both counts | `python planner-test/count_lines.py planner-test/lines/run-*.jsonl` |
 | 5, 31 and 15 failures of 200, 17 on average, beside the 62 | `errors` in [results/part5-old-1.json](../results/part5-old-1.json) to `part5-old-3.json`. The logs hold 12, 32 and 18, because they also hold 11 quality questions that got no answer |
 | 2 marks of 3 for the planner's ticket, on each model | [planner-test/grades.txt](../planner-test/grades.txt), graded by hand |
-| The health check: 101 of 102 tests before the change, 63 seconds for the builder, and a live path that answers | [builder-test/record.txt](../builder-test/record.txt). `git checkout part-6 && git checkout part-5 -- gateway/app.py`, then `scripts/verify.sh`, gives the 101, and `git checkout HEAD -- gateway` puts the code back. The deploy and the live call have no file here |
+| The health check: 101 of 102 tests before the change, 63 seconds for the builder, and a live path that answers | [builder-test/record.txt](../builder-test/record.txt). `git checkout part-6 && git checkout part-5 -- gateway/app.py`, then `scripts/verify.sh`, gives the 101, and `git checkout HEAD -- gateway` puts the code back. `git switch main` brings you back. The deploy and the live call have no file here |
 | The first shift: 3 minutes 18 seconds, 2 tickets handed back, no change | [shift/record/](../shift/record/README.txt), 17:22:44 to 17:26:02 |
 | The second shift: 3 minutes 5 seconds, one file changed, 128 lines added and 46 removed, and the checker's PASS | [shift/second/record/](../shift/second/record/README.txt), 19:42:59 to 19:46:04, and `git apply --stat shift/second/record/change.diff` |
-| 105 of 106 tests pass before the second shift's change, and 106 of 106 with it | `shift/second/make_folders.sh HEAD ../second-shift` stops unless today's code passes 105 of the 106. Then, in `../second-shift/builder`, `git apply` [the change](../shift/second/record/change.diff) and run `scripts/verify.sh` |
+| 105 of 106 tests pass before the second shift's change, and 106 of 106 with it | `shift/second/make_folders.sh part-6 ../second-shift` stops unless Part 6's code passes 105 of the 106. Then, in `../second-shift/builder`, `git apply` [the change](../shift/second/record/change.diff) and run `scripts/verify.sh` |
 | The second call at 81 seconds: 79 of the 95 slow requests end about 7 seconds sooner, 39 of them still with no answer and none under 90 seconds, and 7 others end about 40 seconds later | `python -m measure.second_call_replay`, an estimate from the logs. [The script](../measure/second_call_replay.py) opens on what it assumes, and its output ends on how far each assumption can move the numbers |
 
-To try the version that starts its second call at 81 seconds, put its patch on a clean checkout and run the check. We have never run it on Gemini:
+To try the version that starts its second call at 81 seconds, put its patch on a clean checkout of Part 6's code and run the check. We have never run it on Gemini:
 
 ```
+git switch --detach part-6
 git apply examples/second-call-at-81-seconds.patch
 scripts/verify.sh
 git apply -R examples/second-call-at-81-seconds.patch
+git switch main
 ```
 
-The check ends on `OK: all 102 tests passed, tests/ unchanged.`, and the last line takes the patch out again.
+The check ends on `OK: all 102 tests passed, tests/ unchanged.`, and the last 2 lines take the patch out again and bring you back. These
+patches are written for the gateway as Part 6 left it. Part 7 changed the lines they touch, so they don't apply on `main`.
 
 These numbers come from the app's own records, which this repo doesn't hold: the 12 seconds Gemini Hydrogen's planner took, the 4 times
 the second builder looked for the slow requests (3 found none and 1 stopped on an error), the 6 to 8 seconds of each read of the 8-line
 checker in the app, and the last 5 lines an agent read from the live gateway's log.
+
+Part 7's numbers come from [field-test/](../field-test/). Every command below runs from the top folder of this repo, calls no model and costs $0.
+CI runs the 7 counting scripts, the script that reads the 22 runs, the count of the 62, the count of the 2 reads in the app and the count of the benchmark run, and fails when one of their numbers moves.
+
+| Number | Source |
+|---|---|
+| 661 requests in 3 runs of 220, 221 and 220, and 62 with no answer: 12, 32 and 18 | [key-counts.txt](../field-test/key-counts.txt), and `grep -c '"status": 502' field-test/lines.jsonl` for the 62. The answer key was made from the runs' whole logs, which are not here; the 661 request lines are, in [lines.jsonl](../field-test/lines.jsonl) |
+| One lost request: 176.2 seconds, 2 calls that each ended on a 504, no answer. Its question in the 2 other runs: answered on the first call, in 35.1 and 28.9 seconds | `grep 3468d881 field-test/lines.jsonl`, then `grep -e 009e97f9 -e 80ce1717 field-test/lines.jsonl`. `grep -F "deadlock detected" field-test/questions.jsonl` ties the 3 to one question |
+| 10 runs of an agent on that request: 2 a model with each of 2 prompts, then 2 more on Gemini Neon without our spec's hint. When each saw the 2 answers and the 90-second limit, when it began its last answer, and its marks | `python field-test/agent-debug/read_run.py`, from the app's records in [field-test/agent-debug/](../field-test/agent-debug/README.md). A step's second is when it began. The first run began its last answer at 44 seconds and was done at 58, by the time the app last wrote to its file: that time isn't in the record |
+| 2 runs of an agent on another request, 1 a model: its answer was cut off at our own limit of 256 + 8,192 tokens, PROVED in both, and what used the tokens up, GUESS in both. Of the 661 requests, 6 got a cut-off answer | The same script, its second table and its last line. `grep 17f48308 field-test/lines.jsonl` prints the request's line, with `"truncated": true` |
+| Gemini Neon failed on 56 of 85 calls as the fallback, 66%, and on 30 of 150 when it was asked first, 20% | The same script, from our 661 lines. 2 runs on Gemini Neon gave these numbers |
+| No charge for the first 8 runs | The app ran on a plan we pay for by the month. There is no file for it here. The 14 later runs used the same app. The 10 on 5 failures had no charge either, and for the 4 between we haven't looked one up |
+| "Both returned `ServerError 504`", what a plain question about a file of 124 lines got back on that request | [hydrogen-plain-2.txt](../field-test/reads/answers/hydrogen-plain-2.txt), line 7 |
+| The issue's picture of one answer cut into 3 claims, 1 PROVED and 2 GUESS | the end of `python3 field-test/agent-debug/read_run.py marked-hydrogen-2` |
+| The first agent's steps at 5, 8, 13, 20 and 23 seconds, and 33 failures like ours: 7, 15 and 11 by run | `python3 field-test/agent-debug/read_run.py hydrogen-1`. A step's second is when it began |
+| Log lines 37, 38, 44, 48 and 49 of run 1 hold a failed call | `head -60 field-test/lines.jsonl \| grep -n reason \| cut -d: -f1` |
+| An answer cut off in 2 of 3 runs, at our own limit of 256 + 8,192 = 8,448 tokens | [7 commands](debug-from-logs.md#with-the-code-beside-the-log-give-your-agent-the-folder), after "2 more runs". The question lists 13 Kubernetes deployments: `grep 17f48308 field-test/questions.jsonl \| grep -o 'kind: Deployment' \| wc -l` |
+| That 8,192 checked on 10 short questions | [part-4-guesses.md](part-4-guesses.md), from [thinking-gemini-4-hydrogen.json](../results/thinking-gemini-4-hydrogen.json) |
+| With less thinking, 0 of 220 first calls to Gemini Hydrogen ran out of time, and 0 of 170 on the old gateway the same day | `python field-test/less_thinking.py`, from the 2 services' own lines. The new version also sends every request to Gemini Hydrogen first and streams its answers |
+| A 60-second limit could save 39 lost requests at most | The same 39 as in the row on the 79 first calls below: `python field-test/second_call.py` |
+| 10 runs on 5 failures: no cause marked PROVED without a line that shows it, 23 PROVED and 19 GUESS. By a strict count, 4 of the 10 | [Every mark, the key and the limits](../field-test/agent-debug/README.md#the-10-runs-on-5-failures). `python3 field-test/agent-debug/read_run.py` counts the marks. That each cited line holds was read by 2 agents of ours |
+| In the explanations above their marks, 5 of those 10 cite a wrong line | [Point 7 of the limits](../field-test/agent-debug/README.md#the-10-runs-on-5-failures) names each. `python3 field-test/agent-debug/read_run.py marks-3-hydrogen` prints one: it gives line 74 of the deploy script for the prices, which stand on line 82. `git show part-4:deploy/cloud-run.sh \| sed -n '74p;82p'` prints both |
+| What each of the first 12 runs gave as a cause, and whether as a fact | [what-we-wrote-down.md](../field-test/agent-debug/what-we-wrote-down.md), from the records beside it |
+| Of the 62: 33 ran out of time twice, 15 were turned away twice, 14 had one of each. The 33 took 174.9 to 177.8 seconds | [key-counts.txt](../field-test/key-counts.txt), and [key.jsonl](../field-test/key.jsonl), one row a request |
+| The 33 questions answered inside the limit in at least 1 of our 2 other runs, 26 in both; the middle answer 27.5 seconds, the slowest 82.3. One of them: no answer after 177.8 seconds, and 27.1 in another run | `python field-test/other_run.py`, its first lines |
+| 38 of the 62, and 17 of the 33, in 98 of the 661 lines, where Gemini Hydrogen took 27 ms a token against 12 elsewhere. 20 failed requests right after another one, against 6.5 by chance. Tokens against seconds on the first answers: 0.01 for Gemini Hydrogen, 0.75 for Gemini Neon | `python field-test/bursts.py`. The 2 stretches were picked after looking, and the tokens are worked out from each line's cost |
+| Of 546 first answers, 160 cut off by a limit of 45 seconds, 96 by 60, 40 by 70 and 7 by 80. When 79 first calls ran out of time, the other model answered 40 | `python field-test/shorter_limit.py` |
+| About half of the 96 lost with a 60-second limit | 96 × 39 / 79 is 47: when 79 first calls ran out of time, the other model failed on 39. An estimate, because those 79 were stopped at 90 seconds and these would be stopped at 60 |
+| After a failed first call to Gemini Neon, the fallback call to Gemini Hydrogen failed 6 times in 30, or 20%. Asked first, Gemini Hydrogen failed 85 times in 511, or 17% | `python field-test/second_call.py` |
+| 56 model calls ended on a 429 | The same script |
+| 79 first calls ran out of time. The other model didn't save 39 of those requests: 33 ran out of time again and 6 got a 429. By the model asked first, 57 of the 79 were Gemini Hydrogen's and 22 Gemini Neon's | The same script |
+| A call stopped by our limit of 90 seconds ran about 88: 87.5 to 88.9 in the 33 requests that ran out of time twice. At 20 seconds, about 18: 15.6 to 19.5 in 523 requests, 17.7 in the middle | `python field-test/close_guesses.py`, from our 661 lines and [the first screening's log](../results/build1-screening-1-log.jsonl). Each call's time is half of its request's |
+| The 33 questions asked once more on 2026-12-25: all answered by the first call, the middle one in 11.8 seconds, the slowest in 83.2, the deadlock question in 5.2 | The same script, from [the benchmark run](../field-test/benchmark-run/) |
+| A retry can reach 11 of the 62, 4, 6 and 1 by run. The longest a retried request can take is 152 seconds, and the slowest answer took 158 | `python field-test/reach.py` |
+| What the 12 reads put under "why" | `python field-test/reads/count_answers.py`, from [the 12 answers](../field-test/reads/answers/) and [our label for each wording](../field-test/reads/labels.json). It gives the table of [hand-count.txt](../field-test/hand-count.txt), counted by hand from [reads.jsonl](../field-test/reads/reads.jsonl). `python field-test/grade_reads.py field-test/reads/reads.jsonl` counts something else in 5 places, listed there |
+| The 2 reads in the app: 62 rows each, all 62 reasons marked GUESS, and what failed marked PROVED on 62 by Gemini Hydrogen and on 31 by Gemini Neon | `python field-test/app-read/count_rows.py`, from the 2 answers in [field-test/app-read/](../field-test/app-read/record.txt) |
+| $4.85 for the 18 reads by script: 4 and 2 in the 2 trials, then the 12 | The sum of `cost_usd` in the 3 files of [field-test/reads/](../field-test/reads/), each read's tokens at the prices we list |
+| 200 lines in our first copy of run 1's log, where the benchmark had sent 220 requests, and 7 of the 62 in the 20 it lacked | The 220 are in [questions.jsonl](../field-test/questions.jsonl), by run. The short copy is not here |
+| 111 tests with the third call, and 100 of them before it | `scripts/verify.sh`. For the 100, put Part 6's code under today's tests: `git checkout part-6 -- gateway`, then the same check, then `git checkout HEAD -- gateway` |
+| One run of the new code, on the evening of 2026-12-25: 220 requests, 220 answered, 1 of 221 model calls failed, and the third call never ran | `python -m measure.failed_calls field-test/benchmark-run/log.jsonl`, on the run's 220 lines as the gateway wrote them. The 221 are the 220 answers and the 1 that failed |
+| 87.4 of 112.9 seconds on the call that failed | The one line there with an entry in `errors`: `ms` and `latency_ms` |
+| $7.04 for that run | The sum of `cost_usd` in the same file |
+
+`builder-test-part-7/start.txt` and `field-test/reads/reads.jsonl` name commits of our own copy too, `081a8dc` and `09278d5` among them: none is in this repo. It holds Part 7 as one commit, so nothing here can show that the pass marks came before the reads, or the tests before the code: that order is our word. [What you can check of it](../field-test/README.md#what-came-first-and-what-you-can-check) has the 2 commands.
+
+That run's result is in [bench.json](../field-test/benchmark-run/bench.json), without the answers, whose place on our Mac is cut from the file. It names commit `f10746f`, the
+builder's own copy of the repo: `gateway/` there is the same as at the tag `part-7`. It is no before and after of the third call, which it never made, and we
+didn't run the old code that evening.
 
 ## Known deviations
 
@@ -186,10 +237,10 @@ Where this repo differs from what Part 4 ran, printed or advised, in one place (
 - **The failed prompt that is in no log.** The baseline lost 23 of 200 prompts. The log holds 22 of them, with the 44 model calls that
   failed behind them, and the 24 answers the fallback saved. The other prompt never reached Cloud Run.
 - **One number read from Cloud Run's logs has no file here:** the one instance that served all 140 requests of the cache test.
-- **The gateway does not wait and retry after a 429.** Its only answer to a 429 is the other model, at
-  the same global endpoint, so when Google's shared capacity runs short both calls can fail, as both
-  calls of the baseline's 20th eval case did. Part 4's issue advises your own gateway to retry a 429
-  after a short wait that doubles with each try; this gateway does not.
+- **The gateway waits once after 2 refusals, and its wait doesn't grow.** Up to Part 6 its only answer to a 429 was the other model, at
+  the same global endpoint, so when Google's shared capacity ran short both calls could fail, as both
+  calls of the baseline's 20th eval case did. Since Part 7, when both are turned away within 60 seconds, it waits 2 seconds and calls the
+  chosen model once more. The wait is the same for every request, with no random part, and no `Retry-After` header from Google is read. Part 4's issue advises your own gateway to retry a 429 after a short wait that doubles with each try.
   [examples/wait_and_retry.py](../examples/wait_and_retry.py) is that advice as a file to copy.
 - **The gateway takes one model in both places, and then gets the cost wrong.** With `FAST_MODEL` and `STRONG_MODEL` the same, it prices
   every answer at the `STRONG_` prices, and its fallback asks the model that just failed. The code is as Part 4 measured it, so
@@ -199,5 +250,6 @@ Where this repo differs from what Part 4 ran, printed or advised, in one place (
 - **The gateway's clock misses a queue.** An instance takes up to 80 requests at once and works on 40 at a time, and
   `latency_ms` starts when the work does. With 80 at once, half of them wait for a whole model call that `latency_ms` never shows.
   The baseline sent 5 at once, so it met no queue. SPEC.md, section 4, asks for the time since the request arrived.
-- **The log says which calls failed, and not how long each call took or how many tokens it used.** So the log alone can't give the
-  time a model needs, or split a cost into thinking and answer.
+- **The log says how long each failed call ran, since Part 7, and not how many tokens a call used.** So the log alone can't
+  split a cost into thinking and answer. The call that answered has no time of its own either: `latency_ms` is the whole request's. The line also holds no time of day, which Cloud Logging adds and a laptop's log lacks, and no size: not the
+  prompt's length, `max_tokens` or `quality`. So a guess such as "the prompt was too long" can't be tested from it.

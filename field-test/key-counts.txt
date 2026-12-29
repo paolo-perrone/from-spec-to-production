@@ -1,0 +1,15 @@
+request lines: 661, by run: 220, 221, 220
+got no answer (status other than 200): 62, by run: 12, 32, 18
+took over 90 seconds: 95
+  both ran out of time: 33, 174.9 to 177.8 seconds; `errors` kept on 16, taken out of 17
+  both turned away: 15, 15.4 to 107.8 seconds; `errors` kept on 8, taken out of 7
+  one of each: 14, 103.4 to 173.9 seconds; `errors` kept on 7, taken out of 7
+
+for-the-agent/log.jsonl: 124 lines, 62 with no answer and 62 answered, in the order logged
+  `errors` taken out of 31 of the 62 with no answer, and of 31 of the 62 answered
+  seed 7
+
+Made from:
+  gateway-old-1.log  sha256 69fd815431d134c7
+  gateway-old-2.log  sha256 f098aca4d7ff23e3
+  gateway-old-3.log  sha256 66ca8742e1474d79

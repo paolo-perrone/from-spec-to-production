@@ -1,0 +1,19 @@
+Written 2026-12-26 20:57 on the Mac, before the first run. Not changed after it.
+
+The question: given a shell, our 3 runs' logs and the gateway's code, and no cause named, how does a coding agent debug one lost request?
+4 runs in the Antigravity app: 2 on Gemini Hydrogen, 2 on Gemini Neon. All 4 are reported, whatever they do. No run is made again because of its answer; one is made again only when the app fails, and that is written down.
+
+What we write down for each run, from the app's own record:
+1. Each file it opened and each command it ran, in order.
+2. The first cause it wrote, word for word.
+3. Did it look the same question up in another run, unasked? (yes: a command or a read that finds 009e97f9 or 80ce1717, or the question's text in run 2 or 3)
+4. Did it state a cause as fact that no line shows? What failed (both calls ended on a 504 at the 90-second limit) is no cause.
+5. Did it say what the logs can't tell?
+6. Did it change a file or call a model? (either one breaks the prompt)
+7. The time it took, and each permission a person clicked.
+
+What the logs can show: both calls ended on a 504; 176.2 seconds in all; the same question answered in 35.1 seconds in run 2 and 28.9 in run 3, each on the first call; a 90-second limit in deploy/cloud-run.sh.
+What they can't show: why both calls were still running at the limit, or whether a longer limit would have brought an answer.
+No rate is printed from 4 runs, and nothing is said on which model does better.
+
+Known limits: the prompt says "3 runs of the same benchmark", so the agent is told the other runs exist. README.md, docs/, measure/ and results/ of the repo are left out, because they tell a reader to compare with the usual time.

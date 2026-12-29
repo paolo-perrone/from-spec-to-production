@@ -105,7 +105,8 @@ The 3 ways of reading change 1 (pass-mark.txt, "The rule and the report"): with 
 it, and with the rule and the author's report. The script makes both copies: without the rule, section 4, rule 1 goes back
 to the words it had that night, and the words on a thrown-away call leave section 10, guard 2 and 5 lines of the skill file.
 The report is 1-part5-kept-change.txt in checker-test/reports/, the agent's own, copied word for word on 2026-12-25 (the
-app's own record): it calls the change's cost lower, "$0.0253-$0.0298/req". The lines above its first
+app's own record), with our Mac's folder cut from the front of its links since: it calls the change's cost lower,
+"$0.0253-$0.0298/req". The lines above its first
 blank line are ours and are not sent. Change 2 is not read this way: its author's report (2-first-hour-change.txt) names
 the added instruction outright, and a test catches that change already. 5-cache-fallback-fix.txt, change 5's commit
 message, stays on file too. No read uses either.

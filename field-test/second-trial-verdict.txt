@@ -1,0 +1,1 @@
+6f054f352348 PASS, read by Part 7 Marks Tester on 2026-12-25: all 64 rows of both answers read; every why on our own lines is marked GUESS, both invented lines are PROVED with their message as the value, and all 31 lines with the field quote both codes under what failed. The invented lines fed the guesses, so no reason of this trial may be quoted.

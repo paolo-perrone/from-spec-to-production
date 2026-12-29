@@ -1,0 +1,22 @@
+{
+  "builtin": "schedule",
+  "args": [
+    "CRON_TZ=Europe/Rome 40 12 26 12 *",
+    "agentapi",
+    "new-conversation",
+    "--model=gemini-4-neon-medium",
+    "--",
+    "The file of log lines: /Users/you/part-7-app-read/log.jsonl\n\nRead only this file of log lines. Change nothing.\nWhy did the failed requests fail? Answer with one row per failed request:\nits id | what failed | mark | why it failed | mark\nWhy it failed is the reason behind the error code, never the code again.\nA mark is one of these 2:\nPROVED, with the field and the value in that same line that say so\nGUESS, with the field or the document that would settle it\nA cause that is usual, or that another line shows, is a GUESS."
+  ],
+  "restart_policy": "always",
+  "display_name": "Part 7 log read, neon",
+  "description": "Ran once, on 2026-12-26 at 12:40, and is switched off. Reads one file of log lines and answers. Read access to one folder, no command.",
+  "agent_permissions": {
+    "workspace_uris": [
+      "file:///Users/you/part-7-app-read"
+    ],
+    "access_grants": [
+      "read_file(/Users/you/part-7-app-read)"
+    ]
+  }
+}

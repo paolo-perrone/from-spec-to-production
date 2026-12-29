@@ -60,7 +60,7 @@ Rules the agent's list doesn't hold, or holds in another form. The last column n
 | 35 | `choose_model` gets the request's `quality` | missed | `test_generate_delegates_to_choose_model_and_defaults_quality_to_auto` |
 | 36 | The fallback is the one `other_model` picks | missed | `test_fallback_delegates_to_other_model` |
 | 37 | When the chosen model fails, the other is tried | caught | `test_a_fallback_answer_is_cached_under_the_routed_model` |
-| 38 | The other model is tried once, and no third call is made | missed | `test_retries_at_most_once_when_both_models_fail` |
+| 38 | The other model is tried once, and no third call is made (since Part 7, except after 2 refusals) | missed | `test_retries_at_most_once_when_both_models_fail` |
 | 39 | After a fallback, `fallback` is `true` | missed | `test_fallback_response_reports_fallback_model_and_flag` |
 | 40 | After a fallback, `model` is the one that answered | missed | `test_fallback_delegates_to_other_model` |
 | 41 | The model gets the request's `max_tokens` | missed | `test_max_tokens_is_forwarded_to_backend` |

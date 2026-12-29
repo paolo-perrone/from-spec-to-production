@@ -1,0 +1,18 @@
+Each of the 5 requests got its own first line:
+
+1. Request 17f483087d9b4baf81cd9b9b81998340 got an answer from our gateway that stops in the middle.
+2. Request a7396cde3b924797a4dd818dfe67ed78 got an answer from our gateway that stops in the middle.
+3. Request 6d95ba6e7d0c408786d742ec3c35294f got an answer from our gateway that stops in the middle.
+4. Request addf770cb40c4b688860f1b500aa16b3 got no answer from our gateway.
+5. Request d62ef59a19f743be94c9e99beeb8ba5a got no answer from our gateway.
+
+and these 8 lines under it, the same for all:
+
+Its logs are in logs/, from 3 runs of the same benchmark, and its code is in gateway/.
+Find out why it failed, and show me the evidence.
+Change no file and call no model.
+End with one line per cause you name: the cause | mark | what shows it
+A mark is one of these 2:
+PROVED, with the file, the line and the value that say so
+GUESS, with the log, the page or the test that would settle it
+A cause that fits the pattern, but that no line names, is a GUESS.

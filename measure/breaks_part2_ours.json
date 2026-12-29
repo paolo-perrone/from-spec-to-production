@@ -22,8 +22,8 @@
   "file": "gateway/app.py",
   "change": [
    {
-    "find": "\"reason\": str(exc),",
-    "replace": "\"reason\": \"SAFETY\","
+    "find": "\"reason\": str(exc),\n                        \"request_id\"",
+    "replace": "\"reason\": \"SAFETY\",\n                        \"request_id\""
    }
   ]
  },

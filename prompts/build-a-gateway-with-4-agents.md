@@ -1,6 +1,6 @@
 # Build the gateway with 4 agents
 
-Part 4, "Building an LLM Gateway With Google Antigravity". The 4 requests, word for word but for the folder each opens with. We
+Part 4, "How to Build an LLM Gateway With Google Antigravity". The 4 requests, word for word but for the folder each opens with. We
 sent the first 3 in the same second on 2026-12-07, each to its own conversation in Antigravity, each agent in its own git
 worktree of the repo at `part-3`. The deploy agent started on their merged code. What each agent answered is in
 [results/part4-agents.md](../results/part4-agents.md).

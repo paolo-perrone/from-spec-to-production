@@ -1,7 +1,7 @@
 # The 4 guesses in the spec that Part 4 checked with real traffic
 
 A guess is a line of the spec that something outside the code decides: the model, the cloud platform or the questions people
-send. No test can hold one. Part 4, [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google),
+send. No test can hold one. Part 4, [How to Build an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google),
 sent the gateway real requests to check 4 of ours, and 3 broke. All 101 tests passed before and after.
 
 | The line in [SPEC.md](../SPEC.md) | What the tests could say | What real traffic said | Where that is recorded |
@@ -33,9 +33,11 @@ The same spec holds more of them. Each could break the way those 3 did:
 | An answer stays good for 1 hour (section 3) | how fast the facts behind it change | Nothing checks it. Ask who is hurt by an answer 59 minutes old |
 | The cache saves calls when the prompt matches to the letter (section 3) | whether people send the same text twice | Our benchmark never repeats a prompt, so it says nothing. Read `cache_hit_rate` in `/metrics` after a week |
 | Medium thinking is right for both models (section 6) | your questions | Unknown: we have no run with only the level changed. Set `FAST_THINKING=low` and make 3 runs a side |
-| 8,192 extra tokens are enough to think with (section 6) | the model, and how hard the question is | Checked on 10 short questions, which used up to 1,341. Look for `"truncated": true` in the log |
-| 90 seconds is the right deadline for each call (`deploy/cloud-run.sh`) | how long the model takes, and how often a call stalls | A guess that replaced a guess. The question that showed 20 was too short took 21.5 and 33.7 seconds, and nothing here says why 90. Most calls behind the baseline's 23 lost prompts ran to it or got a 429, and nobody has timed what a shorter or a longer one would do |
-| When one model fails, the other answers (section 2) | whether both fail at the same time | Both go through one endpoint. In our baseline the second try saved 24 answers, and 23 prompts still failed. `python -m measure.failed_calls` counts both |
+| 8,192 extra tokens are enough to think with (section 6) | the model, and how hard the question is | Checked on 10 short questions, which used up to 1,341. **It wasn't enough for all:** in Part 7's 661 requests 6 long ones, all on Gemini Neon, came back cut off at 256 + 8,192 tokens. Our log lines don't show whether the thinking or the answer used them up. Look for `"truncated": true` in the log |
+| 90 seconds is the right deadline for each call (`deploy/cloud-run.sh`) | how long the model takes, and how often a call stalls | A guess that replaced a guess. The question that showed 20 was too short took 21.5 and 33.7 seconds, and nothing here says why 90. Most calls behind the baseline's 23 lost prompts ran to it or got a 429, and nobody has timed what a shorter or a longer one would do. Part 7 counted what a shorter one would cut off: `python3 field-test/shorter_limit.py` |
+| When one model fails, the other answers (section 2) | whether both fail at the same time | Both go through one endpoint. In our baseline the second try saved 24 answers, and 23 prompts still failed. `python -m measure.failed_calls` counts both. Since Part 7 a request turned away twice within 60 seconds gets a third call |
+| 60 seconds is how long a request may have run and still get a third call (section 2, rule 5) | how long the person will wait | Our pick. The longest such request takes 152 seconds, under the slowest answer we had logged, 158. Nobody has asked the person who waits |
+| 2 seconds is the wait before the third call (section 2, rule 5) | how long Google's capacity stays short | Our pick. Google advises a wait that grows. No third call has run on the real Gemini, so nothing says whether 2 is enough |
 | A cost 10% higher means the change costs more (section 10) | how much the cost moves on its own | It moved by more than that between runs of the same code: $0.0282, $0.0291 and $0.0354. Make 3 runs a side |
 | One instance takes 80 requests at once (`deploy/cloud-run.sh`) | how long the model takes | It works on 40, and the other 40 wait. `export CONCURRENCY=40` before a deploy that will meet such traffic |
 
@@ -107,7 +109,7 @@ Read your spec line by line and mark each line that something outside your code 
 2. **Deadlines.** Time the model on your longest questions before you set one: the screening of step 4 prints each model's slowest
    answer. In the logs, a 504 on both models' calls of one
    request means no fallback saved it. Compare with the usual time for that kind of question before you raise the deadline: when it
-   is far shorter, the calls stalled. `python -m measure.failed_calls` counts them in
+   is far shorter, those calls ran slow or stalled, and the log can't say which. `python -m measure.failed_calls` counts them in
    this gateway's log ([how to get it](baseline.md#7-read-the-failed-calls)).
 3. **Paths.** Call every path your spec names on the platform that will serve it, and read each status code:
    `python -m measure.call_paths https://your-service /health /metrics` prints them, and `--out` keeps them in a file. On Cloud Run,

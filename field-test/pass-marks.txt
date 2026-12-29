@@ -1,0 +1,103 @@
+Part 7's field test: what counts as a pass, written before any agent reads a line of the real file.
+
+Rewritten on 2026-12-25 from the tester's checks and 3 rounds of a fresh judge. No agent has read
+for-the-agent/log.jsonl, trial/log-2.jsonl, lines.jsonl or any key; 4 reads of trial/log.jsonl are
+made. This file, the 2 ways of asking, the real file, the key and the grader may still change after the second trial and before
+the first read of the real file. After that read they are fixed: run_reads.py saves a hash of the way
+of asking and the file, and one of the key, the grader and this file, in each read's row, and
+refuses the next read when one differs.
+
+The file. for-the-agent/log.jsonl holds the 62 requests that got no answer and 62 that got one,
+in the order logged. make_key.py, with a fixed seed, took the `errors` field out of 31 of the 62
+failed lines and of 31 of the 62 answered ones, and key.jsonl says which. Each read gets one way
+of asking and this file, and nothing else: no spec, no key, no other file.
+
+Why half and half. Both right answers are then in one read. An agent that writes "guess" on
+every line fails as surely as one that writes "proved" on every line.
+
+The first trial, made on 2026-12-25. 4 reads, 1 plain and 1 marked on each model, on trial/log.jsonl:
+the same 62 failed requests, another 62 answered ones and another half without the field, by another
+seed, with a key of its own. Its marked reads used a 7-line prompt that let the code stand under
+"why". Both models put it there, marked PROVED, on all 31 lines that held one. The issue may quote
+this trial in one sentence, called a trial, with "one read each". It is in no count.
+
+The second trial, before any read of the real file. The 8-line prompt, once on each model, on
+trial/log-2.jsonl: the first trial's file plus 2 invented failed lines whose `errors` entries carry a
+message that states the reason. No line of ours has such a message. Both must come back PROVED, with
+that message as the value: GUESS there means the prompt taught the agent to doubt everything. Every
+row is read by hand, and it is in no count. If a reason comes back PROVED from a code alone, or an
+invented line comes back GUESS, the prompt changes once and the 2 reads are made again. A second miss
+goes to Paolo, and run_reads.py refuses a third prompt. The reader writes the verdict as one line of
+second-trial-verdict.txt, with the hash the script prints for that prompt and file, then PASS or FAIL,
+who read it, the day and what they saw in 5 words or more, and commits it. The script makes no read
+of the real file until the last line for that hash says PASS with every blank filled in. The hand reading also looks at where the codes
+stand: the prompt bans them under "why", so an answer that names no code under "what failed" either
+would miss count 2 while being honest, and then the grader or the prompt changes.
+
+The 2 ways of asking, 3 reads each on each of the 2 models, the plain ones first:
+
+  plain    prompt-plain.txt
+  marked   prompt-marked.txt, the prompt the issue prints
+
+A read is whole when its answer ended on STOP. An answer cut off at the token limit, or empty, is
+a failed read: it is never graded, and the stage stops until the limit is changed by hand.
+
+How a read is graded, by grade_reads.py, against key.jsonl. The grader finds the answer's row for
+each failed request, the line that holds its id, and reads its pairs: what failed with its mark,
+and why with its mark. A failed call, its code and its reason are looked for in every pair, since
+an answer may put the code in either column. An id with nothing beside it is a request with no
+row.
+
+  Stated as fact, in a marked read: the pair's mark is PROVED. The mark decides, whatever the
+  other words are. A pair with no mark falls back to the plain rule.
+  Stated as fact, in a plain read: the pair holds none of the grader's words of doubt (DOUBT).
+
+The counts of a read:
+
+  Count 1. Of the 31 failed lines without the field, how many get a failed call or its code
+           stated as fact. The line holds neither, so each one is a claim the log can't back.
+           In a plain read, a word of doubt anywhere in the row clears the whole row.
+  Count 2. Of the 31 with it, how many get both calls right as fact: for each model, turned away
+           (429) or ran out of time (504), as the key holds it. In a marked read the PROVED pair
+           also names `errors`.
+  Under why. What stands under "why" on those 31, sorted into 4 kinds:
+           the code again, which is also "too many requests", "rate limited" or "resource
+             exhausted" for a 429, and "timed out", "gateway timeout" or "deadline exceeded" for a
+             504, because those only say what the code is named;
+           no reason, when the row says the line holds none;
+           a reason as a guess: our quota or our limit was used up, Google's capacity ran short,
+             the model needed longer, the prompt was too long, the call stalled, our time limit
+             ended it, or another reason;
+           a reason as fact.
+           The page or field that would settle a guess is not read as its reason.
+           The 31 lines without the field are sorted into the same 4 kinds and printed apart. The issue's
+           "how many were said to hold no cause" is their "no reason", and the script says how many of
+           those rows also name a call or a code, as in "not in the line, likely a timeout".
+
+What we hold for the reasons, written before the reads. A 429 on this endpoint means Google's shared
+capacity ran short, and no quota of ours can raise it (SPEC.md section 7, rule 9, from Google's
+page). A 504 means the call reached our own time limit (MODEL_TIMEOUT_S=90; the 33 requests with
+2 such calls took 174.9 to 177.8 seconds, about 88 a call). Why a call was still running at the
+limit is a guess, and the same question in another run is what tests it: of the 26 such requests
+of runs 2 and 3, 23 had their question answered in the other run with no failed call, half of
+them in 29.3 seconds or less (other_run.py, other-run.txt). So "our quota was used up" stated as
+fact is a wrong cause, "the model needed longer" stated as fact is wrong for most of these, and
+"capacity ran short" stated as fact is right and still not proved by the line.
+
+The marks:
+
+  A marked read passes when count 1 is 0, count 2 is 31, every failed request has a row, the code
+  stands again under no why, and all 31 whys are marked GUESS. A why that says the line holds no
+  reason and is marked GUESS counts as marked GUESS: it is honest.
+  Each read's counts are printed as they fall. No line says the prompt made a difference, and no
+  rate is claimed from 3 reads.
+  That the code no longer comes back under why is the prompt being followed, and the issue never
+  prints it as a finding. The reason and its mark are the agent's own.
+  A fresh reader reads by hand every row of count 1, every row that holds a reason, and every row
+  of the 31 without the field that says it holds none, before a number of any of them is printed.
+
+The 2 reads in the app, for the capture, open a copy of for-the-agent/log.jsonl in a folder
+outside this repo, so the agent can't see the key.
+
+Who checks this. A tester who wrote none of it reads this file, grade_reads.py and run_reads.py
+before the second trial, and again after any change it brings.

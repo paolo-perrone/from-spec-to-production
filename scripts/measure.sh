@@ -43,7 +43,7 @@ py="$PWD/.venv/bin/python"; [ -x "$py" ] || py=python3
 # them; a change to the gateway's code that overrides them shows in the try's diff in log.jsonl.
 export FAST_MODEL=gemini-4-hydrogen STRONG_MODEL=gemini-4-neon MODEL_TIMEOUT_S=90
 export FAST_PRICE_IN=1.5 FAST_PRICE_OUT=7.5 STRONG_PRICE_IN=3 STRONG_PRICE_OUT=15
-unset FAST_THINKING STRONG_THINKING THINKING_ALLOWANCE_TOKENS AUTO_STRONG_ABOVE_TOKENS CACHE_TTL_SECONDS  # the defaults
+unset FAST_THINKING STRONG_THINKING THINKING_ALLOWANCE_TOKENS AUTO_STRONG_ABOVE_TOKENS CACHE_TTL_SECONDS RETRY_WITHIN_S RETRY_WAIT_S  # the defaults
 export PYTHONPYCACHEPREFIX=/dev/null               # Python runs the source files, never bytecode left in a __pycache__
 
 mkdir -p "$here/${1:-runs}"

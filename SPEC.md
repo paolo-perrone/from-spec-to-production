@@ -56,7 +56,14 @@ gateway (`deploy/cloud-run.sh`), a call reads whichever instance answers it, as 
 5. When the chosen model fails, the gateway retries once on the other model and sets `fallback: true`. It may
    also start the other model's call before the chosen one fails, after a wait the code derives from
    `model_timeout_s`, and return whichever answers first; `fallback` is `true` whenever the answer returned is
-   the other model's. A request makes 2 model calls at most. When both fail, it returns 502.
+   the other model's. When both of those calls fail with a `BackendError` whose message is `ClientError 429`,
+   and less than `retry_within_s` seconds have passed since the request arrived, the gateway waits `retry_wait_s`
+   seconds on the `sleep` the app is given (`create_app(backend, config, clock, sleep)`, `time.sleep` by default)
+   and calls the chosen model once more. An answer from that third call is the chosen model's, so `fallback` is
+   `false`. No other failure is tried again: a call that ran out of time is not. A request makes 3 model calls
+   at most. When every call fails, it returns 502. Both figures are picks, read from the log lines of 2026-12-16:
+   of 62 requests with no answer, 15 had both calls turned away, 11 of them inside 60 seconds, and
+   60 + 2 + 90 seconds stays under the slowest answer of that day.
 
 ## 3. Cache (`gateway/cache.py`)
 
@@ -97,9 +104,10 @@ each agent replaces the inside of one file without touching `app.py`.
    `model_version`, the model that actually answered as the API reports it. The prompt never appears
    in a log. The `gateway` logger writes each line to stdout, where Cloud Run hands it to Cloud
    Logging as a structured entry.
-5. `severity` is `INFO` for a clean answer, `WARNING` when the answer needed a fallback or was
+5. `severity` is `INFO` for a clean answer, `WARNING` when the answer needed a fallback or a third call, or was
    blocked, and `ERROR` for a 502, so Cloud Logging can filter on it. `errors` lists every failed model call of the
-   request as `{"model": ..., "reason": ...}`, empty when none failed. This is what an agent debugs
+   request as `{"model": ..., "reason": ..., "ms": ...}`, empty when none failed. `ms` is how long that call ran,
+   on the clock the app is given, as a whole number. This is what an agent debugs
    from. A reason is the `BackendError` message, which never carries the client's text (section 7,
    rule 8), or, for any other error, its class name.
 6. An incoming `X-Request-ID` header is echoed back in the response header and body when it is 1 to 64
@@ -140,14 +148,15 @@ thinking, drops it.
 ## 6. Config (`gateway/config.py`)
 
 `GatewayConfig` holds the two model names, each model's prices, `auto_strong_above_tokens`,
-`cache_ttl_seconds`, `model_timeout_s` (default 20, and 90 on Cloud Run), `fast_thinking` and `strong_thinking` (default
+`cache_ttl_seconds`, `model_timeout_s` (default 20, and 90 on Cloud Run), `retry_within_s` (default 60) and
+`retry_wait_s` (default 2), `fast_thinking` and `strong_thinking` (default
 `"medium"`) and `thinking_allowance_tokens` (default 8,192). `from_env(env)` builds it from:
 
 | variable | required | meaning |
 |---|---|---|
 | `FAST_MODEL`, `STRONG_MODEL` | yes | the two Gemini model ids (`STRONG_*` and `strong_*` name the smart model), current ones from Gemini Enterprise Agent Platform's model versions page, never a retired name |
 | `FAST_PRICE_IN`, `FAST_PRICE_OUT`, `STRONG_PRICE_IN`, `STRONG_PRICE_OUT` | yes | USD per million tokens |
-| `AUTO_STRONG_ABOVE_TOKENS`, `CACHE_TTL_SECONDS`, `MODEL_TIMEOUT_S` | no | override the defaults |
+| `AUTO_STRONG_ABOVE_TOKENS`, `CACHE_TTL_SECONDS`, `MODEL_TIMEOUT_S`, `RETRY_WITHIN_S`, `RETRY_WAIT_S` | no | override the defaults |
 | `FAST_THINKING`, `STRONG_THINKING`, `THINKING_ALLOWANCE_TOKENS` | no | override the thinking level per model (`low`, `medium` or `high`) and the allowance |
 
 A missing required variable raises `ConfigError` naming the variable, so a bad deploy fails at start,
@@ -203,8 +212,8 @@ client.
    `BackendError("empty_response")` (rule 8) and one with text is a 200.
 6. The finish reason is passed through on the `Completion`; `MAX_TOKENS` sets `truncated: true`.
 7. The backend sets no SDK retries. With no retry options the SDK never retries an HTTP error
-   (`retry_args` in google-genai 3.9.0, re-read 2026-12-17), so the gateway's one fallback is the only
-   retry and a request makes at most two model calls. `main.py` still passes
+   (`retry_args` in google-genai 3.9.0, re-read 2026-12-17), so the only retries are the gateway's own, the
+   fallback and the third call of section 2, rule 5, and a request makes at most three model calls. `main.py` still passes
    `HttpRetryOptions(attempts=1)` to the client, so the rule is written down: an empty
    `HttpRetryOptions()` turns on 5 attempts per model
    (`_RETRY_ATTEMPTS` in 3.9.0), and with the fallback that is up to 10 model calls per request.
@@ -405,10 +414,10 @@ issue gives it.
 | issue | builds | tests that turn green |
 |---|---|---|
 | Part 1: What is Spec-Driven Development? | this spec, the failing tests, `scripts/verify.sh` | none |
-| Part 2: Make Coding Agents Prove Their Work | `gateway/app.py`: endpoints, validation, the 502, cost, metrics, logs and request ids; placeholder `routing.py` and `cache.py` | `test_core.py` |
+| Part 2: How to Make Coding Agents Prove Their Work | `gateway/app.py`: endpoints, validation, the 502, cost, metrics, logs and request ids; placeholder `routing.py` and `cache.py` | `test_core.py` |
 | Part 3: How to Run Coding Agents in Parallel | `routing.py`, `cache.py`, `evals.py`, one agent each | `test_routing.py`, `test_cache.py`, `test_evals.py`, and `test_observability.py`, Part 2's code, 3 of whose 14 tests need the routing and the cache |
-| Part 4: Building an LLM Gateway With Google Antigravity | `config.from_env`, `gemini.py`, `main.py`, `bench.py`, the 200 prompts, the 20 screened eval cases, the Dockerfile, the Cloud Run deploy, the baseline run | `test_config.py`, `test_gemini.py`, `test_bench.py` |
+| Part 4: How to Build an LLM Gateway With Google Antigravity | `config.from_env`, `gemini.py`, `main.py`, `bench.py`, the 200 prompts, the 20 screened eval cases, the Dockerfile, the Cloud Run deploy, the baseline run | `test_config.py`, `test_gemini.py`, `test_bench.py` |
 | Part 5: How to Run a Coding Agent Overnight | `scripts/decide.py`, `scripts/measure.sh`, `tests/test_prompt_only.py`, the benchmark's `--client-clock` and `--answers`, `measure.side_by_side`; the night's change, not merged: with every call counted, an answer costs an estimated 11 to 17% more, over the 10% limit | `test_prompt_only.py`, and all stay green |
 | Part 6: How to Test an AI Code Reviewer With Google Antigravity | the checker's skill file in `.agents/skills/` and its test, `starter/checker/`, a checker of 8 lines for any service, and `GET /health` in place of `/healthz`. Beside what the issue teaches: a planner's and a builder's skill files with their tests, the rules all 3 share in `AGENTS.md`, and 2 scheduled shifts by day; the first shift's 2 tickets came back with no change, and the second shift's change is not merged: the checker passed it, and our own runs then found 3 faults in it | the health test in `test_core.py`, changed by hand to ask for `/health`, and all stay green |
-| Part 7: How a Coding Agent Debugs From Logs | the fix for one failure found in the gateway's logs, plus a test that would have caught it | all, and the new one |
-| Part 8: A Month of Agentic Coding, Scored | the month's numbers, read from `results/` | none |
+| Part 7: How to Debug From Logs With a Coding Agent | a third call when Google turns both calls away in the first 60 seconds (section 2, rule 5), the time each failed call ran in the log line, `docs/debug-from-logs.md` with its 2 prompts, and the record of 22 runs in which an agent debugged one failed request, in `field-test/agent-debug/` | `test_retry.py`, and one test each in `test_observability.py` and `test_gemini.py`, changed by hand; all stay green |
+| Part 8: How to Score a Month of Agentic Coding | the month's numbers, read from `results/` | none |

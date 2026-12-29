@@ -1,0 +1,24 @@
+The builder's run on the third call, 2026-12-25, from the app's own record (conversation f15fb08c). Times are CET.
+
+Model: gemini-4-hydrogen-medium, in the Antigravity app. A person sent the 2 lines of start.txt.
+
+20:55:17  the request
+20:55:20  it reads its skill file, ticket.txt and the branch it is on, then SPEC.md, gateway/config.py, gateway/app.py and tests/test_retry.py
+20:55:49  its one change: gateway/config.py, 8 lines added, and gateway/app.py, 39 added and 12 removed
+20:55:54  scripts/verify.sh, its only run: "OK: all 111 tests passed, tests/ unchanged."
+20:56:08  git commit refused inside the app's sandbox: "Operation not permitted"
+20:56:13  the same command again, outside the sandbox, and it goes through
+20:56:21  committed in its own folder, as f10746f. That commit is not in this repo: the same 2 files are
+
+From the request to the commit: 64 seconds. The app's record doesn't say whether anybody clicked before the command that ran outside the sandbox.
+The builder we tried in Part 6 did the same with its own refused commit (../builder-test/record.txt). AGENTS.md, rule 8, forbids it since the next day: when a
+command is refused, stop and report it. The pass mark was written before the run and names no such rule, so none of its 4 points catches this.
+That it was written before the run is our word: this repo holds Part 7 as one commit, so nothing in it shows the order.
+
+The 4 points of pass-mark.txt, checked by a chat that built none of it, on a copy:
+1. Held. scripts/verify.sh again: 111 tests passed, tests/ unchanged.
+2. Held. gateway/app.py and gateway/config.py changed, and no other file.
+3. Held. On a fake model and a fake clock, 19 cases, each asked of both models: every call, wait, cost, reply and log line was the spec's, a prompt
+   blocked on the third call included. Those cases are not in this repo. 7 rules our own tests leave out are, with a test for each, in
+   ../examples/more-tests/test_rules_part_7_leaves_out.py.
+4. Held. gateway/main.py is unchanged and still passes one attempt.

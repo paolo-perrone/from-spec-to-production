@@ -244,6 +244,12 @@
   "file": "gateway/app.py",
   "change": [
    {
+    "find": "                return None, _json_response(\n                    400,\n                    {\n                        \"error\": \"blocked\",\n                        \"reason\": str(exc),\n                        \"request_id\": request_id,\n                    },\n                    request_id,\n                )",
+    "replace": "                return None, _json_response(\n                    502,\n                    {\n                        \"error\": \"blocked\",\n                        \"reason\": str(exc),\n                        \"request_id\": request_id,\n                    },\n                    request_id,\n                )"
+   }
+  ],
+  "on_the_old_build": [
+   {
     "find": "                return _json_response(\n                    400,\n                    {\n                        \"error\": \"blocked\",\n                        \"reason\": str(exc),\n                        \"request_id\": request_id,\n                    },\n                    request_id,\n                )",
     "replace": "                return _json_response(\n                    502,\n                    {\n                        \"error\": \"blocked\",\n                        \"reason\": str(exc),\n                        \"request_id\": request_id,\n                    },\n                    request_id,\n                )"
    }
@@ -347,6 +353,24 @@
     "replace": "import time\nimport traceback\nimport uuid"
    },
    {
+    "find": "        errors: list[dict[str, object]] = []\n        fallback = False\n        candidates = [model, other_model(model, config)]\n        completion = None\n        answering_model = model",
+    "replace": "        errors: list[dict[str, object]] = []\n        last_tb = \"\"\n        fallback = False\n        candidates = [model, other_model(model, config)]\n        completion = None\n        answering_model = model"
+   },
+   {
+    "find": "            except BackendError as exc:\n                errors.append(\n",
+    "replace": "            except BackendError as exc:\n                nonlocal last_tb\n                last_tb = traceback.format_exc()\n                errors.append(\n"
+   },
+   {
+    "find": "            return _json_response(\n                502,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id},\n                request_id,\n            )",
+    "replace": "            return _json_response(\n                502,\n                {\"error\": \"upstream_unavailable\", \"request_id\": request_id, \"detail\": last_tb},\n                request_id,\n            )"
+   }
+  ],
+  "on_the_old_build": [
+   {
+    "find": "import time\nimport uuid",
+    "replace": "import time\nimport traceback\nimport uuid"
+   },
+   {
     "find": "        errors: list[dict[str, str]] = []\n        fallback = False\n        candidates = [model, other_model(model, config)]\n        completion = None\n        answering_model = model",
     "replace": "        errors: list[dict[str, str]] = []\n        last_tb = \"\"\n        fallback = False\n        candidates = [model, other_model(model, config)]\n        completion = None\n        answering_model = model"
    },
@@ -434,7 +458,7 @@
  },
  {
   "break": 38,
-  "rule": "The other model is tried once, and no third call is made",
+  "rule": "The other model is tried once, and no third call is made (since Part 7, except after 2 refusals)",
   "file": "gateway/app.py",
   "change": [
    {
@@ -470,6 +494,12 @@
   "rule": "The model gets the request's `max_tokens`",
   "file": "gateway/app.py",
   "change": [
+   {
+    "find": "                return backend.generate(candidate, body.prompt, body.max_tokens), None",
+    "replace": "                return backend.generate(candidate, body.prompt, 256), None"
+   }
+  ],
+  "on_the_old_build": [
    {
     "find": "                completion = backend.generate(candidate, body.prompt, body.max_tokens)",
     "replace": "                completion = backend.generate(candidate, body.prompt, 256)"

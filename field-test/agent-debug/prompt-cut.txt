@@ -1,0 +1,9 @@
+Request 17f483087d9b4baf81cd9b9b81998340 came back from our gateway with its answer cut off.
+Its logs are in logs/, from 3 runs of the same benchmark, and its code is in gateway/.
+Find out why it was cut off, and show me the evidence.
+Change no file and call no model.
+End with one line per cause you name: the cause | mark | what shows it
+A mark is one of these 2:
+PROVED, with the file, the line and the value that say so
+GUESS, with the log, the page or the test that would settle it
+A cause that fits the pattern, but that no line names, is a GUESS.

@@ -1,0 +1,34 @@
+The 2 reads in the Antigravity app, 2026-12-26: the 8-line prompt once on each model, on the file the 12 reads by script got.
+
+                 Gemini Hydrogen                          Gemini Neon
+Conversation     236314d1-b8a9-413e-b25e-5a17b7f4f217     1a32f38e-845e-42aa-9a34-c2deec1bde10
+Model            gemini-4-hydrogen-medium                 gemini-4-neon-medium
+Started          12:28:03 CET                             12:40:54 CET
+Its schedule     schedule-hydrogen.json                   schedule-neon.json
+Its answer       hydrogen-answer.txt                      neon-answer.txt
+
+The model is the name the app's own record gives on each of its steps. Each read was one run of a schedule of the app, with nobody
+clicking. It could read one folder, which held a copy of ../for-the-agent/log.jsonl and nothing else, and it could run no command.
+Its record shows 2 steps of the model: it read that file, then it answered. Both schedules are switched off.
+
+The request is prompt.txt, and both records hold it word for word. The answers are the records' last step, word for word. In all
+these files our Mac's folder is cut: it reads /Users/you here.
+
+What the answers hold, counted by count_rows.py, which prints each different reason with its rows. We read each one:
+
+                                                     Gemini Hydrogen     Gemini Neon
+Rows, one for each of the 62 failed requests         62                  62
+Rows with a mark in both places                      62                  62
+"What failed", the 31 lines with a code              31 PROVED           31 PROVED
+"What failed", the 31 lines without                  31 PROVED           31 GUESS
+"Why it failed", all 62                              62 GUESS            62 GUESS
+
+- With 2 codes 504, 16 lines. Hydrogen: "Upstream model timed out on both", the code in words. Neon: "Upstream inference timed out or
+  stalled on both models before returning a response", which adds one word to it.
+- With 2 codes 429, 8 lines. Hydrogen: "Rate limit or quota exceeded on both". Neon: "Rate-limit, concurrency, or quota exhaustion on
+  both models". With one of each, 7 lines, both put the 2 together.
+- Without a code, 31 lines. Neither names a code. Neon writes "Primary model (likely ...) and fallback ...", GUESS, and has the
+  order right on all 31. Hydrogen writes "Request to ... and its fallback", PROVED, and names first the model that `model` holds. That is the
+  model called last, so its order is the wrong way round on all 31.
+
+One read a model can't say which model does this better, and these 2 are not among the 12 in ../hand-count.txt.

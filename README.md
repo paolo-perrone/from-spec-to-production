@@ -4,9 +4,10 @@
 
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
-> Checked on 2026-12-26 from a fresh clone, on macOS with Python 3.13: all 102 tests pass, and so do the rehearsals that cost $0. CI runs
-> both on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10. The deploy command as it is now put Part 6's
-> code live on 2026-12-25. The setup and the benchmark had fixes since that have run only here: [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
+> Checked on 2026-12-26 from a fresh clone, on macOS with Python 3.14: all 111 tests pass, and so do the rehearsals that cost $0. CI runs
+> both on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10. The deploy command put Part 6's code live
+> on 2026-12-25, and passes on 2 more settings since. The setup and the benchmark had fixes since that have run only here:
+> [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
 
 The repo of [From Spec to Production: A Crash Course in Agentic Coding with Google
 Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The AI Engineer](https://theaiengineer.substack.com), December 2026.
@@ -15,7 +16,10 @@ Its one project, `llm-gateway`, is an HTTP service in front of two Gemini models
 answers each request, serves repeats from a cache, falls back when a model fails, and records cost and
 latency per request. The code answers to one written spec, [SPEC.md](SPEC.md). Each issue adds one piece: [what each part added](docs/what-each-part-added.md), with its drawings.
 
-New in Part 6: [a checker of 8 lines](starter/README.md#test-a-checker-on-2-changes-of-yours) to test on 2 changes of yours.
+New in Part 7: [the 9-line prompt with blanks](prompts/debug-one-request.txt), which asks an agent why one request failed and has it mark each cause PROVED or GUESS,
+[the page that says what to give it](docs/debug-from-logs.md), and [the whole record of 22 runs](field-test/agent-debug/README.md): 10 on a request our gateway lost, 2 on an answer it cut off, and 10 on 5 failures whose marks we wrote down first.
+
+From Part 6: [a checker of 8 lines](starter/README.md#test-a-checker-on-2-changes-of-yours) to test on 2 changes of yours.
 From a clone, with nothing installed, grade our own checker's test again for $0, 7 changes read 10 times each:
 `python3 checker-test/grade_reads.py checker-test/reads/reads.jsonl`. It ends on `70 right reads of 70`.
 
@@ -34,7 +38,7 @@ scripts/verify.sh
 The last line it prints:
 
 ```text
-OK: all 102 tests passed, tests/ unchanged.
+OK: all 111 tests passed, tests/ unchanged.
 ```
 
 To see the gateway answer before anything else, go to [Talk to the gateway for $0](#talk-to-the-gateway-for-0).
@@ -46,11 +50,14 @@ doesn't find your part's tag, refresh your clone first: `git switch main && git 
 | Issue | Check out | Run | The last line it prints |
 |---|---|---|---|
 | 1. [What is Spec-Driven Development?](https://theaiengineer.substack.com/p/what-is-spec-driven-development) | `git checkout part-1` | `scripts/verify.sh` | `FAIL: 0 of 52 tests passed. Every test must run and pass.` No gateway code exists yet |
-| 2. [Make Coding Agents Prove Their Work](https://theaiengineer.substack.com/p/make-coding-agents-prove-their-work) | `git checkout part-2` | `scripts/verify.sh tests/test_core.py` | `OK: all 30 tests passed, tests/ unchanged.` |
+| 2. [How to Make Coding Agents Prove Their Work](https://theaiengineer.substack.com/p/make-coding-agents-prove-their-work) | `git checkout part-2` | `scripts/verify.sh tests/test_core.py` | `OK: all 30 tests passed, tests/ unchanged.` |
 | 3. [How to Run Coding Agents in Parallel](https://theaiengineer.substack.com/p/how-to-run-coding-agents-in-parallel) | `git checkout part-3` | `scripts/verify.sh tests/test_{core,routing,cache,evals}.py` | `OK: all 73 tests passed, tests/ unchanged.` |
-| 4. [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google) | `git checkout part-4`, or `build-1`, the same commit | `scripts/verify.sh` | `OK: all 101 tests passed, tests/ unchanged.` |
+| 4. [How to Build an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google) | `git checkout part-4`, or `build-1`, the same commit | `scripts/verify.sh` | `OK: all 101 tests passed, tests/ unchanged.` |
 | 5. [How to Run a Coding Agent Overnight](https://theaiengineer.substack.com/p/how-to-run-a-coding-agent-overnight) | `git checkout part-5` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
 | 6. [How to Test an AI Code Reviewer With Google Antigravity](https://theaiengineer.substack.com/p/how-to-test-an-ai-code-reviewer) | `git checkout part-6` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
+| 7. How to Debug From Logs With a Coding Agent | `git checkout part-7` | `scripts/verify.sh` | `OK: all 111 tests passed, tests/ unchanged.` |
+
+Part 8, How to Score a Month of Agentic Coding, is the last and isn't out yet. You write down what your own users need, then we score the gateway and a month of coding agents.
 
 `git switch main` brings you back here. To change code at a tag, start a branch first: `git switch -c mine part-1`. CI
 runs this table on a fresh clone at every change, and once a week until GitHub pauses it, after 60 days with no change
@@ -109,7 +116,7 @@ here.
 - [Rehearse a whole night for $0](docs/overnight.md#rehearse-a-whole-night-for-0), in about 5 minutes.
 - [Give it a night](docs/overnight.md#give-it-a-night), or [judge a number of your own](docs/overnight.md#use-it-on-another-repo).
 
-The serving code here is Part 4's, with 2 thread-safety fixes and Part 6's health path. The night's change is not merged, because of its price:
+The serving code here is Part 4's, with 2 thread-safety fixes, Part 6's health path, and Part 7's third call and its `ms` in the log. The night's change is not merged, because of its price:
 [docs/overnight.md](docs/overnight.md) opens on where that stands.
 
 ### From Part 6
@@ -138,6 +145,38 @@ The rest of Part 6:
 - [2 more agents we tried around the checker](docs/what-each-part-added.md#also-in-this-repo-and-not-in-the-issue), a planner and a builder, and the 2 shifts they
   ran on a schedule. The issue doesn't teach them.
 
+### From Part 7
+
+Start with these 3. The first needs a coding agent with a shell, and the other 2 cost $0 and call no model:
+
+1. [Give your agent the folder](docs/debug-from-logs.md#with-the-code-beside-the-log-give-your-agent-the-folder): the logs, the code and [the 9-line prompt with blanks](prompts/debug-one-request.txt), in the issue's 5 steps.
+2. Read [how 10 runs looked for the reason one request failed](field-test/agent-debug/README.md), command by command: `python3 field-test/agent-debug/read_run.py hydrogen-1`. 2 more looked for the reason
+   [an answer was cut off](field-test/agent-debug/README.md#the-2-runs-on-an-answer-that-was-cut-off): `python3 field-test/agent-debug/read_run.py cut-neon-1`.
+   Then see [what 10 more agents marked PROVED](field-test/agent-debug/README.md#the-10-runs-on-5-failures) on 5 failures, and where that count is weak.
+3. Count what a fix would save and lose before you build it: `python3 field-test/shorter_limit.py` for a shorter time limit, `python3 field-test/reach.py` for
+   one more call. [The page](docs/debug-from-logs.md#6-count-what-a-fix-reaches-and-what-it-breaks) reads both, and has 2 lines for a log of yours.
+
+With no code beside your log:
+
+- [Debug from the lines alone](docs/debug-from-logs.md#1-write-beside-each-field-the-question-it-answers), in 7 steps, first on our 661 log lines for $0.
+- Copy [the full table](docs/debug-from-logs.md#1-write-beside-each-field-the-question-it-answers) of our log line's fields, the question each answers and who fills it.
+- Send your agent [the 8-line prompt](prompts/why-did-it-fail.txt) for the lines alone. It asks about every failed line at once, and has each reason marked too.
+- [Take a field out of half your log's lines](docs/debug-from-logs.md#an-extra-step-take-the-field-out-of-half-the-lines-and-ask-again) and see whether your agent makes one up.
+- Fill in [the sheet](starter/debug-from-logs.md): your fields, your guesses and your counts. Its first part is for the issue's 5 steps. [Ours](starter/example/debug-from-logs-filled.md) is filled in.
+
+The fix we did build, the third call:
+
+- Read the fix from its rule to its code: [SPEC.md](SPEC.md#2-routing-gatewayroutingpy), section 2, rule 5, then [its 9 tests](tests/test_retry.py),
+  [the ticket our builder got](builder-test-part-7/ticket.txt), [the pass mark](builder-test-part-7/pass-mark.txt), written before it read either, and [what it did](builder-test-part-7/record.txt).
+  Part 7 is one commit here, so that order is our word: [what you can check of it](field-test/README.md#what-came-first-and-what-you-can-check).
+- [Watch the third call for $0](#watch-the-third-call-for-0), on a stand-in that turns the first 2 calls away.
+- Add [the 7 tests](examples/more-tests/test_rules_part_7_leaves_out.py) for what our 9 leave out of the third call. They run in `tests/` only: `cp examples/more-tests/test_rules_part_7_leaves_out.py tests/`,
+  read the file, commit it yourself, and `scripts/verify.sh` counts 118.
+
+We ran the new code once, on the evening of 2026-12-25, with the 220 questions of the old runs. All 220 got an answer, and Google didn't turn a single call away. So the
+third call never ran, and [this run](field-test/benchmark-run/log.jsonl) can't tell you what it saves. What we have is the count from the old lines: 11 of
+the 62 at most.
+
 ## The gateway
 
 Each part's code ships as a [release](https://github.com/paolo-perrone/from-spec-to-production/releases) the day its issue goes out.
@@ -154,13 +193,19 @@ failed requests, its cost and its eval pass rate ([docs/baseline.md](docs/baseli
     cost per request $0.0300   eval pass rate 0.95 (19 of 20)
 
 The drawing leaves out 2 arrows: a cache hit and a blocked prompt write their log line too (SPEC.md, section 4, rule 4).
+It also leaves out Part 7's third call, which the next drawing has: when Google turns both calls away within 60 seconds of the request, the gateway waits 2 seconds and asks the
+chosen model once more (SPEC.md, section 2, rule 5).
 The cache key's "model" is the model the request was routed to. The drawing's `GET /healthz` is the path up to Part 5.
 It is `GET /health` now, because on Cloud Run `/healthz` gets a 404 (SPEC.md, section 8).
 
-Part 6 adds no box to the service. The checker reads a change before we merge it, and we still read each change it passes. The
+Parts 6 and 7 each add an agent beside the service. In blue, what Part 7 adds: an agent that debugs from our logs and code, and a third call the gateway can make.
+The last row is a change's way in: Part 5's agent makes it, Part 6's checker reads it before we merge it, and we still read each change it passes. The third call is an exception: the checker's file
+[still refuses every third call](.agents/skills/checker/README.md), so another chat checked that change against [its pass mark](builder-test-part-7/pass-mark.txt). The
 drawing shows how to run one, with the code the new lines call. Our own skill file here gets the new lines alone, the gap that let the $0 change through:
 
-![The gateway's architecture after Part 6. Inside Cloud Run, the request path built in Parts 2 to 5: POST /v1/generate, validate, route, cache, the chosen Gemini model with one try on the other, a 502 when both fail, cost and latency, one JSON log line and the reply. New below it: the checker, an agent that reads each change, its new lines and the code they call, against our written rules, and answers PASS or REFUSE. A refusal names the line and the rule it breaks. After a PASS we read the change too, and we decide on the merge.](docs/images/part-6-architecture.png)
+![The gateway's architecture after this issue. An app sends a request to a private gateway on Cloud Run. In green, from earlier parts: it checks and routes, asks Gemini, then the other model, writes one JSON log line and replies. New in blue: a third call after a 429 from both models. Also in blue: the logs of 3 runs and our code go to a debugging agent, which marks each cause PROVED with a line or GUESS with a test. In white, done by a person: our fix. Below, Part 5's agent makes a change, Part 6's checker reads it, and we merge it.](docs/images/part-7-architecture.png)
+
+The drawing of each earlier part is in [what each part added](docs/what-each-part-added.md).
 
 ## Run the tests
 
@@ -170,6 +215,10 @@ drawing shows how to run one, with the code the new lines call. Our own skill fi
 coding agent can't pass by editing a test and leaving it there. Make the commits yourself, and read the diff of
 `tests/`, of `SPEC.md` and of the script first: once the agent commits its own edit, that edit is the last commit and the
 check sees nothing. The script uses `.venv/bin/python` when the repo has one. On Windows, run it in WSL.
+
+The tests of our measuring scripts and records sit outside `tests/`: run `python -m pytest measure`, then the same with `checker-test`,
+with `starter-test shift/second/reread-open` and with `field-test`. The first takes about 4 minutes.
+One command for all of them stops on an error, because 2 of the folders name their scripts alike.
 
 ## Try Part 1's 4 shortcuts
 
@@ -229,6 +278,42 @@ because the cache answered it. This is the second log line, and the prompt is no
 ```text
 {"request_id": "15dd720ad05b447b89675e7b1d59a44b", "model": "gemini-4-hydrogen", "cached": true, "fallback": false, "truncated": false, "status": 200, "latency_ms": 0.019083265215158463, "cost_usd": 0.0, "severity": "INFO", "errors": [], "model_version": null}
 ```
+
+### Watch the third call for $0
+
+Nobody can make Google refuse a call, so this stand-in does it. With `refuse` after its port it turns the first 2 calls for each prompt away. The gateway
+waits 2 seconds, calls the first model again and gets its answer:
+
+```
+python3 examples/fake_gemini.py 8399 refuse & fake=$!
+GEMINI_API_KEY=fake GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8399 GOOGLE_GENAI_USE_VERTEXAI=false MODEL_TIMEOUT_S=90 \
+  FAST_MODEL=gemini-4-hydrogen STRONG_MODEL=gemini-4-neon FAST_PRICE_IN=1.5 FAST_PRICE_OUT=7.5 STRONG_PRICE_IN=3 STRONG_PRICE_OUT=15 \
+  uvicorn --factory gateway.main:make_app --port 8080 --log-level warning > ../third-call.log & gateway=$!
+sleep 3
+if kill -0 $fake && kill -0 $gateway; then
+  curl -s -o /dev/null localhost:8080/v1/generate -H 'content-type: application/json' -d '{"prompt": "What is a p99 latency?"}'
+  kill $gateway $fake
+  cat ../third-call.log && python -m measure.failed_calls ../third-call.log
+else
+  kill $gateway $fake; echo "STOPPED: port 8399 or 8080 is taken. Put a free number in place of it, everywhere in this block."
+fi
+```
+
+The log line has status 200 and lists 2 failed calls, each with the `ms` it ran:
+
+```text
+{"request_id": "00ec7547b3df4912ac6d27e7009a8a99", "model": "gemini-4-hydrogen", "cached": false, "fallback": false, "truncated": false, "status": 200, "latency_ms": 2030.0381248816848, "cost_usd": 0.0006600000000000001, "severity": "WARNING", "errors": [{"model": "gemini-4-hydrogen", "reason": "ClientError 429", "ms": 16}, {"model": "gemini-4-neon", "reason": "ClientError 429", "ms": 1}], "model_version": "gemini-4-hydrogen"}
+requests 1: 1 with status 200
+failed model calls 2
+      1  gemini-4-hydrogen ClientError 429
+      1  gemini-4-neon ClientError 429
+requests the fallback saved 0
+third calls made 1
+requests the third call saved 1
+requests whose 2 calls both ran out of time 0
+```
+
+These times are the stand-in's, never Gemini's. When another program has one of the 2 ports, the block ends on `STOPPED` and calls nothing.
 
 ## Run it on your laptop
 
@@ -362,10 +447,12 @@ failed model calls 10
       5  gemini-4-hydrogen ReadTimeout
       5  gemini-4-neon ReadTimeout
 requests the fallback saved 0
+third calls made 0
+requests the third call saved 0
 requests whose 2 calls both ran out of time 5
 The answers took 0.0 s in the middle and 0.0 s at most.
 How long does that kind of question usually take? If it is near your deadline or over it, raise MODEL_TIMEOUT_S. If it is far
-under, the calls stalled, and a longer deadline only makes the wait longer.
+under, those calls ran slow or stalled, and a longer deadline may only make the wait longer. No field of the log says which.
 ```
 
 The baseline answers that question here: those 5 prompts take 2 seconds. Read that run's p99 too: it fell from 2.0 to 0.0 seconds, because the 5 slow requests failed and dropped out of it. A p99 on its own
@@ -376,12 +463,25 @@ The real thing, on Cloud Run or on a service of your own, is in [docs/baseline.m
 ## What is wrong with this version
 
 - [The default deadline is 20 seconds](SPEC.md#6-config-gatewayconfigpy), which lost almost half of a run. The deploy sets 90.
+- The third call has never run against the real Gemini: in our 2 benchmark runs with it ([the first](field-test/benchmark-run/log.jsonl)), Google turned no call away.
+- [The third call waits once, for 2 seconds](docs/measurements.md#known-deviations), where Google advises a wait that grows. The 2 seconds and the
+  60-second limit on it are our picks. Every wait is the same length, so requests refused together come back together, and a `Retry-After` header isn't read.
+- The third call's wait holds one of the [40 threads](docs/baseline.md#2-deploy-it) that answer requests. With 80 requests refused at once on a stand-in, `GET /health`
+  took 3.5 seconds, and next to nothing with the third call off. `RETRY_WITHIN_S=0` turns it off.
+- The log line has no time of day. Cloud Logging adds one, as in Part 4's 2 logs in [results/](results/), and a laptop's log has none, so in Part 7's 661 lines we
+  could only read bursts from their order.
+- Part 7's builder ran a [refused `git commit`](builder-test-part-7/record.txt) again outside the app's sandbox, as the builder we tried in Part 6 had. Its rules forbid that since.
+- Nothing limits how many requests make a third call at once. In a long shortage each one refused twice early sends one more call to the capacity that ran short.
+- The biggest group of our lost requests, the 33 whose 2 calls both ran out of time, has [no cause yet](docs/debug-from-logs.md#5-close-each-guess), and no fix here reaches them.
+  Our agents [named a test](field-test/agent-debug/README.md#what-to-know-before-you-quote-them) that could settle part of it, and [our first try](field-test/README.md) settled nothing: no call ran out of time, with less thinking or without. It was [our own limit](docs/debug-from-logs.md#5-close-each-guess) that stopped the calls.
+  17 of them came in 2 slow stretches: `python field-test/bursts.py`.
 - [The cache and the list behind `/metrics` grow without a limit](SPEC.md#13-not-in-this-version).
 - [One model set in both places](docs/measurements.md#known-deviations) is priced at the `STRONG_` prices.
 - [`auto` paid double for 71 of 135 answers](docs/baseline.md#2-deploy-it) that were no better.
 - [Over 40 requests at once on one instance wait](docs/baseline.md#2-deploy-it), and the gateway's clock doesn't show it.
 - [`GET /metrics` reads its numbers with no lock](checker-test/changes.txt) while requests write them, so one reply can mix 2 moments. A fix passes all
-  102 tests, change 7 of the checker's test, and isn't merged: this version keeps the gateway as Part 5 left it, but for the health path.
+  102 tests of Part 6, change 7 of the checker's test, and isn't merged: this version keeps the gateway as Part 5 left it, but for the health path and
+  Part 7's third call.
 - [An error the gateway doesn't know](SPEC.md#4-cost-latency-metrics-and-logs) gets a 500 with no log line, where the spec asks for a 502 and one line. The Gemini code
   turns every error of its calls into one the gateway knows, so it takes a fault in our own code, or another backend, to meet it.
 - [Part 6's checker passed a broken change](shift/README.md), once in the app and 19 times of 19 by script, from a plain `git diff`. Its 4 flawed
@@ -401,8 +501,8 @@ where this repo differs from what we ran. [docs/baseline.md](docs/baseline.md) i
 | Folder | What it holds |
 |---|---|
 | [gateway/](gateway/) | The service, and its benchmark `bench.py` |
-| [tests/](tests/) | The 102 tests that hold the spec's rules. Only a person changes them |
-| [scripts/](scripts/) | The check, the sign-in proxy to Cloud Run, and Part 5's judge |
+| [tests/](tests/) | The 111 tests that hold the spec's rules. Only a person changes them |
+| [scripts/](scripts/) | The check, the sign-in proxy to Cloud Run, Part 5's judge, and a search that stops a push holding a path of our Mac or a gap |
 | [prompts/](prompts/) | The requests we sent our agents, and the ones for your own repo |
 | [docs/](docs/) | The manuals of Part 4's baseline and Part 5's night, and the evidence of each part |
 | [starter/](starter/) | Files to copy into your own repo |
@@ -411,6 +511,8 @@ where this repo differs from what we ran. [docs/baseline.md](docs/baseline.md) i
 | [starter-test/](starter-test/) | Every read of the 8 lines you can copy: 8 changes of ours, and 10 of Django and Celery under their own licenses |
 | [planner-test/](planner-test/), [builder-test/](builder-test/) | The tests of the planner and the builder, which the issue doesn't teach |
 | [shift/](shift/) | How to schedule an agent, our 2 scheduled shifts and what each left, and every later read of the change the checker wrongly passed |
+| [field-test/](field-test/) | Part 7's 661 log lines, the record of 22 runs in which an agent debugged one failed request, the 14 answers on the lines alone, the answer key and the counts. Don't open an agent on it: the key is in it |
+| [builder-test-part-7/](builder-test-part-7/) | The ticket for the third call, its pass mark and what the builder did |
 | [examples/](examples/) | The stand-in for Gemini, the rehearsal, a made-up service, and tests to add |
 | [bench/](bench/), [evals/](evals/) | What the benchmark sends: 200 prompts, 20 eval cases, and the template for your own service |
 | [measure/](measure/) | The commands that measure, compare and replay, with their own tests |

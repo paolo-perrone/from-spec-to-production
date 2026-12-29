@@ -12,7 +12,8 @@ doesn't say the spec is, and the 8 are there to show it. measure/breaks_part2.js
 the 8. The verdicts go to a new file, results/sweep-<commit>-<time>.json.
 
 A break whose code a later part rewrote keeps 2 texts: `change` for this checkout, and `on_the_old_build` for commit 20a5752, where
-the old code still stands. Break 32 has both since Part 6 moved the health check from /healthz to /health. Rewrite a break for
+the old code still stands. Break 32 has both since Part 6 moved the health check from /healthz to /health, and 22, 31 and 41 since Part 7 added the
+third call. Rewrite a break for
 today's code and leave its old text out, and the sweep stops on the old build and names the break.
 """
 import argparse

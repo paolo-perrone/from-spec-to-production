@@ -413,7 +413,14 @@ def test_the_width_of_chance_is_what_our_own_3_runs_moved():
 # The failed calls
 
 def line(status, *reasons):
-    return {"request_id": "r", "status": status, "errors": [{"model": f"m{n}", "reason": r} for n, r in enumerate(reasons)]}
+    return {"request_id": "r", "status": status, "fallback": len(reasons) == 1, "errors": [{"model": f"m{n}", "reason": r} for n, r in enumerate(reasons)]}
+
+
+def test_failed_calls_tells_what_the_fallback_saved_from_what_the_third_call_saved():
+    said = failed_calls.report([line(200), line(200, "ClientError 429"), line(200, "ServerError 504"), line(200, "ClientError 429", "ClientError 429"),
+                                line(502, "ClientError 429", "ClientError 429", "ClientError 429"), line(400, "ClientError 429", "ClientError 429"),
+                                line(502, "ClientError 429", "ServerError 504")])
+    assert "requests the fallback saved 2\nthird calls made 3\nrequests the third call saved 1\n" in said
 
 
 def test_failed_calls_reads_what_gcloud_writes_and_what_a_laptop_prints(tmp_path, capsys):

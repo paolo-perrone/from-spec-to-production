@@ -1,6 +1,6 @@
 # Find what the check misses
 
-Part 2, "Make Coding Agents Prove Their Work". We sent this in a new conversation, on a copy of the repo the agent was free to change. It made 47 breaks in 15 minutes, and the check missed 29.
+Part 2, "How to Make Coding Agents Prove Their Work". We sent this in a new conversation, on a copy of the repo the agent was free to change. It made 47 breaks in 15 minutes, and the check missed 29.
 
 The check had 8 core tests then. At the tag `part-2` it has 30 and catches all 47, so to see what our agent saw, give yours a clone at the commit it started from, `20a5752`, with nothing later in it:
 

@@ -1,6 +1,6 @@
 # Find the guesses in your spec
 
-Part 4, "Building an LLM Gateway With Google Antigravity". A guess is a line of your spec that something outside your code decides: the
+Part 4, "How to Build an LLM Gateway With Google Antigravity". A guess is a line of your spec that something outside your code decides: the
 model, the cloud platform or the questions people send. No test can hold one, so find them before you build on them. This request is
 not in the issue, and we have not sent it to an agent ourselves: read its table against your spec, and look for the lines it left out.
 Put your own names in the angle brackets.

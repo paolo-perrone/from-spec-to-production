@@ -15,9 +15,10 @@
 #
 # With no variable set, it deploys what the baseline ran on. To change a value, export it first: REGION, FAST_MODEL,
 # STRONG_MODEL, FAST_PRICE_IN, FAST_PRICE_OUT, STRONG_PRICE_IN, STRONG_PRICE_OUT, MODEL_TIMEOUT_S, FAST_THINKING,
-# STRONG_THINKING, THINKING_ALLOWANCE_TOKENS, AUTO_STRONG_ABOVE_TOKENS, CACHE_TTL_SECONDS, and CONCURRENCY, how many
-# requests one instance takes at once. The benchmark reads the same 4 price variables, so prices exported once are the
-# same in both. SERVICE names the service, so 2 versions can run side by side: SERVICE=llm-gateway-new.
+# STRONG_THINKING, THINKING_ALLOWANCE_TOKENS, AUTO_STRONG_ABOVE_TOKENS, CACHE_TTL_SECONDS, RETRY_WITHIN_S, RETRY_WAIT_S,
+# the 2 of the third call (SPEC.md, section 2, rule 5), and CONCURRENCY, how many requests one instance takes at once.
+# The benchmark reads the same 4 price variables, so prices exported once are the same in both.
+# SERVICE names the service, so 2 versions can run side by side: SERVICE=llm-gateway-new.
 #
 # Each deploy labels the service with the commit of this folder, and with "-changed" after it when files differ from it.
 #
@@ -27,7 +28,7 @@
 # from Google's price list on 2026-12-10. Read Google's pricing page on the day you deploy.
 set -euo pipefail
 
-usage() { sed -n '9,22p' "$0" >&2; exit 2; }
+usage() { sed -n '9,23p' "$0" >&2; exit 2; }
 cmd="${1:-}"
 PROJECT="${2:-}"
 [ -n "$cmd" ] && [ -n "$PROJECT" ] || usage
@@ -81,7 +82,7 @@ case "$cmd" in
     settings+=",FAST_PRICE_IN=${FAST_PRICE_IN:-1.5},FAST_PRICE_OUT=${FAST_PRICE_OUT:-7.5}"
     settings+=",STRONG_PRICE_IN=${STRONG_PRICE_IN:-3},STRONG_PRICE_OUT=${STRONG_PRICE_OUT:-15}"
     settings+=",MODEL_TIMEOUT_S=${MODEL_TIMEOUT_S:-90}"
-    for name in FAST_THINKING STRONG_THINKING THINKING_ALLOWANCE_TOKENS AUTO_STRONG_ABOVE_TOKENS CACHE_TTL_SECONDS; do
+    for name in FAST_THINKING STRONG_THINKING THINKING_ALLOWANCE_TOKENS AUTO_STRONG_ABOVE_TOKENS CACHE_TTL_SECONDS RETRY_WITHIN_S RETRY_WAIT_S; do
       [ -z "${!name:-}" ] || settings+=",${name}=${!name}"
     done
     # With no thinking variable exported, the levels the code holds are the ones that run (SPEC.md, section 8).

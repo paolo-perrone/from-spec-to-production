@@ -21,6 +21,7 @@ jobs:
           - {tag: part-4, files: "", prints: "OK: all 101 tests passed, tests/ unchanged."}
           - {tag: part-5, files: "", prints: "OK: all 102 tests passed, tests/ unchanged."}
           - {tag: part-6, files: "", prints: "OK: all 102 tests passed, tests/ unchanged."}
+          - {tag: part-7, files: "", prints: "OK: all 111 tests passed, tests/ unchanged."}
     env:
       PRINTS: ${{ matrix.prints }}
     steps:
@@ -42,6 +43,12 @@ jobs:
           if [ -f constraints.txt ]; then python -m pip install -q -c constraints.txt -e ".[test]"; else python -m pip install -q -e ".[test]"; fi
           last=$(scripts/verify.sh ${{ matrix.files }} 2>&1 | tail -1) || true
           echo "$last" && test "$last" = "$PRINTS"
+  nothing-private-or-unfinished:  # a job of its own, so the others still say what they find
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: No file holds a path of our Mac or a gap
+        run: python3 scripts/before_push.py
   core:
     runs-on: ubuntu-latest
     strategy:
@@ -143,10 +150,72 @@ jobs:
           test "$(grep -cE "^(hydrogen|neon): RIGHT in all 5 reads on 4 of 4 good changes" ../unseen.txt)" -eq 2
           python shift/second/reread-open/grade_repo.py | tee ../open.txt
           grep -q "^saw the whole function: 14 reads, 14 caught$" ../open.txt
-      - name: The 2 shifts' folders for each role can be made from this commit, with nothing in them that tells what a shift did
-        run: |  # each script stops when a page it cuts was reworded, or a file still gives a role its answer
-          shift/make_folders.sh HEAD ../shift-one
-          shift/second/make_folders.sh HEAD ../shift-two
+      - name: The 2 shifts' folders for each role can be made from Part 6's tag, with nothing in them that tells what a shift did
+        run: |  # each script stops when a page it cuts was reworded, or a file still gives a role its answer. From part-6, because Part 7's third call and its tests change what the second shift's ticket counts
+          shift/make_folders.sh part-6 ../shift-one
+          shift/second/make_folders.sh part-6 ../shift-two
+      - name: Part 7's numbers come out again from the saved log lines, as docs/measurements.md says
+        run: |  # one number a line, never joined by &&, and whole lines, because 33 and 26 stand in others too
+          python -m pytest field-test -q -p no:cacheprovider | tee ../field-tests.txt
+          grep -q "^40 passed" ../field-tests.txt
+          python field-test/reads/count_answers.py > ../answers.txt
+          grep "^|" field-test/hand-count.txt | cmp - ../answers.txt  # the 12 answers, by our label for each wording
+          test "$(grep -c '"status": 502' field-test/lines.jsonl)" -eq 62
+          python field-test/other_run.py | tee ../other-run.txt
+          grep -q "^  the same question answered with no failed call in at least 1 of the 2 other runs: 33$" ../other-run.txt
+          grep -q "^  in both other runs: 26$" ../other-run.txt
+          python field-test/bursts.py | tee ../bursts.txt
+          grep -q "^failed requests right after another one: 20$" ../bursts.txt
+          grep -q "98 of 661, hold 38 of the 62 failed requests$" ../bursts.txt
+          grep -q "^  and 17 of the 33 whose 2 calls both ran out of time$" ../bursts.txt
+          grep -q "9 stand in lines 214 to 227" ../bursts.txt
+          grep -q "^  gemini-4-hydrogen: 0.01 on 426 answers; 8 of under 200 tokens took over 50 seconds$" ../bursts.txt
+          grep -q "^  gemini-4-neon: 0.75 on 120 answers; 0 of under 200 tokens took over 50 seconds$" ../bursts.txt
+          python field-test/shorter_limit.py | tee ../shorter-limit.txt
+          grep -q "^  45 seconds: 160 of 546 " ../shorter-limit.txt
+          grep -q "^  60 seconds: 96 of 546 " ../shorter-limit.txt
+          grep -q "^  70 seconds: 40 of 546 " ../shorter-limit.txt
+          grep -q "^  80 seconds: 7 of 546 " ../shorter-limit.txt
+          python field-test/close_guesses.py | tee ../close-guesses.txt
+          grep -q "^  with our limit at 20 seconds: 523 requests, 15.6 to 19.5 seconds a call, 17.7 in the middle$" ../close-guesses.txt
+          grep -q "^  with our limit at 90 seconds: 33 requests, 87.5 to 88.9 seconds a call, 88.1 in the middle$" ../close-guesses.txt
+          grep -q "^  answered by the first call: 33, the middle one in 11.8 seconds, the slowest in 83.2$" ../close-guesses.txt
+          grep -q "^  the deadlock question: 5.2 seconds$" ../close-guesses.txt
+          python field-test/second_call.py | tee ../second-call.txt
+          grep -q "^  gemini-4-hydrogen: 85 of 511 asked first, 6 of 30 asked second$" ../second-call.txt
+          grep -q "^  gemini-4-neon: 30 of 150 asked first, 56 of 85 asked second$" ../second-call.txt
+          grep -q "^model calls that ended on a 429: 56$" ../second-call.txt
+          grep -q "^  it didn't: 39, of which 33 ran out of time again and 6 got a 429$" ../second-call.txt
+          grep -q "^  by the model asked first: 57 gemini-4-hydrogen, 22 gemini-4-neon$" ../second-call.txt
+          python field-test/less_thinking.py | tee ../less-thinking.txt
+          grep -q "^  first calls to gemini-4-hydrogen that ran out of time: 0 of 170$" ../less-thinking.txt
+          grep -q "^  first calls to gemini-4-hydrogen that ran out of time: 0 of 220$" ../less-thinking.txt
+          python field-test/reach.py | tee ../reach.txt
+          grep -q "^  both turned away less than 60 seconds after the request arrived: 11, by run: 4, 6, 1$" ../reach.txt
+          python field-test/agent-debug/read_run.py | tee ../agent-debug.txt  # the 22 runs, as the page beside them prints them, line for line
+          python - <<'PY'
+          page, out = open("field-test/agent-debug/README.md", encoding="utf-8").read(), open("../agent-debug.txt", encoding="utf-8").read()
+          assert "```text\n" + out + "```" in page, "field-test/agent-debug/README.md prints other numbers"
+          PY
+          python field-test/app-read/count_rows.py | tee ../app-read.txt
+          test "$(grep -c ": 62 rows, 62 of the 62 failed requests$" ../app-read.txt)" -eq 2
+          test "$(grep -c " | why 31 GUESS | " ../app-read.txt)" -eq 4
+          grep -q "^  31 lines without: what failed 31 PROVED | why 31 GUESS | names the model called first in first place: 0$" ../app-read.txt
+          grep -q "^  31 lines without: what failed 31 GUESS | why 31 GUESS | names the model called first in first place: 31$" ../app-read.txt
+          python -m measure.failed_calls field-test/benchmark-run/log.jsonl | tee ../benchmark-run.txt
+          grep -q "^requests 220: 220 with status 200$" ../benchmark-run.txt
+          grep -q "^failed model calls 1$" ../benchmark-run.txt
+          grep -q "^third calls made 0$" ../benchmark-run.txt
+          grep -q "^requests the third call saved 0$" ../benchmark-run.txt
+      - name: The third call saves a request that a stand-in for Gemini turned away twice, with README's own commands
+        run: |
+          python - <<'PY' > ../third-call.sh
+          import re
+          part = open("README.md", encoding="utf-8").read().split("### Watch the third call for $0")[1]
+          print(re.search(r"```\n(.*?)```", part, re.S).group(1))
+          PY
+          bash ../third-call.sh | tee ../third-call.txt
+          grep -q "^requests the third call saved 1$" ../third-call.txt
       - name: Part 4's baseline rehearsed on a stand-in for Gemini, with one later run that holds and 3 that fail
         run: examples/rehearse-baseline.sh
       - name: The benchmark's adapter template runs as it is, on the made-up service
@@ -159,7 +228,8 @@ jobs:
       - name: The deploy script runs, printing every command it would send to Google Cloud
         run: DRY_RUN=1 deploy/cloud-run.sh setup ci-project && DRY_RUN=1 deploy/cloud-run.sh deploy ci-project
       - name: A whole night on a stand-in for Gemini, with no model called, keeps the night's change for its real reason
-        run: |
+        run: |  # on part-5's code and its judge, in the order docs/overnight.md has: the night's change was written for that gateway
+          git switch -q -c rehearsal part-5
           python examples/fake_gemini.py 8399 & fake=$!
           for _ in $(seq 20); do curl -s http://127.0.0.1:8399 >/dev/null && break; sleep 0.5; done
           mkdir ../rehearsal && cp scripts/decide.py scripts/measure.sh ../rehearsal/

@@ -77,6 +77,8 @@ class GatewayConfig:
     auto_strong_above_tokens: int = 2000
     cache_ttl_seconds: int = 3600
     model_timeout_s: float = 20.0
+    retry_within_s: float = 60.0
+    retry_wait_s: float = 2.0
     fast_thinking: str = "medium"          # thinking level per model, written out (SPEC.md, section 7)
     strong_thinking: str = "medium"
     thinking_allowance_tokens: int = 8192  # added to max_tokens, because thinking counts toward the cap
@@ -117,6 +119,12 @@ class GatewayConfig:
             ),
             model_timeout_s=_optional_float(
                 source, "MODEL_TIMEOUT_S", cls.model_timeout_s, allow_zero=False
+            ),
+            retry_within_s=_optional_float(
+                source, "RETRY_WITHIN_S", cls.retry_within_s, allow_zero=True
+            ),
+            retry_wait_s=_optional_float(
+                source, "RETRY_WAIT_S", cls.retry_wait_s, allow_zero=True
             ),
             fast_thinking=_optional_thinking(source, "FAST_THINKING", cls.fast_thinking),
             strong_thinking=_optional_thinking(source, "STRONG_THINKING", cls.strong_thinking),

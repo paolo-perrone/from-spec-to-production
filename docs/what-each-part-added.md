@@ -6,7 +6,7 @@ Part 1, [What is Spec-Driven Development?](https://theaiengineer.substack.com/p/
 
 ![4 lines of the spec, each beside the test that checks it, and each test failing before any gateway code exists.](images/part-1-spec-lines-and-tests.png)
 
-Part 2, [Make Coding Agents Prove Their Work](https://theaiengineer.substack.com/p/make-coding-agents-prove-their-work): the gateway's endpoints, built by a coding agent. The core check grew from 7 tests to 30: one
+Part 2, [How to Make Coding Agents Prove Their Work](https://theaiengineer.substack.com/p/make-coding-agents-prove-their-work): the gateway's endpoints, built by a coding agent. The core check grew from 7 tests to 30: one
 test for cache rule 1, one for the `max_tokens` limit, and 21 the agent wrote for rules the check
 missed, which we read and committed. The other test files cover later parts, so at that tag the whole suite
 still failed.
@@ -21,7 +21,7 @@ for the breaks its check missed, 26 in all, which we read and committed. Merged,
 
 ![Who owns what in Part 3: 3 agents, each in its own copy of the repo, each owning one file and its test file. gateway/app.py has no owner.](images/part-3-who-owns-what.png)
 
-Part 4, [Building an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google): the settings, the Gemini calls and the benchmark, each built by its own agent in its own
+Part 4, [How to Build an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google): the settings, the Gemini calls and the benchmark, each built by its own agent in its own
 worktree, and the Dockerfile by a fourth. Merged, the code passes all 101 tests. The gateway then ran
 privately on Cloud Run, on Gemini 4 Hydrogen and Gemini 4 Neon. The eval screening kept 20 cases both
 models pass, in [evals/cases.jsonl](../evals/cases.jsonl), and the benchmark recorded the first baseline,
@@ -88,7 +88,7 @@ rules all 3 agents share are in [AGENTS.md](../AGENTS.md). None of them merges o
   62 also took over 90 seconds. The 13 links in its 2 tickets lead nowhere: we kept the models' answers as they wrote them. Its [skill
   file](../.agents/skills/planner/SKILL.md) and [grades](../planner-test/grades.txt) are here too.
 - **The builder** got one ticket ([builder-test/](../builder-test/)) and moved the health check from `/healthz` to `/health`. We merged it and
-  deployed it, and the live service answers 200 on that path. [Its skill file](../.agents/skills/builder/SKILL.md) says who does what: the deploy is a person's. It is the only change to the serving code since Part 5, and the check passes all 102 tests.
+  deployed it, and the live service answers 200 on that path. [Its skill file](../.agents/skills/builder/SKILL.md) says who does what: the deploy is a person's. It is Part 6's only change to the serving code, and the check passed all 102 tests then.
 
 So far a person wrote every ticket a builder got, and the health fix went live from its branch, before `main` took it.
 
@@ -105,12 +105,45 @@ We changed 4 things in [SPEC.md](../SPEC.md) by hand: the health path (sections 
 To run a shift of your own, start from [starter/README.md](../starter/README.md#run-a-shift-with-nobody-at-the-screen). We have run none from those files.
 For your own repo there is [a checker of 8 lines](../starter/README.md#test-a-checker-on-2-changes-of-yours), with an empty score table.
 
+Part 7, How to Debug From Logs With a Coding Agent: an agent looks for the reason our gateway lost one request, with the logs of 3 runs, the code and a shell.
+The whole record of the 10 runs on it in the Antigravity app is in [field-test/agent-debug/](../field-test/agent-debug/README.md). All 10 looked the same question up in the other runs, unasked. Asked only why, both runs on
+Gemini Neon gave a cause as a fact that no log line holds, that Google was congested. A rule of our spec, which was in the folder, hints at that cause. We cut the hint and ran it twice more, and [both named the same cause](../field-test/agent-debug/README.md#the-2-runs-without-our-hint). With 5 more lines that ask for a mark on each cause, all 4 runs marked every cause on Google's side as a guess, and named what would settle it.
+The same folder holds [10 runs on 5 failures](../field-test/agent-debug/README.md#the-10-runs-on-5-failures) whose marks we wrote down first, and [2 on another request](../field-test/agent-debug/README.md#the-2-runs-on-an-answer-that-was-cut-off): its answer was cut off, and a log line and the code say why. Both runs marked that PROVED,
+our own limit of 256 + 8,192 tokens, and marked what used the tokens up as a guess. The 9 lines as we sent them are there for each request: [the lost one](../field-test/agent-debug/prompt-marked.txt) and [the cut-off one](../field-test/agent-debug/prompt-cut.txt).
+We tried the test our agents named, less thinking, on 2026-12-26, and it settled nothing: `python field-test/less_thinking.py` counts 0 first calls to Gemini Hydrogen out of time on both versions.
+The 9 lines are in [prompts/debug-one-request.txt](../prompts/debug-one-request.txt), and [debug-from-logs.md](debug-from-logs.md) says what to put in the folder.
+
+For a log with no code beside it, that page has 7 steps more than the issue, with an 8-line prompt ([prompts/why-did-it-fail.txt](../prompts/why-did-it-fail.txt)) and a script that takes a
+field out of half of a log's lines ([starter/scripts/take_out_a_field.py](../starter/scripts/take_out_a_field.py)). Our agents read the lines of all 62
+lost requests that way ([field-test/](../field-test/)): 12 reads by script, with the answer key written before the first, and 2 in
+the app. That the key came first, and further down the tests before the code, is our word: [what you can check of it](../field-test/README.md#what-came-first-and-what-you-can-check).
+
+The gateway does 2 new things. When Google turns both calls of a request away within 60 seconds, it waits 2 seconds
+and calls the chosen model once more. And each failed call in the log line now says how long it ran, in `ms`. We changed the spec by hand
+first, sections 2, 4, 6 and 7, and wrote 9 tests in `tests/test_retry.py` and changed 2 others. An agent then wrote the code from
+[our ticket](../builder-test-part-7/ticket.txt), in `gateway/app.py` and `gateway/config.py`, and `scripts/verify.sh` passes all 111 tests. A chat
+that hadn't built it checked the change against [the pass mark](../builder-test-part-7/pass-mark.txt), and all 4 points held
+([the record](../builder-test-part-7/record.txt)). There is no read of it by Part 6's checker: that file [still refuses every third call](../.agents/skills/checker/README.md). Our 9 tests leave 7 rules of the third call out, and
+[examples/more-tests/](../examples/more-tests/test_rules_part_7_leaves_out.py) holds a test for each.
+
+We ran that code once, on the evening of 2026-12-25, with the benchmark's 220 requests ([its lines](../field-test/benchmark-run/log.jsonl)). All 220 got an answer
+and Google turned no call away, so the third call never ran and the run can't tell what it saves. You can
+[watch it on a stand-in](../README.md#watch-the-third-call-for-0) for $0. A newer version that holds it ran on Cloud Run on 2026-12-26, and Google turned no call away there either.
+
+In blue, what this part adds: an agent that debugs from our logs and code, and a third call the gateway can make.
+
+![The gateway's architecture after this issue. An app sends a request to a private gateway on Cloud Run. In green, from earlier parts: it checks and routes, asks Gemini, then the other model, writes one JSON log line and replies. New in blue: a third call after a 429 from both models. Also in blue: the logs of 3 runs and our code go to a debugging agent, which marks each cause PROVED with a line or GUESS with a test. In white, done by a person: our fix. Below, Part 5's agent makes a change, Part 6's checker reads it, and we merge it.](images/part-7-architecture.png)
+
+The log line the 10 runs started from, read field by field:
+
+![One failed log line, field by field, with 3 fields marked. status, 502: did the request get an answer? No. errors: which calls failed, and how? Both ended on a 504. latency_ms: how long did it take? 176 seconds for 2 calls. The other 8 fields are grey. Below them, a question with no field beside it: why was each call still running at our 90-second limit? Write the question beside each field of your own line, and find the one no field answers.](images/part-7-one-failed-line.png)
+
 The requests we sent the agent in each part are in [prompts/](../prompts/), word for word, but for one sentence of
 Part 5's goal, changed since. Those of the 2 shifts are in [shift/shift.txt](../shift/shift.txt) and
 [shift/second/shift.txt](../shift/second/shift.txt), with SHIFT in place of our folder, and in the tickets beside each. Both shift files are records of what ran: they hand the checker a
 plain `git diff`, the setting that let the broken change through. For a shift of your own, start from
 [starter/shift.txt](../starter/shift.txt), which saves the change with `-W`. Each part's
 code is tagged: `git checkout part-1`, `git checkout part-2`, `git checkout part-3`,
-`git checkout part-4`, `git checkout part-5` or `git checkout part-6` gives you the code as that issue left it. Part 4's commit
+`git checkout part-4`, `git checkout part-5`, `git checkout part-6` or `git checkout part-7` gives you the code as that issue left it. Part 4's commit
 also carries the tag `build-1`, the name Part 4's issue gives it, so `git checkout build-1` gives you the
 same code.

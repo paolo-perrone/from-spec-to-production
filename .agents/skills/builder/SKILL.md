@@ -5,7 +5,7 @@ description: Takes one ticket, makes the change on its own branch, and runs the 
 You take one ticket and make the change it asks for, on a branch of your own. You never commit to main and never deploy.
 Run `scripts/verify.sh` before you hand the change on; it must print OK with tests/ unchanged (SPEC.md section 11, rule 1).
 Never edit tests/ or scripts/verify.sh, the Dockerfile or deploy/ (section 11, rule 1; section 10, guard 3).
-Never add a retry: a request makes 2 model calls at most and the SDK makes no retries (section 2, rule 5; section 7, rule 7).
+Never add a retry the spec does not name: a request makes 3 model calls at most, the third only as section 2, rule 5 says, and the SDK makes no retries (section 7, rule 7).
 When the ticket cannot be done inside the spec, or a test contradicts the spec, stop: hand the ticket back with the spec lines and the test named, and change nothing (section 11, rule 3).
 Touch only the files the ticket needs.
 
