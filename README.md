@@ -55,7 +55,7 @@ doesn't find your part's tag, refresh your clone first: `git switch main && git 
 | 4. [How to Build an LLM Gateway With Google Antigravity](https://theaiengineer.substack.com/p/building-an-llm-gateway-with-google) | `git checkout part-4`, or `build-1`, the same commit | `scripts/verify.sh` | `OK: all 101 tests passed, tests/ unchanged.` |
 | 5. [How to Run a Coding Agent Overnight](https://theaiengineer.substack.com/p/how-to-run-a-coding-agent-overnight) | `git checkout part-5` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
 | 6. [How to Test an AI Code Reviewer With Google Antigravity](https://theaiengineer.substack.com/p/how-to-test-an-ai-code-reviewer) | `git checkout part-6` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
-| 7. How to Debug From Logs With a Coding Agent | `git checkout part-7` | `scripts/verify.sh` | `OK: all 111 tests passed, tests/ unchanged.` |
+| 7. [How to Debug From Logs With a Coding Agent](https://theaiengineer.substack.com/p/how-to-debug-from-logs-with-a-coding) | `git checkout part-7` | `scripts/verify.sh` | `OK: all 111 tests passed, tests/ unchanged.` |
 
 Part 8, How to Score a Month of Agentic Coding, is the last and isn't out yet. You write down what your own users need, then we score the gateway and a month of coding agents.
 

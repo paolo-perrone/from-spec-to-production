@@ -105,7 +105,7 @@ We changed 4 things in [SPEC.md](../SPEC.md) by hand: the health path (sections 
 To run a shift of your own, start from [starter/README.md](../starter/README.md#run-a-shift-with-nobody-at-the-screen). We have run none from those files.
 For your own repo there is [a checker of 8 lines](../starter/README.md#test-a-checker-on-2-changes-of-yours), with an empty score table.
 
-Part 7, How to Debug From Logs With a Coding Agent: an agent looks for the reason our gateway lost one request, with the logs of 3 runs, the code and a shell.
+Part 7, [How to Debug From Logs With a Coding Agent](https://theaiengineer.substack.com/p/how-to-debug-from-logs-with-a-coding): an agent looks for the reason our gateway lost one request, with the logs of 3 runs, the code and a shell.
 The whole record of the 10 runs on it in the Antigravity app is in [field-test/agent-debug/](../field-test/agent-debug/README.md). All 10 looked the same question up in the other runs, unasked. Asked only why, both runs on
 Gemini Neon gave a cause as a fact that no log line holds, that Google was congested. A rule of our spec, which was in the folder, hints at that cause. We cut the hint and ran it twice more, and [both named the same cause](../field-test/agent-debug/README.md#the-2-runs-without-our-hint). With 5 more lines that ask for a mark on each cause, all 4 runs marked every cause on Google's side as a guess, and named what would settle it.
 The same folder holds [10 runs on 5 failures](../field-test/agent-debug/README.md#the-10-runs-on-5-failures) whose marks we wrote down first, and [2 on another request](../field-test/agent-debug/README.md#the-2-runs-on-an-answer-that-was-cut-off): its answer was cut off, and a log line and the code say why. Both runs marked that PROVED,
