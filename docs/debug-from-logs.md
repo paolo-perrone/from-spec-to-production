@@ -3,7 +3,7 @@
 > Status, Part 7: the scripts and the counts of our own lines run here for $0. Our agents' work is in: 22 runs on a folder with our logs and code in the Antigravity
 > app, 10 on a lost request, 2 on a cut-off answer and 10 on 5 failures, and 14 reads of the lines alone, 12 by script and 2 in the app. The third call of [SPEC.md](../SPEC.md), section 2, rule 5 has never run against the real Gemini.
 
-In Part 7, How to Debug From Logs With a Coding Agent, an agent looks for the reason our gateway lost one request. It has the
+In Part 7, [How to Debug From Logs With a Coding Agent](https://theaiengineer.substack.com/p/how-to-debug-from-logs-with-a-coding), an agent looks for the reason our gateway lost one request. It has the
 logs of 3 runs, the code and a shell. [That search comes first here](#with-the-code-beside-the-log-give-your-agent-the-folder), in the issue's 5 steps. The 7 steps after it are the longer way, for a log
 with no code beside it: they ask about every failed line at once, then check the marks, close a guess and count a fix.
 
