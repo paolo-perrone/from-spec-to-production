@@ -1,0 +1,12 @@
+{
+  "$schema": "https://www.getbifrost.ai/schema",
+  "client": {"enforce_auth_on_inference": false},
+  "providers": {
+    "openai": {
+      "keys": [{"name": "k", "value": "not-a-real-key", "models": ["*"], "weight": 1.0}],
+      "network_config": {"base_url": "http://host.docker.internal:STAND_IN_PORT", "max_retries": 0, "allow_private_network": true}
+    }
+  },
+  "vector_store": {"enabled": true, "type": "chromem", "config": {"path": "/app/data/cache"}},
+  "plugins": [{"enabled": true, "name": "semantic_cache", "config": {"dimension": 1, "ttl": "5m"}}]
+}

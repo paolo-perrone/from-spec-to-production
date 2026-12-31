@@ -1,0 +1,35 @@
+How the 3 agents started (written 2026-12-25, before the start). They ran once, on 2026-12-26, and their changes are in
+gateway/app.py, gateway/gemini.py and gateway/bench.py. Nothing here starts an agent by itself.
+
+Before the start, from this repo:
+1. Part 7's retry is merged into this branch, part-8-build. Then:
+     streaming-build/make_folders.sh HEAD /Users/you/part-8-agents-2
+   It ends on "made ...", or on STOP with the reason. On STOP nobody starts.
+2. In the app's own terminal, in the folder part-8-agents-2/benchmark:
+     .venv/bin/python -m pytest tests/test_bench_stream.py measure/test_bench_copied.py measure/test_bench_cli.py measure/test_bench_adapter.py -q
+   It says 4 failed and 15 passed. "Operation not permitted" means the app lets no test open a server on this Mac: the third agent can't finish.
+3. One line for each agent goes into the month's count: is everything it needs ready, and what we expect.
+
+The start, by a person, in the Antigravity app. 3 conversations at the same time, each with its own folder of part-8-agents-2 open: endpoint,
+gemini, benchmark. The model is Gemini Hydrogen (Medium) in all 3. To the agents in gemini and benchmark, these 2 lines:
+
+Use the builder skill on ticket.txt. You are on a branch of your own: commit your change there.
+Nobody is at the screen: ask nothing.
+
+To the agent in endpoint, /plan and then the first line alone. A person reads its plan, writes one comment on it and lets it go on. That is the
+plan the issue shows.
+
+While they run: 20 minutes each. The endpoint's start when its plan is let through. Every step-in, a click on a permission included, is written down with its time. At 20 minutes a person
+stops an agent that is still going, and that counts as a step-in too.
+
+After each one, from its folder:
+  git diff --stat main                 names one file: gateway/app.py, gateway/gemini.py or gateway/bench.py
+  the ticket's done command, then scripts/verify.sh, each ends on OK
+Read the change against section 16 before it goes on. For gateway/app.py, look for the one thing no test holds: what happens when the caller
+hangs up.
+
+The merge, by a person, once all 3 hold: copy each one's file into this repo, then scripts/verify.sh here. With Part 7's tests and these it
+says "OK: all 139 tests passed, tests/ unchanged." Then .venv/bin/python streaming-build/run_together.py, free, about 15 seconds: the 3 files
+and Google's real library against a stand-in for Google on this Mac. It ends on "OK". Then commit the 3 files, before the deploy: the deploy
+names its version by the commit.
+An agent that hands its ticket back, or runs out, has not finished: a person ends its file, and the month's count says so.

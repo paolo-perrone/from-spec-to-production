@@ -1,0 +1,58 @@
+# Implementation Plan: Streamed Answers from `POST /v1/generate`
+
+## Goal Description
+Implement streaming support (`"stream": true`) on `POST /v1/generate` in gateway/app.py according to `SPEC.md` section 16 (rules 1–11, 14, and the threading requirement in rule 12) and `ticket.txt`. Only `gateway/app.py` will be modified, and the change will be committed on the current branch (`stream-endpoint`).
+
+## Proposed Changes
+
+### Gateway HTTP Service
+
+#### [MODIFY] app.py
+
+1. **Request Schema (`GenerateRequest`)**:
+   - Add `stream: bool = False`. Invalid non-boolean values are rejected with `422` by Pydantic.
+
+2. **SSE Formatting Helper**:
+   - Add `_sse_event(event: str, data: dict) -> str` returning `f"event: {event}\ndata: {json.dumps(data)}\n\n"`.
+
+3. **Logging (`_log_request`)**:
+   - Add `stream: bool`, `first_token_ms: float | None`, and `interrupted: bool` parameters and include them in the JSON log payload.
+   - Allow `cost_usd: float | None` so interrupted streams log `cost_usd: null`.
+
+4. **Metrics (`metrics`, `_record_metrics`, `get_metrics`)**:
+   - Add `"cost_unknown_calls": 0` to `metrics` and expose `"cost_unknown_calls"` in `GET /metrics`.
+   - Add `cost_unknown: bool = False` to `_record_metrics(...)` to increment `metrics["cost_unknown_calls"]` when a stream ends on `error` (either `BackendError` or `BlockedError` after first text).
+
+5. **Pre-Stream & Streaming Execution in `POST /v1/generate`**:
+   - **Cache hit**:
+     - If `body.stream` is `False`, keep existing JSON response (`stream=False, first_token_ms=None, interrupted=False`).
+     - If `body.stream` is `True`, compute `first_token_ms = (clock() - start) * 1000.0`, record metrics (`cache_hit=True`), log (`stream=True, first_token_ms=first_token_ms, interrupted=False`), and return a `StreamingResponse` (`media_type="text/event-stream"`, `headers={"X-Request-ID": request_id}`) yielding one `delta` event with `cached_text` and one `done` event (`cached=True, cost_usd=0.0`).
+   - **Pre-first-text model attempts (plain & streamed)**:
+     - Share the candidate-loop + 429 third-call retry logic (`_attempt`) across plain and streamed requests:
+       - For `body.stream is False`: calls `backend.generate(...)`.
+       - For `body.stream is True`: calls `iter(backend.generate_stream(...))` and pulls until the first `str` piece is held (recording `call_start` per attempt).
+       - Before any text is held, `BlockedError` returns plain `400` and `BackendError` records an error in `errors` and falls back / retries on 429 / returns plain `502`, identical to plain requests.
+   - **Post-first-text streaming**:
+     - Once the first `str` piece is held, capture `first_token_ms = (clock() - start) * 1000.0` and return `StreamingResponse` wrapping a synchronous generator `iter_events()` (so Starlette iterates it in a worker thread, off the event loop).
+     - Yield `delta` for the first piece immediately before pulling the next item from `stream_iter`.
+     - Yield `delta` for each subsequent `str` piece as it arrives, until `Completion` is yielded.
+     - On `Completion`: compute `truncated`, cache if `not truncated`, compute `cost_usd`, record metrics, log (`stream=True, first_token_ms=first_token_ms, interrupted=False`), and yield `done`.
+     - On `BackendError` after first text: append to `errors` with `ms = round((clock() - call_start) * 1000)`, record metrics (`cost_unknown=True`), log (`status=200, severity="ERROR", interrupted=True, cost_usd=None`), and yield `error` (`{"error": "upstream_interrupted", "request_id": request_id}`).
+     - On `BlockedError` after first text: record metrics (`cost_unknown=True`), log (`status=200, severity="WARNING", interrupted=True, cost_usd=None`), and yield `error` (`{"error": "blocked", "reason": str(exc), "request_id": request_id}`).
+
+## Verification Plan
+
+### Automated Tests
+1. Run the streaming test suite during development:
+   ```sh
+   .venv/bin/python -m pytest tests/test_stream.py -q
+   ```
+2. Run the ticket's done command (expects `OK: all 91 tests passed, tests/ unchanged.`):
+   ```sh
+   scripts/verify.sh tests/test_stream.py tests/test_core.py tests/test_cache.py tests/test_observability.py tests/test_prompt_only.py tests/test_retry.py
+   ```
+3. Run the full verification script (expects `OK: all 130 tests passed, tests/ unchanged.`):
+   ```sh
+   scripts/verify.sh
+   ```
+4. Commit the change to `gateway/app.py` on the `stream-endpoint` branch.

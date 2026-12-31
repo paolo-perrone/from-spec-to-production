@@ -219,10 +219,15 @@ def test_a_service_that_turns_everyone_away_stops_after_10_and_one_with_no_answe
         run(tmp_path, url, *PRICES)
     assert stop.value.code == 1 and "with a 403" in capsys.readouterr().err and len(seen) == 10
     (tmp_path / "out.json.partial.jsonl").unlink()
+    url, seen = serve(lambda headers: (503, "busy"))
     with pytest.raises(SystemExit) as stop:
-        run(tmp_path, serve(lambda headers: (503, "busy"))[0], *PRICES)
+        run(tmp_path, url, *PRICES)
+    assert stop.value.code == 1 and "the last 10 requests reached the service and got no answer" in capsys.readouterr().err and len(seen) == 10
+    (tmp_path / "out.json.partial.jsonl").unlink()
+    with pytest.raises(SystemExit) as stop:  # a prompt the model declines never stops a run
+        run(tmp_path, serve(lambda headers: (400, '{"error": "blocked"}'))[0], *PRICES)
     said = capsys.readouterr().err
-    assert stop.value.code == 1 and "no answers: 12 of 12 requests failed with status 503" in said
+    assert stop.value.code == 1 and "no answers: 12 of 12 requests failed with blocked" in said
     assert not (tmp_path / "out.json").exists()
 
 
@@ -421,6 +426,20 @@ def test_failed_calls_tells_what_the_fallback_saved_from_what_the_third_call_sav
                                 line(502, "ClientError 429", "ClientError 429", "ClientError 429"), line(400, "ClientError 429", "ClientError 429"),
                                 line(502, "ClientError 429", "ServerError 504")])
     assert "requests the fallback saved 2\nthird calls made 3\nrequests the third call saved 1\n" in said
+
+
+def test_failed_calls_counts_no_broken_stream_as_saved():
+    broken = [{**line(200, "ServerError 503"), "interrupted": True}, {**line(200, "ServerError 504", "ServerError 503"), "fallback": True, "interrupted": True}]
+    said = failed_calls.report([line(200, "ClientError 429"), *broken])
+    assert "requests the fallback saved 1\nthird calls made 0\nrequests the third call saved 0\n" in said
+    assert said.endswith("streamed answers that broke off, with status 200: 2") and "broke off" not in failed_calls.report([line(200)])
+
+
+def test_failed_calls_counts_a_third_call_whose_stream_broke_off_or_was_blocked():
+    twice = ["ClientError 429", "ClientError 429"]
+    blocked, broken = ({**line(200, *twice, *more), "interrupted": True} for more in ([], ["ServerError 503"]))  # a block is no failed call
+    said = failed_calls.report([blocked, broken])
+    assert "third calls made 2\nrequests the third call saved 0\n" in said and said.endswith("with status 200: 2")
 
 
 def test_failed_calls_reads_what_gcloud_writes_and_what_a_laptop_prints(tmp_path, capsys):

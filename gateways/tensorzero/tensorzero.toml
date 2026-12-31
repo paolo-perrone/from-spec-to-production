@@ -1,0 +1,11 @@
+[gateway]
+disable_pseudonymous_usage_analytics = true
+
+[models.m]
+routing = ["first"]
+
+[models.m.providers.first]
+type = "openai"
+model_name = "first-model"
+api_base = "http://host.docker.internal:STAND_IN_PORT/v1/"
+api_key_location = "none"

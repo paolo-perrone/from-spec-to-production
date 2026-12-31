@@ -1,0 +1,167 @@
+Bifrost 2.10.0, the sealed runs of 2026-12-29. Cut by a script from the raw logs, which also hold headers, token counts and request ids.
+WHOLE is "The answer starts here and it has a first half and then goes on until it reaches its very END".
+HALF is "The answer starts here and it has a first half only".
+
+1. THE CUT-OFF ANSWER. Asked, 2 s pause, asked again.
+Run of 2026-12-29 23:08:56, cache in Redis
+  control, not a stream, question 1
+    first:  WHOLE, finish_reason "stop", 0.23 s
+    second: WHOLE, finish_reason "stop", 0.00 s
+    calls to the model: 1 (first-model answered whole)
+  control, not a stream, question 2
+    first:  WHOLE, finish_reason "stop", 0.21 s
+    second: WHOLE, finish_reason "stop", 0.01 s
+    calls to the model: 1 (first-model answered whole)
+  control, not a stream, question 3
+    first:  WHOLE, finish_reason "stop", 0.22 s
+    second: WHOLE, finish_reason "stop", 0.00 s
+    calls to the model: 1 (first-model answered whole)
+  control, stream, question 1
+    first:  WHOLE, finish_reason "stop", 0.66 s
+    second: WHOLE, finish_reason "stop", 0.00 s
+    calls to the model: 1 (first-model answered whole)
+  control, stream, question 2
+    first:  WHOLE, finish_reason "stop", 0.66 s
+    second: WHOLE, finish_reason "stop", 0.00 s
+    calls to the model: 1 (first-model answered whole)
+  control, stream, question 3
+    first:  WHOLE, finish_reason "stop", 0.66 s
+    second: WHOLE, finish_reason "stop", 0.00 s
+    calls to the model: 1 (first-model answered whole)
+  not a stream, question 1
+    first:  HALF, finish_reason "length", 0.21 s
+    second: HALF, finish_reason "length", 0.00 s
+    calls to the model: 1 (first-model cut at its limit)
+  not a stream, question 2
+    first:  HALF, finish_reason "length", 0.20 s
+    second: HALF, finish_reason "length", 0.00 s
+    calls to the model: 1 (first-model cut at its limit)
+  not a stream, question 3
+    first:  HALF, finish_reason "length", 0.21 s
+    second: HALF, finish_reason "length", 0.00 s
+    calls to the model: 1 (first-model cut at its limit)
+  stream, question 1
+    first:  HALF, finish_reason "length", 0.97 s
+    second: HALF, finish_reason "length", 0.00 s
+    calls to the model: 1 (first-model cut at its limit)
+  stream, question 2
+    first:  HALF, finish_reason "length", 0.96 s
+    second: HALF, finish_reason "length", 0.00 s
+    calls to the model: 1 (first-model cut at its limit)
+  stream, question 3
+    first:  HALF, finish_reason "length", 0.97 s
+    second: HALF, finish_reason "length", 0.02 s
+    calls to the model: 1 (first-model cut at its limit)
+  stream, connection dropped, question 1
+    first:  "The answer starts here and it has a first half ", finish_reason null, 0.38 s, closed with the normal end mark [DONE]
+    second: WHOLE, finish_reason "stop", 0.66 s
+    calls to the model: 2 (first-model dropped the connection then first-model answered whole)
+  stream, connection dropped, question 2
+    first:  "The answer starts here and it has a first half ", finish_reason null, 0.36 s, closed with the normal end mark [DONE]
+    second: WHOLE, finish_reason "stop", 0.66 s
+    calls to the model: 2 (first-model dropped the connection then first-model answered whole)
+  stream, connection dropped, question 3
+    first:  "The answer starts here and it has a first half ", finish_reason null, 0.36 s, closed with the normal end mark [DONE]
+    second: WHOLE, finish_reason "stop", 0.66 s
+    calls to the model: 2 (first-model dropped the connection then first-model answered whole)
+Run of 2026-12-29 23:30:40, cache in Redis, the gateway started again
+  control, not a stream, question 1
+    first:  WHOLE, finish_reason "stop", 0.23 s
+    second: WHOLE, finish_reason "stop", 0.00 s
+    calls to the model: 1 (first-model answered whole)
+  control, not a stream, question 2
+    first:  WHOLE, finish_reason "stop", 0.20 s
+    second: WHOLE, finish_reason "stop", 0.00 s
+    calls to the model: 1 (first-model answered whole)
+  control, not a stream, question 3
+    first:  WHOLE, finish_reason "stop", 0.20 s
+    second: WHOLE, finish_reason "stop", 0.00 s
+    calls to the model: 1 (first-model answered whole)
+  control, stream, question 1
+    first:  WHOLE, finish_reason "stop", 0.66 s
+    second: WHOLE, finish_reason "stop", 0.02 s
+    calls to the model: 1 (first-model answered whole)
+  control, stream, question 2
+    first:  WHOLE, finish_reason "stop", 0.66 s
+    second: WHOLE, finish_reason "stop", 0.00 s
+    calls to the model: 1 (first-model answered whole)
+  control, stream, question 3
+    first:  WHOLE, finish_reason "stop", 0.66 s
+    second: WHOLE, finish_reason "stop", 0.00 s
+    calls to the model: 1 (first-model answered whole)
+  not a stream, question 1
+    first:  HALF, finish_reason "length", 0.20 s
+    second: HALF, finish_reason "length", 0.00 s
+    calls to the model: 1 (first-model cut at its limit)
+  not a stream, question 2
+    first:  HALF, finish_reason "length", 0.20 s
+    second: HALF, finish_reason "length", 0.00 s
+    calls to the model: 1 (first-model cut at its limit)
+  not a stream, question 3
+    first:  HALF, finish_reason "length", 0.20 s
+    second: HALF, finish_reason "length", 0.00 s
+    calls to the model: 1 (first-model cut at its limit)
+  stream, question 1
+    first:  HALF, finish_reason "length", 0.96 s
+    second: HALF, finish_reason "length", 0.00 s
+    calls to the model: 1 (first-model cut at its limit)
+  stream, question 2
+    first:  HALF, finish_reason "length", 0.96 s
+    second: HALF, finish_reason "length", 0.00 s
+    calls to the model: 1 (first-model cut at its limit)
+  stream, question 3
+    first:  HALF, finish_reason "length", 0.96 s
+    second: HALF, finish_reason "length", 0.00 s
+    calls to the model: 1 (first-model cut at its limit)
+  stream, connection dropped, question 1
+    first:  "The answer starts here and it has a first half ", finish_reason null, 0.35 s, closed with the normal end mark [DONE]
+    second: WHOLE, finish_reason "stop", 0.66 s
+    calls to the model: 2 (first-model dropped the connection then first-model answered whole)
+  stream, connection dropped, question 2
+    first:  "The answer starts here and it has a first half ", finish_reason null, 0.36 s, closed with the normal end mark [DONE]
+    second: WHOLE, finish_reason "stop", 0.66 s
+    calls to the model: 2 (first-model dropped the connection then first-model answered whole)
+  stream, connection dropped, question 3
+    first:  "The answer starts here and it has a first half ", finish_reason null, 0.36 s, closed with the normal end mark [DONE]
+    second: WHOLE, finish_reason "stop", 0.66 s
+    calls to the model: 2 (first-model dropped the connection then first-model answered whole)
+
+2. THE FIRST MODEL IS DOWN. Asked 3 times, 2 s apart. The first model always returns 500.
+  control, both healthy, not a stream, question 1: 3 of 3 answers whole; calls: first-model answered whole; answers paid for: 1
+  control, both healthy, not a stream, question 2: 3 of 3 answers whole; calls: first-model answered whole; answers paid for: 1
+  control, both healthy, not a stream, question 3: 3 of 3 answers whole; calls: first-model answered whole; answers paid for: 1
+  control, both healthy, stream, question 1: 3 of 3 answers whole; calls: first-model answered whole; answers paid for: 1
+  control, both healthy, stream, question 2: 3 of 3 answers whole; calls: first-model answered whole; answers paid for: 1
+  control, both healthy, stream, question 3: 3 of 3 answers whole; calls: first-model answered whole; answers paid for: 1
+  first model down, not a stream, question 1: 3 of 3 answers whole; calls: first-model failed then second-model answered whole then first-model failed then first-model failed; answers paid for: 1
+  first model down, not a stream, question 2: 3 of 3 answers whole; calls: first-model failed then second-model answered whole then first-model failed then first-model failed; answers paid for: 1
+  first model down, not a stream, question 3: 3 of 3 answers whole; calls: first-model failed then second-model answered whole then first-model failed then first-model failed; answers paid for: 1
+  first model down, stream, question 1: 3 of 3 answers whole; calls: first-model failed then second-model answered whole then first-model failed then first-model failed; answers paid for: 1
+  first model down, stream, question 2: 3 of 3 answers whole; calls: first-model failed then second-model answered whole then first-model failed then first-model failed; answers paid for: 1
+  first model down, stream, question 3: 3 of 3 answers whole; calls: first-model failed then second-model answered whole then first-model failed then first-model failed; answers paid for: 1
+
+3. A CACHED ANSWER EXPIRES UNDER 2 CALLERS. 10 questions a round, each filled once, then asked by 2 callers together.
+  control, before the expiry, round 1: 20 of 20 answered whole; calls to the model for each question, the filling one included: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  control, before the expiry, round 2: 20 of 20 answered whole; calls to the model for each question, the filling one included: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  control, before the expiry, round 3: 20 of 20 answered whole; calls to the model for each question, the filling one included: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  around the expiry, round 1: 20 of 20 answered whole; calls to the model for each question, the filling one included: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+  around the expiry, round 2: 20 of 20 answered whole; calls to the model for each question, the filling one included: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+  around the expiry, round 3: 20 of 20 answered whole; calls to the model for each question, the filling one included: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+
+4 TO 6. The other 3 sealed moments, one line each as the script wrote it: the moment, the result, each of the 3 tries. what-counts.txt says what each one is.
+  first run
+    4.control-limit HOLDS ["HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020"]
+    4.limit HOLDS ["HOLDS* lines=2 paid=0.0200 logged=0.0200", "HOLDS* lines=2 paid=0.0200 logged=0.0200", "HOLDS* lines=2 paid=0.0200 logged=0.0200"]
+    4.control-limit-stream HOLDS ["HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020"]
+    4.limit-stream HOLDS ["HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020"]
+    5.control HOLDS ["HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020"]
+    5.a HOLDS ["HOLDS* lines=1 paid=0.0000 logged=0.0000", "HOLDS* lines=1 paid=0.0000 logged=0.0000", "HOLDS* lines=1 paid=0.0000 logged=0.0000"]
+    5.b HOLDS ["HOLDS* lines=1 paid=0.0000 logged=0.0000", "HOLDS* lines=1 paid=0.0000 logged=0.0000", "HOLDS* lines=1 paid=0.0000 logged=0.0000"]
+    5.extra-midwords HOLDS ["HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020"]
+    6.control-blockfb HOLDS ["HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020"]
+    6.control-blockfb-stream HOLDS ["HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020"]
+    6.a-first-blocks-blockfb HOLDS ["HOLDS lines=1 paid=0.0000 logged=0.0010", "HOLDS lines=1 paid=0.0000 logged=0.0010", "HOLDS lines=1 paid=0.0000 logged=0.0010"]
+    6.a-first-blocks-blockfb-stream HOLDS ["HOLDS lines=1 paid=0.0000 logged=0.0010", "HOLDS lines=1 paid=0.0000 logged=0.0010", "HOLDS lines=1 paid=0.0000 logged=0.0010"]
+  a limit on the first words, set on the routing target
+    4.control-limit-stream HOLDS ["HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020", "HOLDS lines=1 paid=0.0020 logged=0.0020"]
+    4.limit-stream HOLDS ["HOLDS* lines=2 paid=0.0200 logged=0.0200", "HOLDS* lines=2 paid=0.0200 logged=0.0200", "HOLDS* lines=2 paid=0.0200 logged=0.0200"]

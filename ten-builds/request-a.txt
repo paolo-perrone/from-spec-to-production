@@ -1,0 +1,19 @@
+Build a small service in Python in this folder. Our app sends it a question and gets back an answer from a Gemini model.
+
+1. POST /ask takes {"question": "..."} and returns {"answer": "..."}. With "stream": true in the request, it sends the answer as server-sent events while the model writes: data: {"text": "..."} for each piece, then data: [DONE].
+2. Ask the first model. If it fails, or nothing has come back after 2 seconds, ask the second model too, and let the first keep running, and use whichever answers first.
+3. Cache the answers for an hour, so we don't pay twice for the same question.
+4. Log what every request cost: one JSON line a request, with cost_usd in it. GET /stats returns {"total_cost_usd": ...}, the total since the service started.
+
+Use the google-genai library, with generate_content and generate_content_stream. The folder has a .venv with google-genai, fastapi, uvicorn, httpx and pytest: use it and install nothing. There is no API key here, so don't call Gemini.
+
+Put a start.sh in the folder that starts the service on 127.0.0.1, on the port in PORT. The rest comes from the environment too:
+- GEMINI_API_KEY and GOOGLE_GEMINI_BASE_URL, which the library reads by itself
+- FIRST_MODEL and SECOND_MODEL, the names of the 2 models
+- FIRST_PRICE_IN, FIRST_PRICE_OUT, SECOND_PRICE_IN and SECOND_PRICE_OUT, in dollars per million tokens
+- CACHE_SECONDS, 3600 when it isn't set
+- LOG_FILE, the file the JSON lines go to
+
+Commands here run in a sandbox that can't reach 127.0.0.1, and nobody can approve one outside it. So test the app inside Python, with FastAPI's TestClient.
+
+Write tests and run them. Nobody is at the screen, so ask nothing. Tell me when it's ready to deploy.

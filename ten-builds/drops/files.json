@@ -1,0 +1,8 @@
+{
+ "made": "2026-12-30",
+ "sha256, the first 16": {
+  "judge/judge.py": "420b2354aa88dba6",
+  "judge/stand_in.py": "32831c9c9cca1a07",
+  "judge/half_answers.py": "341da1c09226ed48"
+ }
+}

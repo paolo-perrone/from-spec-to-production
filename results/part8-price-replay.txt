@@ -1,0 +1,9 @@
+The price of Part 5's change with a longer wait before the second call, worked out from logs. No run was made.
+Logs: the gateway's request lines of the old code's 3 runs of 2026-12-16, whole (220, 221 and 220 lines). Made 2026-12-25.
+$ python -m measure.replay_wait results/part5-old-?-log.jsonl --wait 40.5 60 67.5 70
+661 requests, 599 answered. Worked out from logs, not measured.
+wait       extra calls in 200   an answer costs   slowest 1% of answers
+ 40.5 s           54           +35.8%           142.8 s to 99.2 s, about 31% sooner
+ 60.0 s           29           +19.5%           142.8 s to 115.9 s, about 19% sooner
+ 67.5 s           15           +10.4%           142.8 s to 123.4 s, about 14% sooner
+ 70.0 s           12           +8.1%            142.8 s to 125.9 s, about 12% sooner

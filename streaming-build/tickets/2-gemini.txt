@@ -1,0 +1,29 @@
+The ticket for the agent on gateway/gemini.py: a streamed call to Gemini.
+
+Job: give `GeminiBackend` the method `generate_stream(model, prompt, max_tokens)`. Change gateway/gemini.py and no other file.
+
+Spec lines, written by hand before this ticket:
+- SPEC.md section 16, rule 12: "It yields each piece of answer text as a `str`, then one `Completion` with the whole text, the token
+  counts, the finish reason and the model version."
+- The same rule: "`GeminiBackend.generate_stream` calls `client.models.generate_content_stream` with the settings of section 7, rule 1, and
+  names a failure as rule 8 of that section does, a stream with no text included."
+- The same rule: "A stream that has sent text and ends with no finish reason is an answer cut off".
+- SPEC.md section 16, rule 5: "The model's thinking is never sent."
+- SPEC.md section 16, rule 10: the cost comes from "the token counts the stream's last chunk reports, thinking included".
+- SPEC.md section 7, rules 1, 2, 3, 5, 6, 7 and 8 hold for a streamed call as for a plain one: nothing is asked again in this file. `generate` in the same file follows them.
+
+What the person who waits loses today: 41 of 599 answers came within 10 seconds, because no word leaves before the answer is whole. The
+waits are in results/part8-old-waits.jsonl, one line a request.
+
+What you build against: `generate_stream` in gateway/backends.py says what a backend yields. Another agent writes the endpoint that reads it,
+in gateway/app.py, at the same time, and gateway/bench.py is a third agent's. Your tests use a fake Gemini client, so you need neither. The real
+library, google-genai 3.9.0, is installed in .venv: a chunk of its stream is a `types.GenerateContentResponse`. Call no real model.
+
+Done command:
+scripts/verify.sh tests/test_gemini_stream.py tests/test_gemini.py
+It prints "OK: all {ALL} tests passed, tests/ unchanged." Today it prints "FAIL: {TODAY} of {ALL} tests passed": the {NEW} that fail are the {NEW} of tests/test_gemini_stream.py.
+Then scripts/verify.sh with no file prints "OK: all {WHOLE} tests passed, tests/ unchanged."
+
+Limits: 20 minutes, and 4 runs of scripts/verify.sh. Don't spend one on today's code: its result is above. To try the new tests as often
+as you like: .venv/bin/python -m pytest tests/test_gemini_stream.py -q
+Out of time or runs: stop, and say what passes and what doesn't.

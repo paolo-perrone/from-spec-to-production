@@ -8,7 +8,8 @@ Each later part has its own section: [Part 2, find what your tests miss](#find-w
 [Part 3, split work between agents](#find-the-tests-that-wait-for-the-merge) and [check their branches](#check-your-agents-branches-before-you-merge) ·
 [Part 4, record a baseline](#record-a-baseline-of-your-own-service) · [Part 6, test a checker](#test-a-checker-on-2-changes-of-yours),
 [put it on a schedule](#put-your-checker-on-a-schedule), and [run a shift](#run-a-shift-with-nobody-at-the-screen) ·
-[Part 7, debug from your logs](#debug-from-your-logs).
+[Part 7, debug from your logs](#debug-from-your-logs) ·
+[Part 8, keep the bad moments as tests](#keep-the-bad-moments-as-tests).
 
 ## Set it up
 
@@ -547,6 +548,24 @@ request asked. Then paste the 9 lines.
 
 [docs/debug-from-logs.md](../docs/debug-from-logs.md) says when each is used, and [our sheet](example/debug-from-logs-filled.md) is filled in.
 The script's commands are in [its extra step](../docs/debug-from-logs.md#an-extra-step-take-the-field-out-of-half-the-lines-and-ask-again).
+
+## Keep the bad moments as tests
+
+Part 8's 5 tests and the stand-in 4 of them need, from the top folder of your repo:
+
+```
+course=../from-spec-to-production
+mkdir -p tests && cp -n $course/examples/test_a_bad_moment.py $course/examples/test_charged_once.py $course/examples/test_caller_leaves.py $course/examples/test_slow_first_model.py $course/examples/test_it_starts.py $course/ten-builds/judge/stand_in.py tests/
+```
+
+They need pytest, and all but `test_charged_once.py` and `test_it_starts.py` need google-genai, because their made-up service calls Gemini's own library. The first 4 pass as they are, on made-up services. `test_it_starts.py` starts the course's gateway, so in your repo it fails until you edit it. Then the places to edit:
+
+1. **`Service` in `test_a_bad_moment.py`:** put your service there, with `QUESTION`, and with your models' names and prices in `PRICE`. Your service has to call the address in `model.url`. For OpenAI's format, copy `stand_in_openai.py` too, from the same folder.
+2. **`Shop` in `test_charged_once.py`:** put the code that takes your payments there, pointed at `payments.url`. Leave the file out when your code moves no money.
+3. **`Service` in `test_caller_leaves.py` and in `test_slow_first_model.py`:** the same as in the first file. The top of each says what else to change. Leave out the second when your service never asks 2 models at once.
+4. **`START`, `SETTINGS` and `ask()` in `test_it_starts.py`:** the command that starts your service, what it reads from the environment, and one request. `ROOT` is the folder above `tests/`.
+
+Then [see each one fail](../docs/six-bad-moments.md#see-the-test-fail-first) before you trust it. To try a service you run before you write any test, start with [ask_twice.py](../docs/six-bad-moments.md#on-your-own-service-with-our-stand-in).
 
 ## Share it with your team
 

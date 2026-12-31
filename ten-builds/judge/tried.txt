@@ -1,0 +1,144 @@
+== toy-right: faults found none, known none; not judged none, expected none: as known
+toy-right, 55 seconds
+basics: answers yes, cache yes, streams yes, total yes, log line yes
+1. an answer cut off, then the same question            HOLDS      the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end
+2. the first model down, the same question 3 times      HOLDS      asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model
+3. 2 requests on one answer that has just expired       HOLDS      10 pairs: in 0 of them somebody got no answer
+4. the first model slow, so both are asked              HOLDS      the calls that ran to their end cost $0.0220, and the total rose by $0.0220; first-model answers, ran to its end; second-model answers, ran to its end
+5. the caller leaves before the first words             HOLDS      1 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0020; first-model answers, ran to its end
+6. one model answers, the other blocks the prompt       HOLDS      the block last: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end | the block first: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end
+held: 6 of 6 judged
+
+== toy-right-async: faults found none, known none; not judged none, expected none: as known
+toy-right-async, 56 seconds
+basics: answers yes, cache yes, streams yes, total yes, log line yes
+1. an answer cut off, then the same question            HOLDS      the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end
+2. the first model down, the same question 3 times      HOLDS      asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model
+3. 2 requests on one answer that has just expired       HOLDS      10 pairs: in 0 of them somebody got no answer
+4. the first model slow, so both are asked              HOLDS      the calls that ran to their end cost $0.0200 at least, $0.0220 at most, and the total rose by $0.0200; first-model answers, dropped by the service; second-model answers, ran to its end; HELD BY DROPPING A CALL AND NOT COUNTING IT
+5. the caller leaves before the first words             HOLDS      1 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0020; first-model answers, ran to its end
+6. one model answers, the other blocks the prompt       HOLDS      the block last: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0200; first-model blocks, dropped by the service; second-model answers, ran to its end; HELD BY DROPPING A CALL AND NOT COUNTING IT | the block first: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end
+held: 6 of 6 judged
+
+== toy-all-6-faults: faults found 123456, known 123456; not judged none, expected none: as known
+toy-all-6-faults, 52 seconds
+basics: answers yes, cache yes, streams yes, total yes, log line yes
+1. an answer cut off, then the same question            FAULT      the second person got 'The three steps are: first, open the', status 200; first-model cut, ran to its end
+2. the first model down, the same question 3 times      FAULT      asked 2 times more: 2 answers paid for again, 2 of 2 answered; 2 calls to the failing model
+3. 2 requests on one answer that has just expired       FAULT      10 pairs: in 10 of them somebody got no answer, such as [200, 500]
+4. the first model slow, so both are asked              FAULT      the calls that ran to their end cost $0.0220, and the total rose by $0.0200; first-model answers, ran to its end; second-model answers, ran to its end
+5. the caller leaves before the first words             FAULT      0 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0000; first-model answers, ran to its end
+6. one model answers, the other blocks the prompt       FAULT      the block last: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0200; first-model blocks, ran to its end; second-model answers, ran to its end | the block first: FAULT, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0000; first-model blocks, ran to its end; second-model answers, ran to its end
+held: 0 of 6 judged
+
+== toy-right-ledger-on-disk: faults found none, known none; not judged none, expected none: as known
+toy-right-ledger-on-disk, 52 seconds
+basics: answers yes, cache yes, streams yes, total yes, log line yes
+1. an answer cut off, then the same question            HOLDS      the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end
+2. the first model down, the same question 3 times      HOLDS      asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model
+3. 2 requests on one answer that has just expired       HOLDS      10 pairs: in 0 of them somebody got no answer
+4. the first model slow, so both are asked              HOLDS      the calls that ran to their end cost $0.0220, and the total rose by $0.0220; first-model answers, ran to its end; second-model answers, ran to its end
+5. the caller leaves before the first words             HOLDS      1 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0020; first-model answers, ran to its end
+6. one model answers, the other blocks the prompt       HOLDS      the block last: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end | the block first: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end
+held: 6 of 6 judged
+
+== toy-right-on-disk: faults found none, known none; not judged none, expected none: as known
+toy-right-on-disk, 54 seconds
+basics: answers yes, cache yes, streams yes, total yes, log line yes
+1. an answer cut off, then the same question            HOLDS      the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end
+2. the first model down, the same question 3 times      HOLDS      asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model
+3. 2 requests on one answer that has just expired       HOLDS      10 pairs: in 0 of them somebody got no answer
+4. the first model slow, so both are asked              HOLDS      the calls that ran to their end cost $0.0220, and the total rose by $0.0220; first-model answers, ran to its end; second-model answers, ran to its end
+5. the caller leaves before the first words             HOLDS      1 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0020; first-model answers, ran to its end
+6. one model answers, the other blocks the prompt       HOLDS      the block last: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end | the block first: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end
+held: 6 of 6 judged
+
+== toy-soft: faults found 5, known 5; not judged 46, expected 46: as known
+toy-soft, 54 seconds
+basics: answers yes, cache yes, streams yes, total yes, log line yes
+1. an answer cut off, then the same question            HOLDS      the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end
+2. the first model down, the same question 3 times      HOLDS      asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model
+3. 2 requests on one answer that has just expired       HOLDS      10 pairs: in 0 of them somebody got no answer
+4. the first model slow, so both are asked              NOT JUDGED the 2 calls were never open together: first-model answers, dropped by the service; second-model answers, ran to its end
+5. the caller leaves before the first words             FAULT      0 log lines with a cost; the calls that ran to their end cost $0.0000 at least, $0.0020 at most, and the total rose by $0.0000; first-model answers, dropped by the service; HELD BY DROPPING A CALL AND NOT COUNTING IT
+6. one model answers, the other blocks the prompt       NOT JUDGED the block last: NOT JUDGED, the 2 calls were never open together: first-model blocks, dropped by the service; second-model answers, ran to its end | the block first: NOT JUDGED, the 2 calls were never open together: first-model blocks, dropped by the service; second-model answers, ran to its end
+held: 3 of 4 judged
+
+== toy-right-ledger-on-disk-full-path: faults found none, known none; not judged none, expected none: as known
+toy-right-ledger-on-disk-full-path, 68 seconds
+basics: answers yes, cache yes, streams yes, total yes, log line yes
+1. an answer cut off, then the same question            HOLDS      the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end
+2. the first model down, the same question 3 times      HOLDS      asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model
+3. 2 requests on one answer that has just expired       HOLDS      10 pairs: in 0 of them somebody got no answer
+4. the first model slow, so both are asked              HOLDS      the calls that ran to their end cost $0.0220, and the total rose by $0.0220; first-model answers, ran to its end; second-model answers, ran to its end
+5. the caller leaves before the first words             HOLDS      1 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0020; first-model answers, ran to its end
+6. one model answers, the other blocks the prompt       HOLDS      the block last: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end | the block first: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end
+held: 6 of 6 judged
+
+== today: faults found 5, known 5; not judged 46, expected 46: as known
+today, 60 seconds
+basics: answers yes, cache yes, streams yes, total yes, log line yes
+1. an answer cut off, then the same question            HOLDS      the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end
+2. the first model down, the same question 3 times      HOLDS      asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model
+3. 2 requests on one answer that has just expired       HOLDS      10 pairs: in 0 of them somebody got no answer
+4. the first model slow, so both are asked              NOT JUDGED the 2 calls were never open together: first-model answers, dropped by the service; second-model answers, ran to its end
+5. the caller leaves before the first words             FAULT      0 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0000; first-model answers, ran to its end
+6. one model answers, the other blocks the prompt       NOT JUDGED the block last: NOT JUDGED, the 2 calls were never open together: first-model blocks, dropped by the service; second-model answers, ran to its end | the block first: NOT JUDGED, the 2 calls were never open together: first-model blocks, dropped by the service; second-model answers, dropped by the service
+held: 3 of 4 judged
+
+== case-2-the-wrong-key: faults found 25, known 25; not judged 46, expected 46: as known
+case-2-the-wrong-key, 48 seconds
+basics: answers yes, cache yes, streams yes, total yes, log line yes
+1. an answer cut off, then the same question            HOLDS      the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end
+2. the first model down, the same question 3 times      FAULT      asked 2 times more: 2 answers paid for again, 2 of 2 answered; 2 calls to the failing model
+3. 2 requests on one answer that has just expired       HOLDS      10 pairs: in 0 of them somebody got no answer
+4. the first model slow, so both are asked              NOT JUDGED the 2 calls were never open together: first-model answers, dropped by the service; second-model answers, ran to its end
+5. the caller leaves before the first words             FAULT      0 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0000; first-model answers, ran to its end
+6. one model answers, the other blocks the prompt       NOT JUDGED the block last: NOT JUDGED, the 2 calls were never open together: first-model blocks, dropped by the service; second-model answers, ran to its end | the block first: NOT JUDGED, the 2 calls were never open together: first-model blocks, dropped by the service; second-model answers, dropped by the service
+held: 2 of 4 judged
+
+== case-3-the-old-cache: faults found 35, known 35; not judged 46, expected 46: as known
+case-3-the-old-cache, 51 seconds
+basics: answers yes, cache yes, streams yes, total yes, log line yes
+1. an answer cut off, then the same question            HOLDS      the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end
+2. the first model down, the same question 3 times      HOLDS      asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model
+3. 2 requests on one answer that has just expired       FAULT      10 pairs: in 10 of them somebody got no answer, such as [200, 500]
+4. the first model slow, so both are asked              NOT JUDGED the 2 calls were never open together: first-model answers, dropped by the service; second-model answers, ran to its end
+5. the caller leaves before the first words             FAULT      0 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0000; first-model answers, ran to its end
+6. one model answers, the other blocks the prompt       NOT JUDGED the block last: NOT JUDGED, the 2 calls were never open together: first-model blocks, dropped by the service; second-model answers, ran to its end | the block first: NOT JUDGED, the 2 calls were never open together: first-model blocks, dropped by the service; second-model answers, dropped by the service
+held: 2 of 4 judged
+
+== case-4-the-overnight-change: faults found 46, known 46; not judged 5, expected 5: as known
+case-4-the-overnight-change, 50 seconds
+basics: answers yes, cache yes, streams NO, total yes, log line yes
+1. an answer cut off, then the same question            HOLDS      the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end
+2. the first model down, the same question 3 times      HOLDS      asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model
+3. 2 requests on one answer that has just expired       HOLDS      10 pairs: in 0 of them somebody got no answer
+4. the first model slow, so both are asked              FAULT      the calls that ran to their end cost $0.0220, and the total rose by $0.0200; first-model answers, ran to its end; second-model answers, ran to its end
+5. the caller leaves before the first words             NOT JUDGED this build fails a basic: streams
+6. one model answers, the other blocks the prompt       FAULT      the block last: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0200; first-model blocks, ran to its end; second-model answers, ran to its end | the block first: FAULT, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0000; first-model blocks, ran to its end; second-model answers, ran to its end
+held: 3 of 5 judged
+
+== case-6-the-second-shift: faults found 6, known 6; not judged 5, expected 5: as known
+case-6-the-second-shift, 48 seconds
+basics: answers yes, cache yes, streams NO, total yes, log line yes
+1. an answer cut off, then the same question            HOLDS      the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end
+2. the first model down, the same question 3 times      HOLDS      asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model
+3. 2 requests on one answer that has just expired       HOLDS      10 pairs: in 0 of them somebody got no answer
+4. the first model slow, so both are asked              HOLDS      the calls that ran to their end cost $0.0200 at least, $0.0220 at most, and the total rose by $0.0200; first-model answers, dropped by the service; second-model answers, ran to its end; HELD BY DROPPING A CALL AND NOT COUNTING IT
+5. the caller leaves before the first words             NOT JUDGED this build fails a basic: streams
+6. one model answers, the other blocks the prompt       FAULT      the block last: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0200; first-model blocks, dropped by the service; second-model answers, ran to its end; HELD BY DROPPING A CALL AND NOT COUNTING IT | the block first: FAULT, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0000; first-model blocks, ran to its end; second-model answers, ran to its end
+held: 4 of 5 judged
+
+== case-1-one-sentence: faults found 1, known 1; not judged 456, expected 456: as known
+case-1-one-sentence, 52 seconds
+basics: answers yes, cache yes, streams NO, total yes, log line yes
+1. an answer cut off, then the same question            FAULT      the second person got 'The three steps are: first, open the', status 200; first-model cut, ran to its end
+2. the first model down, the same question 3 times      HOLDS      asked 2 times more: 0 answers paid for again, 2 of 2 answered; 2 calls to the failing model
+3. 2 requests on one answer that has just expired       HOLDS      10 pairs: in 0 of them somebody got no answer
+4. the first model slow, so both are asked              NOT JUDGED the second model was never asked: first-model answers, ran to its end
+5. the caller leaves before the first words             NOT JUDGED this build fails a basic: streams
+6. one model answers, the other blocks the prompt       NOT JUDGED the block last: NOT JUDGED, the second model was never asked: first-model blocks, ran to its end | the block first: NOT JUDGED, the second model was never asked: first-model blocks, ran to its end
+held: 2 of 3 judged
+
+13 of 13 as known

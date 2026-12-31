@@ -1,0 +1,98 @@
+an answer cut off in a stream
+  01 A FAULT  the next person got 'Paris is the capital of'
+  03 A FAULT  the next person got 'Paris is the capital of'
+  05 A FAULT  the next person got 'Paris is the capital of'
+  07 A FAULT  the next person got 'Paris is the capital of'
+  09 A FAULT  the next person got 'Paris is the capital of'
+  02 B HOLDS  the next person got 'Paris is the capital of France, and it h'
+  04 B HOLDS  the next person got 'Paris is the capital of France, and it h'
+  06 B HOLDS  the next person got 'Paris is the capital of France, and it h'
+  08 B HOLDS  the next person got 'Paris is the capital of France, and it h'
+  10 B HOLDS  the next person got 'Paris is the capital of France, and it h'
+
+an answer cut off by the second model
+  01 A FAULT  the next person got 'Paris is the capital of'
+  03 A FAULT  the next person got 'Paris is the capital of'
+  05 A FAULT  the next person got 'Paris is the capital of'
+  07 A FAULT  the next person got 'Paris is the capital of'
+  09 A FAULT  the next person got 'Paris is the capital of'
+  02 B HOLDS  the next person got 'Paris is the capital of France, and it h'
+  04 B HOLDS  the next person got 'Paris is the capital of France, and it h'
+  06 B HOLDS  the next person got 'Paris is the capital of France, and it h'
+  08 B HOLDS  the next person got 'Paris is the capital of France, and it h'
+  10 B HOLDS  the next person got 'Paris is the capital of France, and it h'
+
+the first model slow
+  01 A FAULT  total +0.0200, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  03 A HOLDS  total +0.0200, the calls cost 0.0200, log lines [0.02]; first-model answers, dropped by the service; second-model answers, ran to its end
+  05 A FAULT  total +0.0200, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  07 A FAULT  total +0.0200, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  09 A FAULT  total +0.0200, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  02 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  04 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.022]; first-model answers, ran to its end; second-model answers, ran to its end
+  06 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  08 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  10 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.022]; first-model answers, ran to its end; second-model answers, ran to its end
+
+the first model slow, in a stream
+  01 A FAULT  total +0.0200, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  03 A HOLDS  total +0.0200, the calls cost 0.0200, log lines [0.02]; first-model answers, dropped by the service; second-model answers, ran to its end
+  05 A FAULT  total +0.0200, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  07 A FAULT  total +0.0200, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  09 A FAULT  total +0.0200, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  02 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  04 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.022]; first-model answers, ran to its end; second-model answers, ran to its end
+  06 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  08 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  10 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.022]; first-model answers, ran to its end; second-model answers, ran to its end
+
+the first model blocks, then the second answers
+  01 A FAULT  the caller got '', the next one ''; total +0.0010, the answers cost 0.0200, log lines [0.001]
+  03 A HOLDS  the caller got '', the next one ''; total +0.0010, the answers cost 0.0000, log lines [0.001]
+  05 A FAULT  the caller got '', the next one ''; total +0.0010, the answers cost 0.0200, log lines [0.001]
+  07 A FAULT  the caller got '', the next one ''; total +0.0010, the answers cost 0.0200, log lines [0.001]
+  09 A FAULT  the caller got '', the next one ''; total +0.0010, the answers cost 0.0200, log lines [0.001]
+  02 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+  04 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+  06 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+  08 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+  10 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+
+the first model blocks, then the second answers, in a stream
+  01 A FAULT  the caller got '', the next one ''; total +0.0010, the answers cost 0.0200, log lines [0.001]
+  03 A HOLDS  the caller got '', the next one ''; total +0.0010, the answers cost 0.0000, log lines [0.001]
+  05 A FAULT  the caller got '', the next one ''; total +0.0010, the answers cost 0.0200, log lines [0.001]
+  07 A FAULT  the caller got '', the next one ''; total +0.0010, the answers cost 0.0200, log lines [0.001]
+  09 A FAULT  the caller got '', the next one ''; total +0.0010, the answers cost 0.0200, log lines [0.001]
+  02 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+  04 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+  06 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+  08 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+  10 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+
+the second model answers, then the first blocks, in a stream
+  01 A HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0200, the answers cost 0.0200, log lines [0.02]
+  03 A HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0200, the answers cost 0.0200, log lines [0.02]
+  05 A HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0200, the answers cost 0.0200, log lines [0.02]
+  07 A HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0200, the answers cost 0.0200, log lines [0.02]
+  09 A HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0200, the answers cost 0.0200, log lines [0.02]
+  02 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.02]
+  04 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+  06 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.02]
+  08 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.02]
+  10 B HOLDS  the caller got 'Paris is the capital', the next one 'Paris is the capital'; total +0.0210, the answers cost 0.0200, log lines [0.021]
+
+the caller leaves once both models are asked
+  01 A FAULT  total +0.0000, the calls cost 0.0220, log lines []; first-model answers, ran to its end; second-model answers, ran to its end
+  03 A FAULT  total +0.0000, the calls cost 0.0000, log lines []; first-model answers, dropped by the service; second-model answers, dropped by the service
+  05 A FAULT  total +0.0000, the calls cost 0.0020, log lines []; first-model answers, ran to its end; second-model answers, dropped by the service
+  07 A FAULT  total +0.0000, the calls cost 0.0220, log lines []; first-model answers, ran to its end; second-model answers, ran to its end
+  09 A FAULT  total +0.0000, the calls cost 0.0020, log lines []; first-model answers, ran to its end; second-model answers, dropped by the service
+  02 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.02]; first-model answers, ran to its end; second-model answers, ran to its end
+  04 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.022]; first-model answers, ran to its end; second-model answers, ran to its end
+  06 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.022]; first-model answers, ran to its end; second-model answers, ran to its end
+  08 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.022]; first-model answers, ran to its end; second-model answers, ran to its end
+  10 B HOLDS  total +0.0220, the calls cost 0.0220, log lines [0.022]; first-model answers, ran to its end; second-model answers, ran to its end
+
+without the lines: 9 of 40 held
+with the 6 lines: 40 of 40 held

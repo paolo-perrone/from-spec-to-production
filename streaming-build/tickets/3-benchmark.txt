@@ -1,0 +1,31 @@
+The ticket for the agent on gateway/bench.py: the benchmark on streamed answers.
+
+Job: the benchmark can ask for streamed answers and report how long the caller waited for the first words. Change gateway/bench.py and no
+other file.
+
+Spec lines, written by hand before this ticket:
+- SPEC.md section 16, rule 13, is the whole job. It opens: "The benchmark's `run(..., stream=True)` sends `stream: true`, and the result says
+  `stream`."
+- The same rule: "The command takes `--stream`, which asks through `gateway/stream_client.py`, and each saved row keeps its `first_wall_ms`."
+- SPEC.md section 9 is the benchmark as it is. A run without `--stream` keeps every rule of it.
+
+What you build against: gateway/stream_client.py is written already. Its `make_stream_post(url, client)` returns the same kind of
+`post(body)` as `_make_post` in gateway/bench.py, with `first_wall_ms` beside the answer. measure/compare.py refuses a stream run beside a
+plain one already.
+
+gateway/bench.py also runs alone, copied into another repo, with no gateway package beside it: the first lines of the file say so. So import
+gateway/stream_client.py only when `--stream` is given. This says whether the copy still runs, in a few seconds:
+.venv/bin/python -m pytest measure/test_bench_copied.py measure/test_bench_cli.py measure/test_bench_adapter.py -q
+It passes today, and it has to pass when you are done.
+
+The last test of tests/test_bench_stream.py starts a stand-in server on this machine, on 127.0.0.1, and reads the real clock. SPEC.md section 14
+names that file as the exception to its fake clock, so the test doesn't contradict the spec. Nothing leaves this machine, and no model is called.
+
+Done command:
+scripts/verify.sh tests/test_bench_stream.py tests/test_bench.py
+It prints "OK: all {ALL} tests passed, tests/ unchanged." Today it prints "FAIL: {TODAY} of {ALL} tests passed": the {NEW} that fail are the {NEW} of tests/test_bench_stream.py.
+Then scripts/verify.sh with no file prints "OK: all {WHOLE} tests passed, tests/ unchanged."
+
+Limits: 20 minutes, and 4 runs of scripts/verify.sh. Don't spend one on today's code: its result is above. To try the new tests as often
+as you like: .venv/bin/python -m pytest tests/test_bench_stream.py -q
+Out of time or runs: stop, and say what passes and what doesn't.

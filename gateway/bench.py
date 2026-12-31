@@ -59,7 +59,7 @@ def _nearest_rank_percentile(sorted_values: list[float], percentile: int) -> flo
 
 
 LOST = (0, 599)  # no connection, or scripts/auth_proxy.py could not deliver the request
-_ROW_FIELDS = ("latency_ms", "model", "fallback", "cached", "truncated", "cost_usd", "request_id", "error")
+_ROW_FIELDS = ("latency_ms", "first_wall_ms", "model", "fallback", "cached", "truncated", "cost_usd", "request_id", "error")
 
 
 def _row(kind, index, status, body, wall_ms):
@@ -69,7 +69,7 @@ def _row(kind, index, status, body, wall_ms):
             **{key: body.get(key) for key in _ROW_FIELDS}}
 
 
-def run(post, prompts, eval_cases, workers=1, answers=None, rows=None, lost_apart=False):
+def run(post, prompts, eval_cases, workers=1, answers=None, rows=None, lost_apart=False, stream=False):
     """Send every prompt and eval case through ``post(body) -> (status, json)`` and summarise.
 
     ``workers`` prompts go out at once (1 sends them one after another), and a new one goes out only when
@@ -78,6 +78,8 @@ def run(post, prompts, eval_cases, workers=1, answers=None, rows=None, lost_apar
     prompts in their order and then the eval cases, with ``wall_ms``, the time this machine waited.
     With ``lost_apart`` a request that never reached the service is counted in ``lost`` and in no error of the service.
     A list passed as ``answers`` gets one ``{"prompt", "text"}`` per prompt, ``text`` None when it failed.
+    With ``stream=True``, requests ask for ``stream: true`` and ``p50_first_ms`` / ``p99_first_ms`` summarise
+    each answer's ``first_wall_ms`` on the caller's clock.
     """
     prompt_list = list(prompts)
     requests = len(prompt_list)
@@ -87,8 +89,11 @@ def run(post, prompts, eval_cases, workers=1, answers=None, rows=None, lost_apar
 
     def send(prompt):
         started = time.perf_counter()
-        status, body = post({"prompt": prompt, "quality": "auto", "max_tokens": 256})
-        return status, body, (time.perf_counter() - started) * 1000.0
+        body = {"prompt": prompt, "quality": "auto", "max_tokens": 256}
+        if stream:
+            body["stream"] = True
+        status, reply = post(body)
+        return status, reply, (time.perf_counter() - started) * 1000.0
 
     if workers <= 1:
         replies = [send(prompt) for prompt in prompt_list]
@@ -123,6 +128,13 @@ def run(post, prompts, eval_cases, workers=1, answers=None, rows=None, lost_apar
     p90_ms = _nearest_rank_percentile(latencies, 90)
     p99_ms = _nearest_rank_percentile(latencies, 99)
     p99_ms_uncached = _nearest_rank_percentile(uncached_latencies, 99)
+    if stream:
+        first_waits = sorted(float(b["first_wall_ms"]) for b in ok_bodies if b.get("first_wall_ms") is not None)
+        p50_first_ms = _nearest_rank_percentile(first_waits, 50)
+        p99_first_ms = _nearest_rank_percentile(first_waits, 99)
+    else:
+        p50_first_ms = None
+        p99_first_ms = None
     cache_hit_rate = (
         sum(1 for b in ok_bodies if b.get("cached")) / ok_count if ok_count else 0.0
     )
@@ -137,7 +149,10 @@ def run(post, prompts, eval_cases, workers=1, answers=None, rows=None, lost_apar
     def _eval_generate(prompt: str, quality: str) -> str | None:
         nonlocal no_answer, eval_cached
         started = time.perf_counter()
-        status, body = post({"prompt": prompt, "quality": quality, "max_tokens": 256})
+        req = {"prompt": prompt, "quality": quality, "max_tokens": 256}
+        if stream:
+            req["stream"] = True
+        status, body = post(req)
         if rows is not None:
             row = _row("eval", sum(r["kind"] == "eval" for r in rows), status, body,
                        (time.perf_counter() - started) * 1000.0)
@@ -162,6 +177,9 @@ def run(post, prompts, eval_cases, workers=1, answers=None, rows=None, lost_apar
         "p99_ms": p99_ms,
         "p99_wall_ms": _nearest_rank_percentile(sorted(waited), 99),
         "p99_ms_uncached": p99_ms_uncached,
+        "stream": bool(stream),
+        "p50_first_ms": p50_first_ms,
+        "p99_first_ms": p99_first_ms,
         "cache_hit_rate": cache_hit_rate,
         "cost_usd_per_request": cost_usd_per_request,
         "typical_words": typical_words,
@@ -399,14 +417,15 @@ def _price_mismatch(body: dict, data: dict, prices: dict):
             f"gave it costs ${low:.4f} to ${high:.4f}: give the prices the service was deployed with")
 
 
-def _guarded(post, partial: Path, total: int, prices=None, max_usd=None):
+def _guarded(post, partial: Path, total: int, prices=None, max_usd=None, no_cached=False):
     """Wrap ``post``: each reply is written to ``partial`` as it lands, so a stopped run keeps the answers it paid for,
     and progress goes to stderr. It stops the run after 10 requests in a row that never reached the service, or that it
-    turned away with a 401, 403 or 404; when none of the first 5 answers' costs can come from ``prices``; and once the
-    answers cost ``max_usd``."""
+    turned away with a 401, 403 or 404; after 10 requests in a row that reached it and got no answer, whatever the status; when
+    none of the first 5 answers' costs can come from ``prices``; once the answers cost ``max_usd``; and with ``no_cached``
+    at the first answer that came from the service's cache."""
     import threading
 
-    lock, state = threading.Lock(), {"done": 0, "lost": 0, "refused": 0, "priced": 0, "usd": 0.0, "why": None}
+    lock, state = threading.Lock(), {"done": 0, "lost": 0, "refused": 0, "failed": 0, "priced": 0, "usd": 0.0, "why": None}
 
     def stop(why):
         state["why"] = why
@@ -427,6 +446,14 @@ def _guarded(post, partial: Path, total: int, prices=None, max_usd=None):
                 print(f"{state['done']} of {total} requests", file=sys.stderr, flush=True)
             state["refused"] = state["refused"] + 1 if status in (401, 403, 404) else 0
             error = data.get("error") if isinstance(data, dict) else None
+            # A 429, a 422 or a redirect on every question measures nothing either. Only a prompt the model declines is an outcome.
+            no_answer = error if status == 200 else (status not in (*LOST, 401, 403, 404) and (status, error) != (400, "blocked"))
+            state["failed"] = state["failed"] + 1 if no_answer else 0
+            if no_cached and status == 200 and isinstance(data, dict) and data.get("cached"):
+                stop("an answer came from the service's cache, so this run would measure an earlier one: wait until the cache "
+                     "forgets (an hour on this gateway), or start a new instance")
+            if state["failed"] >= 10:
+                stop(f"the last 10 requests reached the service and got no answer ({error or status})")
             if state["lost"] >= 10:
                 stop(f"the last 10 requests never reached the service ({error})")
             if state["refused"] >= 10:
@@ -496,7 +523,7 @@ def _make_adapter_post(url: str, client: httpx.Client, adapter, timing: dict):
                 if timing["unread"] >= 5 and not timing["service"] + timing["client"]:
                     raise Stopped(f"{wrong}. The reply was: {response.text[:300]}") from exc
             return 200, {"error": wrong}
-        if not text:
+        if not text or not text.strip():
             return 200, {"error": "the answer is empty"}
         with lock:
             timing["client" if latency is None else "service"] += 1
@@ -549,6 +576,8 @@ def main(argv=None, env=None) -> None:
     )
     parser.add_argument("--max-usd", type=float, default=None,
                         help="Stop once the answers cost this much; a call that failed counts as $0, though Google may bill it")
+    parser.add_argument("--no-cached", action="store_true",
+                        help="Stop at the first answer that comes from the service's cache, before the rest is paid for")
     parser.add_argument("--workers", type=int, default=1, help="Prompts sent at once; later runs must match it")
     parser.add_argument("--fast-model", default=None, help="Optional fast model id to record")
     parser.add_argument("--strong-model", default=None, help="Optional strong model id to record")
@@ -572,8 +601,16 @@ def main(argv=None, env=None) -> None:
         default=None,
         help="Also write each prompt and the text that came back, one JSON line each (in the course's repo, python -m measure.side_by_side reads 2 of them)",
     )
+    parser.add_argument(
+        "--stream",
+        action="store_true",
+        help="Ask the gateway for streamed answers and record first_wall_ms for each request",
+    )
 
     args = parser.parse_args(argv)
+
+    if args.stream and args.adapter:
+        parser.error("--stream cannot be used with --adapter")
 
     adapter = None
     if args.adapter:
@@ -620,7 +657,13 @@ def main(argv=None, env=None) -> None:
     # Longer than two model calls at the gateway's 90-second limit, so the gateway answers first.
     timing = {"service": 0, "client": 0, "no_cost": 0}
     with httpx.Client(timeout=240.0) as client:
-        post = _make_post(args.url, client) if adapter is None else _make_adapter_post(args.url, client, adapter, timing)
+        if args.stream:
+            from gateway.stream_client import make_stream_post
+            post = make_stream_post(args.url, client)
+        elif adapter is None:
+            post = _make_post(args.url, client)
+        else:
+            post = _make_adapter_post(args.url, client, adapter, timing)
         if args.client_clock:
             post = _client_clock(post)
         unreachable = _unreachable(args.url)
@@ -634,12 +677,12 @@ def main(argv=None, env=None) -> None:
             parser.error(f"{partial} holds the answers of another run, one that stopped or one still going; pick a new --out, or move that file")
         # On this machine's clock the service's word on itself isn't taken: scripts/measure.sh counts the cost its own way.
         post = _guarded(post, partial, len(prompts) + len(eval_cases), None if args.client_clock else prices,
-                        args.max_usd)
+                        args.max_usd, args.no_cached)
         answers = [] if answers_path is not None else None
         rows = []
         try:
             result = run(post, prompts, eval_cases, workers=args.workers, answers=answers, rows=rows,
-                         lost_apart=not args.client_clock)
+                         lost_apart=not args.client_clock, stream=args.stream)
         except (Stopped, KeyboardInterrupt) as exc:
             kept = partial.stat().st_size > 0
             if not kept:

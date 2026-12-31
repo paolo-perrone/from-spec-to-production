@@ -1,0 +1,36 @@
+LiteLLM 1.115.1: ask twice, the first answer cut off. No model is called and it costs $0.
+
+You need Python 3.10 to 3.15, uv, and about 700 MB of disk.
+
+1. In a first terminal, from the repo's top folder, start the stand-in. It prints an address. Its last number is PORT.
+
+    python3 ten-builds/judge/ask_twice.py --format openai --model first-model
+
+2. In a second terminal, in this folder, start the gateway with its cache on. Put your PORT in the first line.
+
+    PORT=12345
+    uv venv venv && uv pip install --python venv/bin/python 'litellm[proxy]==1.115.1'
+    sed "s/STAND_IN_PORT/$PORT/" config.yaml > my-config.yaml
+    LITELLM_TELEMETRY=False LITELLM_LOCAL_MODEL_COST_MAP=True venv/bin/litellm --config my-config.yaml --host 127.0.0.1 --port 4000
+
+3. In a third terminal, run this line twice. Add "stream": true to the body to see a stream.
+
+    curl -s http://127.0.0.1:4000/v1/chat/completions -H "content-type: application/json" -H "authorization: Bearer sk-stand-in" -d '{"model": "first-model", "messages": [{"role": "user", "content": "How do I rotate a key?"}]}'
+
+4. Press Enter in the first terminal. It lists the calls the stand-in got. We got 1 call for 2 answers: output-short-run.txt.
+
+TWO API KEYS (output-two-keys.txt)
+
+LiteLLM makes its keys in Postgres, so this one needs Docker too. Start with step 1 above, then:
+
+    docker run --rm -d --name gw-pg -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:17-alpine
+    uv pip install --python venv/bin/python 'litellm[proxy,extra_proxy]==1.115.1'
+    PATH="$PWD/venv/bin:$PATH" prisma generate --schema "$(find venv/ -path '*litellm/proxy/schema.prisma')"
+    sed "s/STAND_IN_PORT/$PORT/" config-two-keys.yaml > my-config.yaml
+    PATH="$PWD/venv/bin:$PATH" LITELLM_TELEMETRY=False LITELLM_LOCAL_MODEL_COST_MAP=True litellm --config my-config.yaml --host 127.0.0.1 --port 4000
+
+Run this twice. Each time it makes a new key and prints it:
+
+    curl -s http://127.0.0.1:4000/key/generate -H "content-type: application/json" -H "authorization: Bearer sk-stand-in" -d '{}'
+
+Then run the line of step 3 twice with the first key in place of sk-stand-in, and twice with the second. Stop the database with: docker stop gw-pg

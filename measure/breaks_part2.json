@@ -145,6 +145,12 @@
   "file": "gateway/app.py",
   "change": [
    {
+    "find": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },",
+    "replace": "                {\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },"
+   }
+  ],
+  "on_the_old_build": [
+   {
     "find": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },",
     "replace": "            {\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },"
    }
@@ -155,6 +161,12 @@
   "rule": "A 200 returns `model`",
   "file": "gateway/app.py",
   "change": [
+   {
+    "find": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },",
+    "replace": "                {\n                    \"text\": result.text,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },"
+   }
+  ],
+  "on_the_old_build": [
    {
     "find": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },",
     "replace": "            {\n                \"text\": completion.text,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },"
@@ -167,6 +179,12 @@
   "file": "gateway/app.py",
   "change": [
    {
+    "find": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },",
+    "replace": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },"
+   }
+  ],
+  "on_the_old_build": [
+   {
     "find": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },",
     "replace": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },"
    }
@@ -177,6 +195,12 @@
   "rule": "A 200 returns `fallback`",
   "file": "gateway/app.py",
   "change": [
+   {
+    "find": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },",
+    "replace": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },"
+   }
+  ],
+  "on_the_old_build": [
    {
     "find": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },",
     "replace": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },"
@@ -189,6 +213,12 @@
   "file": "gateway/app.py",
   "change": [
    {
+    "find": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },",
+    "replace": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },"
+   }
+  ],
+  "on_the_old_build": [
+   {
     "find": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },",
     "replace": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },"
    }
@@ -199,6 +229,12 @@
   "rule": "A 200 returns `latency_ms`",
   "file": "gateway/app.py",
   "change": [
+   {
+    "find": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },",
+    "replace": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },"
+   }
+  ],
+  "on_the_old_build": [
    {
     "find": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },",
     "replace": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },"
@@ -211,6 +247,12 @@
   "file": "gateway/app.py",
   "change": [
    {
+    "find": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },",
+    "replace": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"request_id\": request_id,\n                },"
+   }
+  ],
+  "on_the_old_build": [
+   {
     "find": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },",
     "replace": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"request_id\": request_id,\n            },"
    }
@@ -221,6 +263,12 @@
   "rule": "A 200 returns `request_id`",
   "file": "gateway/app.py",
   "change": [
+   {
+    "find": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                    \"request_id\": request_id,\n                },",
+    "replace": "                {\n                    \"text\": result.text,\n                    \"model\": answering_model,\n                    \"cached\": False,\n                    \"fallback\": fallback,\n                    \"truncated\": truncated,\n                    \"latency_ms\": latency_ms,\n                    \"cost_usd\": cost_usd,\n                },"
+   }
+  ],
+  "on_the_old_build": [
    {
     "find": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n                \"request_id\": request_id,\n            },",
     "replace": "            {\n                \"text\": completion.text,\n                \"model\": answering_model,\n                \"cached\": False,\n                \"fallback\": fallback,\n                \"truncated\": truncated,\n                \"latency_ms\": latency_ms,\n                \"cost_usd\": cost_usd,\n            },"
@@ -260,6 +308,12 @@
   "rule": "A 400's `error` is `blocked`",
   "file": "gateway/app.py",
   "change": [
+   {
+    "find": "\n                        \"error\": \"blocked\",",
+    "replace": "\n                        \"error\": \"rejected\","
+   }
+  ],
+  "on_the_old_build": [
    {
     "find": "                        \"error\": \"blocked\",",
     "replace": "                        \"error\": \"rejected\","
@@ -353,8 +407,8 @@
     "replace": "import time\nimport traceback\nimport uuid"
    },
    {
-    "find": "        errors: list[dict[str, object]] = []\n        fallback = False\n        candidates = [model, other_model(model, config)]\n        completion = None\n        answering_model = model",
-    "replace": "        errors: list[dict[str, object]] = []\n        last_tb = \"\"\n        fallback = False\n        candidates = [model, other_model(model, config)]\n        completion = None\n        answering_model = model"
+    "find": "        errors: list[dict[str, object]] = []\n        fallback = False\n        candidates = [model, other_model(model, config)]\n        result = None\n        answering_model = model",
+    "replace": "        errors: list[dict[str, object]] = []\n        last_tb = \"\"\n        fallback = False\n        candidates = [model, other_model(model, config)]\n        result = None\n        answering_model = model"
    },
    {
     "find": "            except BackendError as exc:\n                errors.append(\n",
@@ -406,6 +460,12 @@
   "rule": "`GET /metrics` returns its 7 numbers",
   "file": "gateway/app.py",
   "change": [
+   {
+    "find": "    @app.get(\"/metrics\")\n    def get_metrics() -> dict:\n        total = metrics[\"requests\"]\n        sorted_latencies = sorted(metrics[\"latencies_ms\"])\n        return {\n            \"requests\": total,\n            \"cache_hits\": metrics[\"cache_hits\"],\n            \"cache_hit_rate\": (metrics[\"cache_hits\"] / total) if total else 0.0,\n            \"p50_ms\": _nearest_rank_percentile(sorted_latencies, 50),\n            \"p99_ms\": _nearest_rank_percentile(sorted_latencies, 99),\n            \"cost_usd_total\": metrics[\"cost_usd_total\"],\n            \"cost_unknown_calls\": metrics[\"cost_unknown_calls\"],\n            \"by_model\": {\n                name: dict(stats) for name, stats in metrics[\"by_model\"].items()\n            },\n        }",
+    "replace": "    @app.get(\"/metrics\")\n    def get_metrics() -> dict:\n        return {}"
+   }
+  ],
+  "on_the_old_build": [
    {
     "find": "    @app.get(\"/metrics\")\n    def get_metrics() -> dict:\n        total = metrics[\"requests\"]\n        sorted_latencies = sorted(metrics[\"latencies_ms\"])\n        return {\n            \"requests\": total,\n            \"cache_hits\": metrics[\"cache_hits\"],\n            \"cache_hit_rate\": (metrics[\"cache_hits\"] / total) if total else 0.0,\n            \"p50_ms\": _nearest_rank_percentile(sorted_latencies, 50),\n            \"p99_ms\": _nearest_rank_percentile(sorted_latencies, 99),\n            \"cost_usd_total\": metrics[\"cost_usd_total\"],\n            \"by_model\": {\n                name: dict(stats) for name, stats in metrics[\"by_model\"].items()\n            },\n        }",
     "replace": "    @app.get(\"/metrics\")\n    def get_metrics() -> dict:\n        return {}"
@@ -483,6 +543,12 @@
   "rule": "After a fallback, `model` is the one that answered",
   "file": "gateway/app.py",
   "change": [
+   {
+    "find": "                    \"text\": result.text,\n                    \"model\": answering_model,",
+    "replace": "                    \"text\": result.text,\n                    \"model\": model,"
+   }
+  ],
+  "on_the_old_build": [
    {
     "find": "                \"model\": answering_model,",
     "replace": "                \"model\": model,"

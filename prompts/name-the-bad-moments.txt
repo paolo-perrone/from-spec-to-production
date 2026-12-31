@@ -1,0 +1,24 @@
+[We never sent this request to an agent. Our agents got 4 of its lines, in another request: the cut-off answer, the caller who leaves, the slow first model and the blocked prompt. No agent of ours got the lines on keeping only finished answers, thinking tokens, the late payment and the start. Take this note out before you paste.]
+
+/plan <what to build or change, in one sentence>. The code is in <folder>. Follow <your spec or rules file>.
+
+These have to hold, and each one needs a test that makes the moment happen:
+
+# It stops halfway
+- Never cache an answer the model cut off: the next person who asks gets a new one.
+- Keep an answer only when the model says that it finished.
+
+# The caller leaves
+- When the caller leaves before the first words, the request still leaves its log line and its cost.
+
+# You pay, and no log says so
+- When the first model is slow and the second is asked too, both calls are in the running total and in that request's log line.
+- The cost of a call holds every token the provider bills, the tokens the model thinks with too.
+
+# Your service's other moments
+- When one model answers and the other blocks the prompt, the answer we paid for is still in the total.
+- When <the payment service> answers late, <the customer> is charged once.
+- When a change is ready to merge, the app starts with it: start it with <your start command> and ask it once.
+- When <the moment that broke you last>, <what has to hold>.
+
+Write the plan first, and say which test covers each line. When you are done, run <your test command> and show what it prints. Then say what you did not test.

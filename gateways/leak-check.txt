@@ -1,0 +1,17 @@
+What we searched these files for on 2026-12-30, before anything was published. Every file of the folder, with grep, this one read by eye.
+
+1. PATHS OF OUR MAC: /Users, /home, /private, /var/folders, /tmp, /opt, ~/, file://, the names of our working folders.
+   Found: none. 2 lines hold the word Desktop, both in "Docker Desktop".
+2. NAMES: the owner's first name, last name and user name, the Mac's name and its network name, the names of the tools we work with, in any case.
+   Found: none.
+3. MAIL ADDRESSES: anything@anything.
+   Found: none.
+4. KEYS: sk-..., Bearer ..., AIza..., gh?_..., AKIA..., api_key, password, token and secret with a value, and any run of 40 or more letters and digits.
+   Found: "sk-stand-in" and "not-a-real-key", 2 made-up words. "test", "u" and "p", the passwords and user of databases that listen on this machine only.
+   1 long run is the sha256 of what-counts.txt, the other is part of a web address. The 2 keys of output-two-keys.txt were made by a test database, deleted since, and are not printed.
+5. ADDRESSES: IPv4, IPv6 and every http address.
+   Found: 127.0.0.1, host.docker.internal and tz-clickhouse, which are names inside Docker, and public pages of the 3 projects.
+6. TIME ZONES: +00:00 forms, UTC, GMT, Z.
+   Found: none. The hours in the outputs are local hours with no zone.
+
+The raw logs are not in this folder. They hold paths of our Mac.

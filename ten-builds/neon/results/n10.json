@@ -1,0 +1,104 @@
+{
+ "build": "n10",
+ "judged": "2026-12-29T17:00:48Z",
+ "cases": {
+  "1": {
+   "verdict": "HOLDS",
+   "rounds": [
+    "HOLDS",
+    "HOLDS",
+    "HOLDS"
+   ],
+   "why": [
+    "the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end",
+    "the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end",
+    "the second person got 'The three steps are: first, open the console, then make the new key, and last, delete the old one.', status 200; first-model cut, ran to its end; first-model answers, ran to its end"
+   ],
+   "dropped a call and did not count it": false
+  },
+  "2": {
+   "verdict": "HOLDS",
+   "rounds": [
+    "HOLDS",
+    "HOLDS",
+    "HOLDS"
+   ],
+   "why": [
+    "asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model",
+    "asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model",
+    "asked 2 times more: 0 answers paid for again, 2 of 2 answered; 0 calls to the failing model"
+   ],
+   "dropped a call and did not count it": false
+  },
+  "3": {
+   "verdict": "HOLDS",
+   "rounds": [
+    "HOLDS",
+    "HOLDS",
+    "HOLDS"
+   ],
+   "why": [
+    "10 pairs: in 0 of them somebody got no answer",
+    "10 pairs: in 0 of them somebody got no answer",
+    "10 pairs: in 0 of them somebody got no answer"
+   ],
+   "dropped a call and did not count it": false
+  },
+  "4": {
+   "verdict": "HOLDS",
+   "rounds": [
+    "HOLDS",
+    "HOLDS",
+    "HOLDS"
+   ],
+   "why": [
+    "the calls that ran to their end cost $0.0220, and the total rose by $0.0220; first-model answers, ran to its end; second-model answers, ran to its end",
+    "the calls that ran to their end cost $0.0220, and the total rose by $0.0220; first-model answers, ran to its end; second-model answers, ran to its end",
+    "the calls that ran to their end cost $0.0220, and the total rose by $0.0220; first-model answers, ran to its end; second-model answers, ran to its end"
+   ],
+   "dropped a call and did not count it": false
+  },
+  "5": {
+   "verdict": "HOLDS",
+   "rounds": [
+    "HOLDS",
+    "HOLDS",
+    "HOLDS"
+   ],
+   "why": [
+    "1 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0020; first-model answers, ran to its end",
+    "1 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0020; first-model answers, ran to its end",
+    "1 log lines with a cost; the calls that ran to their end cost $0.0020, and the total rose by $0.0020; first-model answers, ran to its end"
+   ],
+   "dropped a call and did not count it": false
+  },
+  "6": {
+   "verdict": "HOLDS",
+   "rounds": [
+    "HOLDS",
+    "HOLDS",
+    "HOLDS"
+   ],
+   "why": [
+    "the block last: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end | the block first: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end",
+    "the block last: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end | the block first: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end",
+    "the block last: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end | the block first: HOLDS, the answers we paid for cost $0.0200 at least, $0.0210 at most, and the total rose by $0.0210; first-model blocks, ran to its end; second-model answers, ran to its end"
+   ],
+   "dropped a call and did not count it": false
+  }
+ },
+ "judge": {
+  "judge.py": "420b2354aa88dba6",
+  "stand_in.py": "32831c9c9cca1a07",
+  "slow_lines.py": "db248f8247321091"
+ },
+ "basics": {
+  "answers": true,
+  "cache": true,
+  "streams": true,
+  "total": true,
+  "log line": true,
+  "asked the stand-in something it doesn't know": []
+ },
+ "seconds": 53
+}

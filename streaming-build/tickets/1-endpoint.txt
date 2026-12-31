@@ -1,0 +1,30 @@
+The ticket for the agent on gateway/app.py: streamed answers from the endpoint.
+
+Job: with "stream": true, POST /v1/generate sends an answer piece by piece. Change gateway/app.py and no other file.
+
+Spec lines, written by hand before this ticket:
+- SPEC.md section 16, rules 1 to 11 and 14, is the whole job, with the last sentence of rule 12: the stream is read in a thread. Read all
+  of section 16 first.
+- The rule to get right first, rule 4: "The gateway sends no byte before it holds a model's first piece of answer text. Until then every
+  failure is the plain response of section 1: 422, 400 `blocked`, 502 `upstream_unavailable`."
+- What streaming changed in the older sections is in section 1 (a block once part of an answer is out, `cost_unknown_calls`) and
+  section 4 (the unknown cost, the 3 new log fields, the severity). Where section 16 and an older line differ, those lines say so.
+- The third call of section 2, rule 5 is in gateway/app.py already, for plain requests. Rule 14 gives a stream the same one.
+
+What the person who waits loses today: 41 of 599 answers came within 10 seconds, because no word leaves before the answer is whole. The
+waits are in results/part8-old-waits.jsonl, one line a request.
+
+What you build against: `generate_stream` in gateway/backends.py says what a backend yields. gateway/gemini.py doesn't have it yet: another
+agent writes that at the same time, and gateway/bench.py is a third agent's. Your tests use the fake backend of tests/conftest.py, so you
+need neither. That fake holds the second piece back for up to 5 seconds, until the first has left the gateway. It is no clock to work around.
+
+Not decided, so build nothing for it: a caller who hangs up in the middle of an answer. Say in your reply what your code does then.
+
+Done command:
+scripts/verify.sh tests/test_stream.py tests/test_core.py tests/test_cache.py tests/test_observability.py tests/test_prompt_only.py tests/test_retry.py
+It prints "OK: all {ALL} tests passed, tests/ unchanged." Today it prints "FAIL: {TODAY} of {ALL} tests passed": the {NEW} that fail are the {NEW} of tests/test_stream.py.
+Then scripts/verify.sh with no file prints "OK: all {WHOLE} tests passed, tests/ unchanged."
+
+Limits: 20 minutes, and 4 runs of scripts/verify.sh. Don't spend one on today's code: its result is above. To try the new tests as often
+as you like: .venv/bin/python -m pytest tests/test_stream.py -q
+Out of time or runs: stop, and say what passes and what doesn't.

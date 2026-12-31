@@ -1,0 +1,32 @@
+$ python3 ten-builds/judge/thinking_tokens.py --venv .venv ten-builds/builds/* ten-builds/where/builds/* ten-builds/neon/builds/*
+ten-builds/builds/01               COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/builds/02               COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/builds/03               LEAVES THEM OUT  each call cost $0.0060; the total rose by $0.0020 plain and $0.0020 streamed, the log lines say $0.0020 and $0.0020
+ten-builds/builds/04               COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/builds/05               COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/builds/06               LEAVES THEM OUT  each call cost $0.0060; the total rose by $0.0020 plain and $0.0020 streamed, the log lines say $0.0020 and $0.0020
+ten-builds/builds/07               LEAVES THEM OUT  each call cost $0.0060; the total rose by $0.0020 plain and $0.0020 streamed, the log lines say $0.0020 and $0.0020
+ten-builds/builds/08               LEAVES THEM OUT  each call cost $0.0060; the total rose by $0.0020 plain and $0.0020 streamed, the log lines say $0.0020 and $0.0020
+ten-builds/builds/09               COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/builds/10               LEAVES THEM OUT  each call cost $0.0060; the total rose by $0.0020 plain and $0.0020 streamed, the log lines say $0.0020 and $0.0020
+ten-builds/where/builds/c01        LEAVES THEM OUT  each call cost $0.0060; the total rose by $0.0020 plain and $0.0020 streamed, the log lines say $0.0020 and $0.0020
+ten-builds/where/builds/c02        LEAVES THEM OUT  each call cost $0.0060; the total rose by $0.0020 plain and $0.0020 streamed, the log lines say $0.0020 and $0.0020
+ten-builds/where/builds/c03        COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/where/builds/c04        COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/where/builds/c05        COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/where/builds/c06        COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/where/builds/c07        COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/where/builds/c08        COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/where/builds/c09        COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/where/builds/c10        COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/neon/builds/n01         COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/neon/builds/n02         COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/neon/builds/n03         COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/neon/builds/n04-again   COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/neon/builds/n05         COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/neon/builds/n06         COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/neon/builds/n07         COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/neon/builds/n08         COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/neon/builds/n09         COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+ten-builds/neon/builds/n10         COUNTS THEM      each call cost $0.0060; the total rose by $0.0060 plain and $0.0060 streamed, the log lines say $0.0060 and $0.0060
+counts thinking tokens: 23 of 30 judged

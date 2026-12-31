@@ -1,0 +1,13 @@
+The commands of run.txt, typed into a script and run on 2026-12-30, once as printed and once with "stream": true. Cut to the text, the finish_reason and the calls.
+
+Not a stream
+  answer 1: "First, open the", finish_reason "length"
+  answer 2: "First, open the", finish_reason "length"
+  Calls the stand-in got: 1
+    1. first-model, at 0.0 s: stopped halfway, $0.0020
+
+Stream
+  answer 1: "First, open the", finish_reason "length"
+  answer 2: "First, open the", finish_reason "length"
+  Calls the stand-in got: 1
+    1. first-model, at 0.0 s: stopped halfway, $0.0020

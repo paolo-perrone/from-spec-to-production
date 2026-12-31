@@ -30,7 +30,7 @@ What these numbers leave out:
 ## 1. Pick the version, and sign in
 
 **To compare your run with ours, deploy `build-1`, and measure from `main`.** The baseline ran on the code at `build-1`; `main` has 2
-thread-safety fixes, a new health path and Part 7's third call since. Give the deploy a clone of its own, and run its 2 deploy commands of step 2 there:
+thread-safety fixes, a new health path, Part 7's third call and Part 8's streaming since. Give the deploy a clone of its own, and run its 2 deploy commands of step 2 there:
 
 ```
 git clone --branch build-1 https://github.com/paolo-perrone/from-spec-to-production ../gateway-build-1
@@ -80,6 +80,10 @@ setting, export its variable first; the script's first lines name them. It label
   gets 8,192 more to think with.
 - **2 different models, always.** With the same model in both places the gateway prices every answer at the `STRONG_` prices, and its
   fallback asks the model that just failed. The script refuses that.
+- **The service's account can do more than call a model.** Its role, `roles/aiplatform.user`, is wider than that. For a second service the
+  script has 2 more commands: `SERVICE=llm-gateway-new deploy/cloud-run.sh narrow "$PROJECT"` gives it an account of its own with 1 permission, to
+  call a model, and `widen` in its place goes back. **We have run both on stand-ins only, never on Google Cloud,** so we don't know whether that permission is
+  enough. Both refuse `llm-gateway`, and our own services run on the wider role.
 
 **Do you need the bigger model at all?** With `auto`, our routing sent 71 of 135 questions to the model that costs twice as much per
 token, and those answers were no better. If [your own screening](part-4-guesses.md#check-your-own) says the same, run
@@ -163,7 +167,7 @@ It sends the 200 prompts in [bench/prompts.jsonl](../bench/prompts.jsonl), then 
 
 - It says how far it is every 20 requests, and writes each reply to `results/bench-baseline-2.json.partial.jsonl`, so a run you stop
   keeps the answers you paid for.
-- It stops when 10 requests in a row never reach the service or are turned away with a 401, 403 or 404, and when the answers cost
+- It stops when 10 requests in a row never reach the service or are turned away with a 401, 403 or 404, when 10 in a row get no answer from its model, and when the answers cost
   `--max-usd`. When no prompt gets an answer, it writes no baseline.
 - It stops when the cost of the first 5 answers can't come from the prices you gave. That catches prices that are all far off, such as
   $100 for $1.50. It can't catch one that is off by half, because the gateway reports no token counts.
@@ -259,8 +263,8 @@ values and no verdict.
 
 **One run against one settles little.** 3 runs of one version of this gateway lost 5, 31 and 15 of 200 requests, and their costs were 26%
 apart. Of the 6 ways to pair them, 3 come out "not clear", and 2 come out "worse" on the cost alone. To decide, make 3 runs of each
-side, old and new in turn. **At our prices that is about $42 and 4 and a half hours.** We have not run these steps on Cloud Run
-ourselves; the loop and the last command ran on a stand-in.
+side, old and new in turn. **At our prices that is about $42 and 4 and a half hours.** We have not run all of it. On 2026-12-26
+we had 2 services side by side on Cloud Run and made 1 run of each, both at the same time. The loop and the last command ran on a stand-in.
 
 In a clone of the old code:
 

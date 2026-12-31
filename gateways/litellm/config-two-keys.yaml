@@ -1,0 +1,15 @@
+model_list:
+  - model_name: first-model
+    litellm_params:
+      model: openai/first-model
+      api_base: http://127.0.0.1:STAND_IN_PORT/v1
+      api_key: not-a-real-key
+litellm_settings:
+  telemetry: false
+  num_retries: 0
+  cache: true
+  cache_params:
+    type: local              # exact_cache_scope is left out, so it is LiteLLM's default, "key"
+general_settings:
+  master_key: sk-stand-in
+  database_url: postgresql://postgres:test@127.0.0.1:55432/postgres    # LiteLLM keeps the keys it makes in Postgres

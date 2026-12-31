@@ -193,9 +193,12 @@ This is the whole line of one request that got no answer, in one of our 3 benchm
 | `severity` | Does a person have to look? `INFO`, `WARNING` or `ERROR` | the gateway. On Cloud Run, Google [moves it](https://docs.cloud.google.com/logging/docs/structured-logging) out of the line and into the log entry around it |
 | `errors` | Which model calls failed, in which order, and with which code? | the gateway, from Google's error |
 | `errors[].ms`, new in Part 7 | How long did each failed call run? | the gateway's clock |
+| `stream`, new in Part 8 | Did the app ask for the answer piece by piece? | **the app that calls us**, as true or false |
+| `first_token_ms`, new in Part 8 | How long until the gateway held the first words of a streamed answer? `null` when the answer was sent whole, or no words came | the gateway's clock |
+| `interrupted`, new in Part 8 | Did a streamed answer break off after its first words? Then `status` still says 200 and `cost_usd` is `null`, so a count of 502s misses it | the gateway |
 | `model_version` | Which model says it answered? | Google |
 
-This line is newer, from [our one run of the new code](../field-test/benchmark-run/log.jsonl), on the evening of 2026-12-25, and has `ms`:
+This line is newer, from [our first run of the new code](../field-test/benchmark-run/log.jsonl), on the evening of 2026-12-25, and has `ms`. It is from before streaming, so it lacks Part 8's 3 fields:
 
 ```text
 {"request_id": "e49bb25e2bad4810873ca9560ab6e6e3", "model": "gemini-4-hydrogen", "cached": false, "fallback": true, "truncated": false, "status": 200, "latency_ms": 112930.19387498498, "cost_usd": 0.040833, "severity": "WARNING", "errors": [{"model": "gemini-4-neon", "reason": "ServerError 504", "ms": 87363}], "model_version": "gemini-4-hydrogen"}
@@ -258,7 +261,7 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
 ```
 
 **That file holds the gateway's own lines and nothing else.** A stack trace, a container that restarted and Cloud Run's own line for each request are left out, and the cause may be in one of them. An error
-the gateway doesn't know leaves no line of its own at all. So for an agent with the whole folder, export everything too, and put it in the folder's `logs/`. We have tried the second half of this one on a made-up export
+the gateway doesn't know leaves no line of its own at all. Nor does a caller who hangs up on a streamed answer (SPEC.md, section 13), so count the requests on the caller's side too. So for an agent with the whole folder, export everything too, and put it in the folder's `logs/`. We have tried the second half of this one on a made-up export
 as well:
 
 ```
@@ -508,9 +511,9 @@ first model again and got its answer. [Make one yourself](../README.md#watch-the
 {"request_id": "00ec7547b3df4912ac6d27e7009a8a99", "model": "gemini-4-hydrogen", "cached": false, "fallback": false, "truncated": false, "status": 200, "latency_ms": 2030.0381248816848, "cost_usd": 0.0006600000000000001, "severity": "WARNING", "errors": [{"model": "gemini-4-hydrogen", "reason": "ClientError 429", "ms": 16}, {"model": "gemini-4-neon", "reason": "ClientError 429", "ms": 1}], "model_version": "gemini-4-hydrogen"}
 ```
 
-**Then run it, and look for that line.** We ran the new code once, on the evening of 2026-12-25, with the 220 questions of the old runs. All 220 got an answer,
+**Then run it, and look for that line.** We ran the new code on the evening of 2026-12-25, with the 220 questions of the old runs. All 220 got an answer,
 and it would be easy to credit the fix. We looked for its line and found none: Google didn't turn a single call away, so the third call never ran. This
-run can't tell you what the fix saves. What we have is the count from the old lines: 11 of the 62 at most. This counts it from
+run can't tell you what the fix saves. Nor can the next one, on Cloud Run on 2026-12-26: [none of its 220 requests](../results/part8-full-new.json) had a failed call. What we have is the count from the old lines: 11 of the 62 at most. This counts it from
 [the run's 220 lines](../field-test/benchmark-run/log.jsonl), and needs the install in [Find your part](../README.md#find-your-part):
 
 ```
