@@ -41,16 +41,19 @@ def report(lines):
     statuses = Counter(int(e["status"]) for e in lines)
     failed = Counter(f"{x['model']} {x['reason']}" for e in lines for x in e.get("errors") or [])
     both = [e for e in lines if len(e.get("errors") or []) > 1 and all(OUT_OF_TIME.search(x["reason"]) for x in e["errors"])]
-    saved = [e for e in lines if e.get("errors") and int(e["status"]) == 200]
+    broke_off = [e for e in lines if e.get("interrupted")]  # a stream cut after its first words: status 200 and no whole answer (SPEC.md, section 16)
+    saved = [e for e in lines if e.get("errors") and int(e["status"]) == 200 and not e.get("interrupted")]
     by_fallback = [e for e in saved if e.get("fallback")]
     by_third_call = [e for e in saved if len(e["errors"]) == 2]  # both calls turned away, then an answer (SPEC.md, section 2, rule 5)
-    # made: after 2 refusals the request was answered, was blocked, or failed a third time
-    made = [e for e in lines if len(e.get("errors") or []) > 2 or (len(e.get("errors") or []) == 2 and int(e["status"]) != 502)]
+    # made: after 2 refusals the request was answered, was blocked, or failed a third time. A fallback's stream that broke off has 2 failures too
+    made = [e for e in lines if len(e.get("errors") or []) > 2 or (len(e.get("errors") or []) == 2 and int(e["status"]) != 502 and not e.get("fallback"))]
     out = [f"requests {len(lines)}: " + ", ".join(f"{n} with status {s}" for s, n in sorted(statuses.items())),
            f"failed model calls {sum(failed.values())}"]
     out += [f"  {n:>5}  {what}" for what, n in sorted(failed.items(), key=lambda x: (-x[1], x[0]))]
     out += [f"requests the fallback saved {len(by_fallback)}", f"third calls made {len(made)}",
             f"requests the third call saved {len(by_third_call)}", f"requests whose 2 calls both ran out of time {len(both)}"]
+    if broke_off:
+        out.append(f"streamed answers that broke off, with status 200: {len(broke_off)}")
     if both:
         times = sorted(e["latency_ms"] / 1000 for e in lines if int(e["status"]) == 200 and not e.get("cached") and e.get("latency_ms"))
         if times:

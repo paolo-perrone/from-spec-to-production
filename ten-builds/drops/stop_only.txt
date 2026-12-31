@@ -1,0 +1,13 @@
+whole   plain   KEPT       reason: STOP          last words: 'elete the old one.'   
+whole   stream  KEPT       reason: STOP          last words: 'elete the old one.'   
+cut     plain   not kept   reason: MAX_TOKENS    last words: 'e: first, open the'   
+cut     stream  not kept   reason: MAX_TOKENS    last words: 'e: first, open the'   
+safety  plain   not kept   reason: SAFETY        last words: 'e: first, open the'   
+safety  stream  not kept   reason: SAFETY        last words: 'e: first, open the'   
+drops   plain   not kept   reason: None          last words: 'e: first, open the'   
+drops   stream  not kept   reason: None          last words: 'e: first, open the'   
+dies    plain   not kept   reason: no candidate  last words: ''                     the library raised JSONDecodeError
+dies    stream  not kept   reason: None          last words: ' are: first, open '   the library raised UnknownApiResponseError
+blocks  plain   not kept   reason: no candidate  last words: ''                     
+blocks  stream  not kept   reason: no candidate  last words: ''                     
+right on every row: yes

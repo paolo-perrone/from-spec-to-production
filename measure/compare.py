@@ -68,6 +68,7 @@ def conditions(data):
         "eval file": log.get("evals_sha256") or _file_name(log.get("evals")),
         "where each request's time was read": log.get("latency_from", "service"),
         "requests": result.get("requests"),
+        "answers streamed": bool(result.get("stream", False)),
     }
 
 

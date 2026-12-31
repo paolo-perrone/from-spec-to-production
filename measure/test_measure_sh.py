@@ -89,7 +89,7 @@ def test_a_call_the_gateway_throws_away_is_counted_and_its_own_meter_is_not_read
     assert len(calls) == 12 and old["cost"] == pytest.approx(sum(price[c["model"]] for c in calls) / 12)
     assert old["commit"] == subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path / "repo", capture_output=True, text=True).stdout.strip()
     time.sleep(1)                                                             # a run's files are named by the second
-    done, folder = measure(tmp_path, gemini, changes=[("gemini.py", CALL, THROWN_AWAY + CALL), ("app.py", "cost_usd = ", "cost_usd = 0 * ")])
+    done, folder = measure(tmp_path, gemini, changes=[("gemini.py", CALL, THROWN_AWAY + CALL), ("app.py", "cost_usd = _compute", "cost_usd = 0 * _compute")])
     assert json.loads(done.stdout)["cost"] == pytest.approx(2 * old["cost"], abs=2e-6)
 
 

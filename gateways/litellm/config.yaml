@@ -1,0 +1,14 @@
+model_list:
+  - model_name: first-model
+    litellm_params:
+      model: openai/first-model
+      api_base: http://127.0.0.1:STAND_IN_PORT/v1
+      api_key: not-a-real-key
+litellm_settings:
+  telemetry: false
+  num_retries: 0
+  cache: true                # off unless you write this line
+  cache_params:
+    type: local              # memory of this one process. The sealed runs used redis too, with the same result
+general_settings:
+  master_key: sk-stand-in    # a word for this test, not a secret

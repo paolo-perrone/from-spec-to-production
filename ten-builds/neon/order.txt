@@ -1,0 +1,10 @@
+n01 A
+n02 B
+n03 A
+n04 B
+n05 A
+n06 B
+n07 A
+n08 B
+n09 A
+n10 B

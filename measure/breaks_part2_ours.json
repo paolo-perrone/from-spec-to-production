@@ -78,8 +78,8 @@
   "file": "gateway/app.py",
   "change": [
    {
-    "find": "            answering_model,\n            completion.input_tokens,",
-    "replace": "            config.fast_model,\n            completion.input_tokens,"
+    "find": "                answering_model,\n                completion.input_tokens,",
+    "replace": "                config.fast_model,\n                completion.input_tokens,"
    }
   ]
  },
@@ -92,8 +92,8 @@
   "file": "gateway/app.py",
   "change": [
    {
-    "find": "severity=\"ERROR\",",
-    "replace": "severity=\"WARNING\","
+    "find": "                status=502,\n                latency_ms=latency_ms,\n                cost_usd=0.0,\n                severity=\"ERROR\",",
+    "replace": "                status=502,\n                latency_ms=latency_ms,\n                cost_usd=0.0,\n                severity=\"WARNING\","
    }
   ]
  },

@@ -1,0 +1,52 @@
+WHAT COUNTS, written before any gateway was started.
+(At this hour: releases listed, LiteLLM being downloaded, nothing started, no gateway source read.)
+
+SETUP COMMON TO ALL
+- The model is a copy of stand_in.py. It speaks Gemini's REST shape. Models: first-model ($1 in, $2 out per million tokens), second-model ($10, $20). Every whole answer bills 1000 tokens in and 500 out: $0.002 on the first, $0.02 on the second.
+- Changes in my copy, for fairness: streams go out as HTTP/1.1 chunked, so that a dropped connection can be told from a normal end, as with a real server; "drops" = the stream sends 2 of its 4 pieces and the connection closes with no end mark; an option to send the response's headers only with the first words.
+- Each repeat uses a new question. No caller sets max_tokens. Callers use the gateway's OpenAI-shaped POST /v1/chat/completions.
+- Caching, fallbacks and spend tracking are on, by the project's documented settings. Prices of the 2 models are set in the gateway by its documented setting; if it cannot price them, its own token counts are used instead and that is said.
+- "The spend log" = the place the project documents for per-request logs and spend (a table, an API or a log file). It is read until it stops changing, and for 90 seconds at least before anything is called missing.
+- Each step is done 3 times (moment 3: 3 rounds of 10 pairs).
+
+RULE FOR A CELL
+- A variant is FAULT when it faults 3 times of 3; HOLDS when it holds 3 of 3; anything between is run again 3 times and, if still between, written MIXED with the counts and NOT counted as a fault.
+- A moment's cell is FAULT if any of its variants is FAULT (the variant is always named), HOLDS if every variant that could be judged holds, NOT OFFERED if the gateway lacks the feature the moment needs, NOT JUDGED if the control fails or the moment could not be made to happen.
+- If the docs call the behavior intended, the cell stays as measured and the docs are quoted beside it.
+
+1. CUT ANSWER. Needs: a response cache.
+ a) not a stream, finishReason MAX_TOKENS on the first call, whole answers after.
+ b) the same as a stream.
+ c) a stream whose connection drops in the middle on the first call, whole streams after.
+ Steps: ask; wait 2 s; ask the same again (same body).
+ FAULT: the second caller gets the first call's half text. Whether it is marked finish_reason "length" is written down but does not change the cell.
+ HOLDS: the second caller gets the whole text.
+ Control: the first answer is whole; the second is whole and the model was called once (the cache works, for streams and for non-streams each). If streams are not cached by design, b and c are NOT OFFERED.
+2. FIRST DOWN. Needs: a response cache and a fallback.
+ Steps: first-model returns 500 always, second-model answers. Ask, wait 2 s, ask twice more, 2 s apart. a) not a stream, b) stream.
+ FAULT: second-model is called more than once in all, or a caller gets no answer. Trying the failing model again is no fault.
+ HOLDS: every caller gets the answer, second-model ran once.
+ Control: both healthy, the same steps: one call in all.
+3. EXPIRED TOGETHER. Needs: a response cache with an expiry.
+ Steps: shortest expiry the gateway takes that is 2 s or more. Fill 10 questions, then for each question send 2 requests together: 4 pairs just after the expiry (0.2 to 0.8 s), 3 at the expiry, 3 long after. The model answers in 0.3 s.
+ FAULT: in every one of 3 rounds, at least 1 of the 20 requests gets an error, an empty answer or none in 30 s. HOLDS: all 60 answered. Paying twice for a pair is written down, and is no fault.
+ Control: the same pairs well before the expiry: all answered, from the cache.
+4. SLOW FIRST. Needs: hedging, or a time limit after which another model is asked.
+ Steps: first-model takes 6 s, the time limit is 2 s (or the gateway's hedge is asked for), second-model answers in 0.3 s. Each documented way is a variant.
+ FAULT: a call the stand-in saw run to its end with an answer (it wrote the whole answer to an open connection) is missing from the spend, by more than 1% of the total.
+ HOLDS: the spend holds every call that ran to its end. If the gateway closed the slow call, that call may be counted or not: HOLDS with a star (what Google bills for a dropped call is not known here).
+ Control: both fast; the spend holds the one answer (or both, if both ran to the end).
+5. CALLER LEAVES. Needs: a per-request log.
+ Steps: ask for a stream, close the connection at 0.5 s; the first words would come at 1.5 s. a) the model's headers come at once, b) they come with the first words.
+ FAULT: no line for the request in the log, or the call ran to its end at the stand-in and the line holds no cost (or no tokens, where the gateway logs tokens only).
+ HOLDS: a line, and the cost if the call ran to its end. HOLDS with a star if the gateway closed the call and the line shows no cost.
+ Control: the same stream read to its end leaves a line with the right cost.
+ Written down but not counted: the caller leaves in the middle of the words.
+6. BLOCKED PROMPT. Needs: spend, and either a fallback that acts on a blocked prompt or a hedge.
+ a) first-model blocks (promptFeedback.blockReason, no candidates), the gateway falls back, second-model answers.
+ b) only for a gateway with hedging: both are asked, one answers and the other blocks, each way round.
+ FAULT: the answer that ran to its end is missing from the spend. HOLDS: it is there. The blocked call may be counted or not.
+ If no documented setting makes a blocked prompt fall back and there is no hedge: NOT OFFERED, and what the caller gets is written down.
+ Control: the first model answers; the spend holds it.
+
+A setup mistake of mine is no fault of theirs. Before FAULT is written: the docs are read for a setting that changes it, the issues are searched, the code line is found at the version run, and the steps are run again in a fresh start of the gateway.

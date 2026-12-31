@@ -1,0 +1,22 @@
+HOW 120 PUBLIC FAILURES ARE COUNTED. Written on 2026-12-30 before any case was drawn or read.
+
+THE QUESTION: of failures other people published, how many are one of the issue's 5 moments, which moment is the most common, and how many are none of the 5?
+
+2 LISTS, 60 CASES EACH, drawn by draw.py with random seed 20261230, never picked by hand:
+A. OUTAGES. Every entry of github.com/danluu/post-mortems (its README as of 2026-12-30), from "Config Errors" to "Uncategorized". One entry is one case.
+B. BUGS IN AI APPS. The open-source projects that call language models, have over 50,000 GitHub stars and at least 200 issues labeled "bug" that were closed in 2026, among the 9 looked at: open-webui, dify, langchain, litellm, llama_index. 12 cases from each, drawn from all their issues labeled bug, created in 2026 and closed as completed.
+A case whose page doesn't open is judged on what the list itself says of it. A case that says too little to judge is "can't tell" and stays in the count. None is replaced.
+
+THE 5 MOMENTS. A case is a moment only when the source says that this is what caused the failure or made it spread. Something like it in passing isn't enough.
+1. STOPS HALFWAY. Something came back or was written incomplete (an answer, a file, a stream, a batch) and was kept, used or passed on as if it were whole.
+2. ANSWERS LATE. Something the code waited for was slow or silent, and what the code did about it caused the harm: it asked again, gave up, or waited with no limit. Note apart whether the work ran twice.
+3. THE CALLER LEAVES. Whoever asked canceled, disconnected or was gone, and the work, answer or connection left behind caused the harm.
+4. PAID, NOT LOGGED. Work was done, used or charged, and the record that should show it (cost, usage, count, log) missed it or had it wrong.
+5. THE NEXT START FAILS. The new version, setting or state looked fine until something started, restarted, was deployed or migrated with it, and then it couldn't start or run.
+0. NONE of the 5. Say in 2 to 5 words what it was.
+A case can be more than one moment: name the main one, then the others.
+
+WHO JUDGES: 2 readers who see neither each other's answers nor any guess of ours. Where they differ on the main moment, a third reads the case and both reasons and decides. The number of cases where the first 2 agreed is printed with the result.
+
+WHAT IS PRINTED, whatever comes out: for each list, how many of 60 are one of the 5, the count of each, how many are none, and what the commonest "none" was. If the 5 moments cover few cases, the issue says so.
+WHAT IT CAN'T SHOW: how often these failures happen (people publish what they choose to), or that the 5 are the right map for a system unlike these.

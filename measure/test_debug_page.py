@@ -95,8 +95,8 @@ def indented(words):
 
 
 def test_step_1_makes_a_folder_for_your_own_service(tmp_path):
-    script = indented("around-the-failure").replace("version=part-4", "version=HEAD").replace("mine=../my-failure", f"mine={tmp_path}/mine")
-    assert script.count("HEAD") == 1
+    script = indented("around-the-failure").replace("mine=../my-failure", f"mine={tmp_path}/mine")
+    assert script.count("version=part-4\n") == 1  # as the page prints it: today's code names a field first_token_ms, which the search below would count too
     run(script, ROOT)
     around = lines(tmp_path / "mine" / "logs" / "around-the-failure.jsonl")
     assert len(around) == 144 and around[43]["request_id"].startswith("3468d881") and around[43]["status"] == 502  # line 44, so 43 before it

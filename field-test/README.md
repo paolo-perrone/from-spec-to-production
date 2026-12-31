@@ -38,6 +38,6 @@ which file came first, and every "before" in our records is our word:
 | What we say | What you can check, for $0 | What you can't |
 |---|---|---|
 | The key, the pass marks and the grader were fixed before the 12 reads | They are the text that each read's row in [reads/reads.jsonl](reads/reads.jsonl) names. This prints `a83dea5cc5a2`, the `marks` of all 12 rows: `(cd field-test && python -c "import run_reads; print(run_reads.marks())")` | That we wrote them, or the hash, before the reads |
-| [The builder's pass mark](../builder-test-part-7/pass-mark.txt) was written before it read its ticket | Its first 2 points: `scripts/verify.sh` prints OK with 111 tests, and `git diff --stat part-6 part-7 -- gateway` names 2 files | That it was written first |
-| The 9 tests were written before the code | They fail without it: `git checkout part-6 -- gateway`, then `scripts/verify.sh` counts 100 of 111, then `git checkout HEAD -- gateway` | That they were written first |
+| [The builder's pass mark](../builder-test-part-7/pass-mark.txt) was written before it read its ticket | Its first 2 points: at the tag `part-7`, `scripts/verify.sh` prints OK with 111 tests, and `git diff --stat part-6 part-7 -- gateway` names 2 files | That it was written first |
+| The 9 tests were written before the code | They fail without it: `git checkout part-7`, then `git checkout part-6 -- gateway`, then `scripts/verify.sh` counts 100 of 111, then `git checkout HEAD -- gateway` and `git switch main` | That they were written first |
 | The second count of the answers was made before its agent saw the first | Both the answers and our labels are here, to count a third time | That it saw no other count |

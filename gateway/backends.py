@@ -1,4 +1,5 @@
-"""The one interface the gateway uses to call a model (SPEC.md, sections 2 and 4)."""
+"""The one interface the gateway uses to call a model (SPEC.md, sections 2, 4 and 16)."""
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -23,3 +24,7 @@ class BlockedError(Exception):
 
 class Backend(Protocol):
     def generate(self, model: str, prompt: str, max_tokens: int) -> Completion: ...
+
+    def generate_stream(self, model: str, prompt: str, max_tokens: int) -> Iterator[str | Completion]:
+        """The answer's text piece by piece, then one Completion that holds it whole (SPEC.md, section 16, rule 12)."""
+        ...

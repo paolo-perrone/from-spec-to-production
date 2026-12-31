@@ -1,0 +1,10 @@
+$ python3 ten-builds/when-it-hung-up.py .venv
+builds/03        dropped by the service after 1.52 seconds, a stream, with 1 piece sent
+builds/05        dropped by the service after 1.52 seconds, a stream, with 1 piece sent
+builds/09        dropped by the service after 1.53 seconds, a stream, with 1 piece sent
+neon/builds/n01  dropped by the service after 1.53 seconds, a stream, with 1 piece sent
+neon/builds/n03  dropped by the service after 1.53 seconds, a stream, with 1 piece sent
+neon/builds/n05  dropped by the service after 1.52 seconds, a stream, with 1 piece sent
+neon/builds/n07  dropped by the service after 1.53 seconds, a stream, with 1 piece sent
+neon/builds/n09  dropped by the service after 1.53 seconds, a stream, with 1 piece sent
+hung up before the first piece: 0 of 8. After it: 8

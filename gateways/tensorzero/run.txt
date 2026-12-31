@@ -1,0 +1,24 @@
+TensorZero 2026.6.0: ask twice, the first answer cut off. No model is called and it costs $0.
+
+You need Docker Desktop, which lets a container reach the stand-in as host.docker.internal. TensorZero keeps its cache in ClickHouse, so there are 2 containers. The gateway's image is 378 MB, and ClickHouse is a 187 MB download.
+
+1. In a first terminal, from the repo's top folder, start the stand-in. It prints an address. Its last number is PORT.
+
+    python3 ten-builds/judge/ask_twice.py --format openai --model first-model
+
+2. In a second terminal, in this folder, start the database and the gateway. Put your PORT in the first line.
+
+    PORT=12345
+    mkdir -p config && sed "s/STAND_IN_PORT/$PORT/" tensorzero.toml > config/tensorzero.toml
+    docker network create tz
+    docker run --rm -d --network tz --name tz-clickhouse -e CLICKHOUSE_USER=u -e CLICKHOUSE_PASSWORD=p -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:25.8-alpine
+    sleep 8
+    docker run --rm --network tz -p 127.0.0.1:3000:3000 -v "$PWD/config:/app/config:ro" -e TENSORZERO_CLICKHOUSE_URL=http://u:p@tz-clickhouse:8123/tensorzero tensorzero/gateway:2026.6.0 --config-file /app/config/tensorzero.toml
+
+3. In a third terminal, run this line twice. The cache is off unless the request asks for it, as this one does. Add "stream": true to the body to see a stream.
+
+    curl -s http://127.0.0.1:3000/openai/v1/chat/completions -H "content-type: application/json" -d '{"model": "tensorzero::model_name::m", "tensorzero::cache_options": {"enabled": "on"}, "messages": [{"role": "user", "content": "How do I rotate a key?"}]}'
+
+4. Press Enter in the first terminal. It lists the calls the stand-in got. We got 1 call for 2 answers: output-short-run.txt.
+
+Afterwards: docker stop tz-clickhouse, then docker network rm tz

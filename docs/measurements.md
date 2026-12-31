@@ -34,6 +34,13 @@ try's minutes and cost hold more than its runs: try 2's 86.8 minutes include 44 
 while the old code's third run was still going, and try 3's $15.99 holds its first run ($5.34), its second
 ($6.50) and a first attempt at the second that Google turned away with 429s after 154 requests ($4.15).
 
+The 3 trials of 2026-12-16 whole, for Part 8, because they are the only runs with only the thinking level changed: each has its
+answers and its log lines, 27, 23 and 23, with the web server's own lines left out of the logs. `part5-trial-old` is the old code,
+[part5-trial-hydrogen-low](../results/part5-trial-hydrogen-low-answers.jsonl) the same with low thinking on Gemini 4 Hydrogen, and
+[part5-trial-both-low](../results/part5-trial-both-low-answers.jsonl) with low thinking on both models. They ran on the 20 trial questions and
+3 test questions, 24 minutes and 2 hours apart. 8 of the old code's 27 first calls ran out of time, 6 on Hydrogen and 2 on Neon, so
+their typical times don't compare; the 10 short questions Hydrogen answered at the first try in all 3 do.
+
 Part 1's files hold what its issue prints, copied on 2026-12-24 from our records of the runs of 2026-12-02:
 [results/part1-one-sentence-run.json](../results/part1-one-sentence-run.json), the gateway the agent wrote from one
 sentence (2,043 lines, 19 tests, and the lines behind each pick), with all its code and tests in
@@ -187,7 +194,7 @@ CI runs the 7 counting scripts, the script that reads the 22 runs, the count of 
 | The 2 reads in the app: 62 rows each, all 62 reasons marked GUESS, and what failed marked PROVED on 62 by Gemini Hydrogen and on 31 by Gemini Neon | `python field-test/app-read/count_rows.py`, from the 2 answers in [field-test/app-read/](../field-test/app-read/record.txt) |
 | $4.85 for the 18 reads by script: 4 and 2 in the 2 trials, then the 12 | The sum of `cost_usd` in the 3 files of [field-test/reads/](../field-test/reads/), each read's tokens at the prices we list |
 | 200 lines in our first copy of run 1's log, where the benchmark had sent 220 requests, and 7 of the 62 in the 20 it lacked | The 220 are in [questions.jsonl](../field-test/questions.jsonl), by run. The short copy is not here |
-| 111 tests with the third call, and 100 of them before it | `scripts/verify.sh`. For the 100, put Part 6's code under today's tests: `git checkout part-6 -- gateway`, then the same check, then `git checkout HEAD -- gateway` |
+| 111 tests with the third call, and 100 of them before it | `git checkout part-7`, then `scripts/verify.sh`. For the 100, put Part 6's code under those tests: `git checkout part-6 -- gateway`, then the same check, then `git checkout HEAD -- gateway`. `git switch main` brings you back |
 | One run of the new code, on the evening of 2026-12-25: 220 requests, 220 answered, 1 of 221 model calls failed, and the third call never ran | `python -m measure.failed_calls field-test/benchmark-run/log.jsonl`, on the run's 220 lines as the gateway wrote them. The 221 are the 220 answers and the 1 that failed |
 | 87.4 of 112.9 seconds on the call that failed | The one line there with an entry in `errors`: `ms` and `latency_ms` |
 | $7.04 for that run | The sum of `cost_usd` in the same file |
@@ -197,6 +204,64 @@ CI runs the 7 counting scripts, the script that reads the 22 runs, the count of 
 That run's result is in [bench.json](../field-test/benchmark-run/bench.json), without the answers, whose place on our Mac is cut from the file. It names commit `f10746f`, the
 builder's own copy of the repo: `gateway/` there is the same as at the tag `part-7`. It is no before and after of the third call, which it never made, and we
 didn't run the old code that evening.
+
+Part 8's files, made on 2026-12-25 with no model call: the request lines of the old code's 3 runs,
+[results/part5-old-1-log.jsonl](../results/part5-old-1-log.jsonl) to `part5-old-3-log.jsonl` (220, 221 and 220 lines, ids, models,
+times and costs, no question and no answer); how long each one's question and answer were, in characters,
+[results/part5-old-answer-sizes.jsonl](../results/part5-old-answer-sizes.jsonl); the wait of each, as `ready.py` reads it,
+[results/part8-old-waits.jsonl](../results/part8-old-waits.jsonl); the price of a longer wait before the second call, worked out,
+[results/part8-price-replay.txt](../results/part8-price-replay.txt); and the estimate of when a streamed answer would start, with medium and with low thinking,
+[results/part8-first-words-estimate.txt](../results/part8-first-words-estimate.txt). The last 2 name the command that prints them again.
+
+8 more come from Part 8's runs of 2026-12-26 on Cloud Run, the old version (`old`) beside the new one with streaming (`new`): `results/part8-trial-old.json` and
+`part8-trial-new.json`, a trial on the first 10 questions of [bench/prompts.jsonl](../bench/prompts.jsonl) and 3 test questions, and
+[part8-full-old.json](../results/part8-full-old.json) and [part8-full-new.json](../results/part8-full-new.json), all 200 and the 20 test questions. Each has its
+waits in a file of its own, made by `python -m measure.waits`, such as `part8-full-new-waits.jsonl`. [docs/ready.md](ready.md#what-our-own-gateway-got) prints what they say.
+The trial only checked that both sides ran: its verdicts mean nothing on 10 questions. The results hold the text of the test questions' answers and of no other,
+so the typical lengths and the shares with code can't be counted again. No call failed in any of the 4. The 2 commits they name, `eb08229` and `d4e6fa2`,
+stayed in our own copy; the serving code of `d4e6fa2` is the one here.
+
+Part 8's numbers, from this repo alone. Every command runs from its top folder, calls no model and costs $0. The second column says what the issue is talking about where the number stands:
+
+| Number | Where the issue prints it | Source |
+|---|---|---|
+| All 5 services kept the half answer and gave it to the next person, and all 5 agents called theirs ready to deploy | On the half answer | `python3 ten-builds/compare.py`, moment 1: held in 0 of 5. The agents' words: `last-answer.md` in [builds](../ten-builds/builds/) 01, 03, 05, 07 and 09 |
+| One service: 10 tests passed, 2 moments hold, 4 are faults | The recording of one service | [Build 01's last answer](../ten-builds/builds/01/last-answer.md) and [the judge's result](../ten-builds/results/01.json) |
+| Without the lines, none of the 5 logged a stream whose caller left before the first words, and 4 never counted a slow model's call | Not printed in the issue: what the agents left out | `python3 ten-builds/compare.py`, moments 5 and 4. The fifth, build 03, held moment 4 by dropping the call and counting nothing for it |
+| 30 tests of 30 with the lines, 12 without. In the issue: all 5 services with the lines handled all 6 moments, and 4 of the 5 without them handled only 2 | On the 6 lines | `python3 ten-builds/compare.py`. 2 of the 12 held by dropping a call: 10 of 30 by [the strict count](../ten-builds/README.md#what-google-bills-for-a-dropped-or-blocked-call). No test looked at [thinking tokens](../ten-builds/README.md#does-it-count-the-tokens-the-model-thinks-with), which 5 of the 10 services leave out of a cost |
+| 8 variations: 40 of 40 held with the lines, 9 without | On the 6 lines | [near-the-6.txt](../ten-builds/near-the-6.txt), its last 2 lines. Made after the first result, each run once, and again on 2026-12-29 with the same 80 verdicts |
+| A stream that breaks off with no reason got past 4 of the 5 services with the lines, the same 5 that hold 30 of 30 and 40 of 40, and past 11 of all 20 with the lines | On the half answer, on [the page of the builds](../ten-builds/README.md#a-half-answer-with-no-reason) | [result.txt](../ten-builds/drops/result.txt), made after the results, 3 tries a build. `python3 ten-builds/drops/run_drops.py --read ten-builds/drops` counts it again from [the tries](../ten-builds/drops/tries.jsonl) |
+| A second run on Gemini Neon pointed the same way | On the 6 lines, the second model | `python3 ten-builds/neon/compare.py`: 30 of 30 with the lines and 24 of 30 without, or 10 of 30 by [the strict count](../ten-builds/README.md#what-google-bills-for-a-dropped-or-blocked-call) |
+| The shop's log has 1 charge of $19.99, the payment service's list 2 | On the payment that answers late | `python -m pytest examples/test_charged_once.py`, its second test. The shop is made up |
+| LiteLLM, Bifrost and TensorZero gave our half answer to the next request, marked "length" | On gateways with a cache | [gateways/](../gateways/README.md): 48 times of 48 with the cache on, the versions, the settings, the outputs and the commands |
+| 3 of the 5 services with the lines have both calls in the total and one in the log line | On the log line of a slow request | [near-the-6.txt](../ten-builds/near-the-6.txt), "the first model slow": 02, 06 and 08 add $0.0220 to the total and write $0.02 in the log |
+| 10 new agents got the corrected line, and all 10 services logged both calls | On the log line of a slow request | [ten-builds/where/](../ten-builds/where/README.md), and its `log_check.py` on each build. Both calls are there in all 10. In c01 and c02 their cost leaves the thinking tokens out |
+| 81 tasks in a month, and at least 13 came back with a fault: "about 1 task in 6" in the issue | On the quiet failures of the course | `python3 measure/month.py`, from [the month's page](the-month.md) |
+| The gateway passed its tests, 101 of them, then left 62 of 661 requests unanswered: "almost 1 request in 10" in the issue | On passing tests and lost requests | `git checkout part-4`, then `scripts/verify.sh`, for the 101. `grep -c '"status": 502' field-test/lines.jsonl` for the 62 |
+| Asking a second model raised the cost of an answer an estimated 21 to 27% | On the cost of asking 2 models | [The table below](#the-price-of-part-5s-change-set-beside-its-own-runs) |
+| 7 of the 20 services built on Gemini Hydrogen leave the thinking tokens out, and log $0.002 for a call that costs $0.006. Our judge had passed 5 of those 7, and 2 of the 5 had the corrected line on cost | On the bill | [thinking-tokens.txt](../ten-builds/judge/thinking-tokens.txt), printed by `python3 ten-builds/judge/thinking_tokens.py`: 03, 06, 07, 08, 10, c01 and c02. The judge's results give 06, 08, 10, c01 and c02 6 of 6. c01 and c02 are [the ones with the corrected line](../ten-builds/where/README.md). The 10 on Gemini Neon all count them |
+| 120 public failures, 60 outages and 60 bug reports: 25 are one of the 5 moments, 18 and 7. Among the outages, a late answer and a failed start are 16 and the other 3 moments 2 | Not printed in the issue: which moments to look for first. The 2 quiet outages are a half answer and an unlogged cost | [failures-count/](../failures-count/README.md): the rules written before the draw, the script that drew the cases, and all 120 with a link each. Agents did the sorting, and several are close calls |
+| One agent's plan, 58 lines, and the caller who leaves before the first words is in none of them | The picture of the plan | [endpoint-plan.txt](../streaming-build/endpoint-plan.txt), and [what its ticket had said](../streaming-build/README.md) |
+
+The 81 tasks and their marks are on [the month's page](the-month.md), and `python3 measure/month.py` counts them. The numbers of the 10 builds come from `python3 ten-builds/compare.py`, and the
+rest of that test's from [its own pages](../ten-builds/README.md).
+
+### The price of Part 5's change, set beside its own runs
+
+Part 5 said that the overnight change made an answer 11 to 17% dearer. That compares the change's 3 runs with 3 older ones, and the older runs differ among themselves by 26% with no change in code. Set beside what the
+gateway's meter counted in the change's own 3 runs, the same estimate is 21 to 27%:
+
+| The change's run | The meter's cost of an answer | Answers | Second calls thrown away | First calls left running | With the first kind | With both |
+|---|---|---|---|---|---|---|
+| 1 | $0.025331 | 185 | 39 | 16 | $0.030671 | $0.032862 |
+| 2 | $0.029826 | 195 | 37 | 12 | $0.035485 | $0.037321 |
+| 3 | $0.029673 | 188 | 44 | 8 | $0.036617 | $0.037880 |
+| **Average** | **$0.028277** | | | | **$0.034258** | **$0.036021** |
+
+- **Each call the meter left out is priced at its run's average answer.** That is a guess. Only Google's bill holds the true cost, and we don't have it.
+- **What you can check here:** the meter's 3 figures are in [part5-finish-try3.json](../results/part5-finish-try3.json). The counts of calls come from the gateway's logs of those 3 runs, which aren't in this repo.
+- **A longer wait:** laid over our 3 old logs together, a second call after 70 seconds in place of 40.5 costs about 8% more an answer, under the 10% limit ([worked out](../results/part8-price-replay.txt), never run).
+  On that same sum the change's own 40.5 seconds cost about 36%. The 8% and the 21 to 27% use other runs and other prices, so don't set one beside the other.
 
 ## Known deviations
 

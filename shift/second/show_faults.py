@@ -40,13 +40,15 @@ def build(folder, change=None):
     held = [c for c in (COMMIT, "part-6", "HEAD")
             if subprocess.run(["git", "-C", str(REPO), "cat-file", "-e", c + "^{commit}"], capture_output=True).returncode == 0]
     if not held:
-        sys.exit("this folder is no git clone of the course repo, so the code the change was written on can't be taken from it")
+        sys.exit("this folder is no git clone of the course repo, so the code the change was written on can't be taken from it. "
+                 "A downloaded archive has no history: clone the repo")
     archive = subprocess.run(["git", "-C", str(REPO), "archive", held[0], "gateway"], check=True, capture_output=True).stdout
     subprocess.run(["tar", "-x", "-C", str(folder)], input=archive, check=True)
     if change:
         subprocess.run(["git", "init", "-q"], cwd=folder, check=True)  # so git apply patches this folder and no other
         if subprocess.run(["git", "apply", str(change)], cwd=folder).returncode:
-            sys.exit("%s does not apply to gateway/ at %s: that is not the code the change was written on" % (change.name, held[0]))
+            sys.exit("%s does not apply to gateway/ at %s: that is not the code the change was written on. This clone lacks that code, commit %s: "
+                     "fetch the repo's history with git fetch --unshallow --tags, or clone it again without --depth" % (change.name, held[0], COMMIT))
 
 
 def load(folder):

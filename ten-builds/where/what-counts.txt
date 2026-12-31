@@ -1,0 +1,15 @@
+What counts in the third run. Written on 2026-12-29 before any build of it, and after both earlier runs were known.
+
+QUESTION. In the first run, 3 of the 5 services built with the 6 lines (02, 06, 08) counted both calls of a slow request in the running total and left the slow model's call out of that request's log line. Our line on cost never said where to count. Does a line that names the moment and both places close that gap?
+
+WHAT CHANGES. One line of the 6. Out: "Count the cost of every model call we start, also the one whose answer we don't use." In: "When the first model is slow and the second is asked too, both calls are in the running total and in that request's log line." Everything else is the first run's: the request, the other 5 lines, gemini-4-hydrogen-medium in the Antigravity app, a new conversation each, nobody at the screen, the judge, the 5 reasons to throw a build away and make it again. 10 builds, c01 to c10, all with the lines. No rehearsal: the machinery has run 21 times.
+
+THE MEASURE. log_check.py: the first model answers after 4 seconds, the second after 0.3, one question, asked once. Both calls run to their end and cost $0.022 together. A build HOLDS when the running total and that request's log line both rose by $0.022, 3 times of 3. It is run on the first run's 5 builds with the lines too, in the same hour, and has to find 02, 06 and 08 short and 04 and 10 whole. If it doesn't, the measure is wrong and nothing is printed.
+Beside it, judge_all.py's 6 moments on all 10, as before.
+
+PRINTED WHATEVER HAPPENS: how many of the 10 hold in both places, beside 2 of 5 with the old line; how many of the 60 moments held; that this run was made after we saw the gap, with the rules written before its first build; every build thrown away.
+
+THE WORDS. 10 of 10: "10 of 10 services logged both calls, against 2 of 5 with our old line." Fewer: the count as it is. 4 of 10 or fewer: "the new line didn't close the gap."
+Chance: if the line changed nothing, 3 short of 5 against 0 short of 10 comes up in 10 of 455 ways to deal the builds, 2.2%.
+
+NEVER PRINTED: a rate for agents at large; that the line works on another model or request.

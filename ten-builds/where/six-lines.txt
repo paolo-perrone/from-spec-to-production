@@ -1,0 +1,6 @@
+- Never cache an answer the model cut off: the next person who asks gets a new one.
+- When the second model answers for the first, cache that answer too: asking again doesn't pay for it again, even while the first one is still down.
+- When 2 requests meet on a cached answer that has just expired, both get an answer.
+- When the first model is slow and the second is asked too, both calls are in the running total and in that request's log line.
+- When the caller leaves before the first words, the request still leaves its log line and its cost.
+- When one model answers and the other blocks the prompt, the answer we paid for is still in the total.

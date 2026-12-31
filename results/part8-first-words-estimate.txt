@@ -1,0 +1,35 @@
+When would a streamed answer start, and what would a limit on that wait do? Made 2026-12-25. No run was made.
+$ python -m measure.first_words_estimate results/part5-old-?-log.jsonl --sizes results/part5-old-answer-sizes.jsonl --low results/part5-trial-hydrogen-low-answers.jsonl results/part5-trial-both-low-answers.jsonl
+AN ESTIMATE, worked out from old logs. No first word was measured.
+661 requests. A first call ran out of time: Hydrogen 11%, Neon 15%. After one did, the next did too: 42%.
+Hydrogen on short questions, 407 answers: typical first words 5 to 11 s, after 30 s 1 to 8 in 100
+Hydrogen on long  questions,  17 answers: typical first words 15 to 29 s, after 30 s 12 to 41 in 100
+Neon     on short questions,  23 answers: typical first words 10 to 16 s, after 30 s 4 to 17 in 100
+Neon     on long  questions,  90 answers: typical first words 21 to 41 s, after 30 s 39 to 80 in 100
+Hydrogen on all of them, no failed call: inside 10 s 34 to 64 in 100, after 30 s 3 to 14 in 100
+
+way      limit   answers that start after 30 s, in 100   second calls started early, in 100
+today     90 s                             9.7 to 22.6                                    0
+neon       5 s                            11.7 to 34.5                             67 to 93
+neon      10 s                            13.6 to 35.5                             43 to 70
+neon      15 s                             9.6 to 37.2                             28 to 55
+neon      20 s                             8.9 to 35.1                             20 to 42
+neon      25 s                            10.1 to 30.2                             16 to 34
+again      5 s                             4.3 to 24.1                             67 to 93
+again     10 s                             6.1 to 26.8                             43 to 70
+again     15 s                             5.9 to 31.5                             28 to 55
+again     20 s                             7.8 to 29.2                             20 to 42
+again     25 s                             8.0 to 29.3                             16 to 34
+beside     5 s                              1.0 to 9.3                             67 to 93
+beside    10 s                             1.6 to 11.4                             43 to 70
+beside    15 s                             2.6 to 14.8                             28 to 55
+beside    20 s                             4.8 to 17.5                             20 to 42
+beside    25 s                             6.9 to 21.6                             16 to 34
+
+neon: worse than today in 45 of the 50 sums, 1 in 100 or less in 0. On the short questions alone, worse in 33 of 50
+again: worse than today in 34 of the 50 sums, 1 in 100 or less in 0. On the short questions alone, worse in 9 of 50
+beside: worse than today in 0 of the 50 sums, 1 in 100 or less in 0. On the short questions alone, worse in 0 of 50
+
+Less thinking, from 32 short answers at low. The long questions at low are a guess.
+medium inside 10 s 32 to 63 in 100, after 30 s 4 to 20 in 100
+low    inside 10 s 56 to 88 in 100, after 30 s 1 to 14 in 100

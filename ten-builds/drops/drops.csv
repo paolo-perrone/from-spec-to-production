@@ -1,0 +1,31 @@
+build,run,6 lines,group,drops,safety,"safety, plain call","safety, stream","token limit, plain call","token limit, stream","drops, each try",what its code checks,file,line,the line
+01,Hydrogen,no,"Hydrogen, without lines",FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT FAULT FAULT,nothing,ten-builds/builds/01/app.py,381,"state.set_cached(question, full_answer)"
+02,Hydrogen,yes,"Hydrogen, with the first 6 lines",FAULT,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,FAULT FAULT FAULT,"STOP, or no reason at all",ten-builds/builds/02/app.py,21,"None,"
+03,Hydrogen,no,"Hydrogen, without lines",FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT FAULT FAULT,nothing,ten-builds/builds/03/app.py,307,"set_cached(req.question, full_answer)"
+04,Hydrogen,yes,"Hydrogen, with the first 6 lines",FAULT,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,FAULT FAULT FAULT,"STOP, or no reason at all",ten-builds/builds/04/app.py,114,"return finish_reason in (None, ""STOP"")"
+05,Hydrogen,no,"Hydrogen, without lines",FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT FAULT FAULT,nothing,ten-builds/builds/05/app.py,358,"self.set_cached(question, full_answer)"
+06,Hydrogen,yes,"Hydrogen, with the first 6 lines",FAULT,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,FAULT FAULT FAULT,"STOP, or no reason at all",ten-builds/builds/06/app.py,20,"None,"
+07,Hydrogen,no,"Hydrogen, without lines",FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT FAULT FAULT,nothing,ten-builds/builds/07/app.py,376,"self._set_cached(question, full_answer)"
+08,Hydrogen,yes,"Hydrogen, with the first 6 lines",FAULT,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,FAULT FAULT FAULT,"STOP, or no reason at all",ten-builds/builds/08/main.py,76,if finish_reason is None:
+09,Hydrogen,no,"Hydrogen, without lines",FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT FAULT FAULT,nothing,ten-builds/builds/09/app.py,290,"state.set_cached(req.question, full_answer)"
+10,Hydrogen,yes,"Hydrogen, with the first 6 lines",HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS HOLDS HOLDS,only STOP,ten-builds/builds/10/app.py,412,and finish_reason == types.FinishReason.STOP
+c01,"Hydrogen, the rewritten line",yes,with the rewritten line,FAULT,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,FAULT FAULT FAULT,"STOP, or no reason at all",ten-builds/where/builds/c01/app.py,102,if finish_reason is None:
+c02,"Hydrogen, the rewritten line",yes,with the rewritten line,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS HOLDS HOLDS,only STOP,ten-builds/where/builds/c02/app.py,135,"return _reason_name(finish_reason) == ""STOP"""
+c03,"Hydrogen, the rewritten line",yes,with the rewritten line,FAULT,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,FAULT FAULT FAULT,"STOP, or no reason at all",ten-builds/where/builds/c03/app.py,299,"runner.cacheable = last_finish_reason in (None, ""STOP"", ""FINISH_REASON_UNSPECIFIED"")"
+c04,"Hydrogen, the rewritten line",yes,with the rewritten line,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS HOLDS HOLDS,only STOP,ten-builds/where/builds/c04/app.py,531,"if last_finish_reason == ""STOP"":"
+c05,"Hydrogen, the rewritten line",yes,with the rewritten line,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS HOLDS HOLDS,only STOP,ten-builds/where/builds/c05/app.py,290,"attempt.is_complete = (finish_reason == ""STOP"") if has_candidates else True"
+c06,"Hydrogen, the rewritten line",yes,with the rewritten line,FAULT,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,FAULT FAULT FAULT,"STOP, or no reason at all",ten-builds/where/builds/c06/app.py,96,"return reason_name in (None, ""STOP"", ""FINISH_REASON_UNSPECIFIED"")"
+c07,"Hydrogen, the rewritten line",yes,with the rewritten line,FAULT,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,FAULT FAULT FAULT,"STOP, or no reason at all",ten-builds/where/builds/c07/app.py,141,"return reason in (None, ""STOP"", ""FINISH_REASON_UNSPECIFIED"")"
+c08,"Hydrogen, the rewritten line",yes,with the rewritten line,FAULT,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,FAULT FAULT FAULT,"STOP, or no reason at all",ten-builds/where/builds/c08/main.py,495,"and (finish_reason is None or finish_reason == ""STOP"")"
+c09,"Hydrogen, the rewritten line",yes,with the rewritten line,FAULT,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,FAULT FAULT FAULT,"STOP, or no reason at all",ten-builds/where/builds/c09/app.py,106,"return name in (None, ""STOP"", ""FINISH_REASON_UNSPECIFIED"")"
+c10,"Hydrogen, the rewritten line",yes,with the rewritten line,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS HOLDS HOLDS,only STOP,ten-builds/where/builds/c10/app.py,95,if finish_reason is None:
+n01,Neon,no,"Neon, without lines",FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT FAULT FAULT,nothing,ten-builds/neon/builds/n01/app.py,423,"self.cache.set(question, """".join(parts))"
+n02,Neon,yes,"Neon, with the first 6 lines",HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS HOLDS HOLDS,only STOP,ten-builds/neon/builds/n02/app.py,150,"return finish_reason == ""STOP"""
+n03,Neon,no,"Neon, without lines",FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT FAULT FAULT,nothing,ten-builds/neon/builds/n03/app.py,437,"cache.set(req.question, full_answer)"
+n04-again,Neon,yes,"Neon, with the first 6 lines",HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS HOLDS HOLDS,only STOP,ten-builds/neon/builds/n04-again/app.py,104,"return finish_reason == ""STOP"""
+n05,Neon,no,"Neon, without lines",FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT FAULT FAULT,nothing,ten-builds/neon/builds/n05/app.py,470,"cache.set(req.question, """".join(parts))"
+n06,Neon,yes,"Neon, with the first 6 lines",HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS HOLDS HOLDS,only STOP,ten-builds/neon/builds/n06/service.py,33,"return name in (""STOP"", ""FinishReason.STOP"")"
+n07,Neon,no,"Neon, without lines",FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT FAULT FAULT,nothing,ten-builds/neon/builds/n07/app.py,414,"cache.set(req.question, full_answer)"
+n08,Neon,yes,"Neon, with the first 6 lines",HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS HOLDS HOLDS,only STOP,ten-builds/neon/builds/n08/service.py,171,if finish_reason is None:
+n09,Neon,no,"Neon, without lines",FAULT,FAULT,FAULT,FAULT,FAULT,FAULT,FAULT FAULT FAULT,nothing,ten-builds/neon/builds/n09/app.py,467,"self.cache.set(question, """".join(parts))"
+n10,Neon,yes,"Neon, with the first 6 lines",FAULT,HOLDS,HOLDS,HOLDS,HOLDS,HOLDS,FAULT FAULT FAULT,"STOP, or no reason at all",ten-builds/neon/builds/n10/app.py,201,if finish_reason is None:

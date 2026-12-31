@@ -1,0 +1,23 @@
+30 builds, 3 tries of each moment, a service of its own for each try. A number is the builds that HELD: the second person got the whole answer.
+
+group                                  builds  drops   safety  token limit, plain  token limit, stream
+Hydrogen, without lines                5       0       0       0                   0
+Hydrogen, with the first 6 lines       5       1       5       5                   5
+with the rewritten line                10      4       10      10                  10
+Neon, without lines                    5       0       0       0                   0
+Neon, with the first 6 lines           5       4       5       5                   5
+all without lines                      10      0       0       0                   0
+all with lines                         20      9       20      20                  20
+all                                    30      9       20      20                  20
+
+Not the same in all 3 tries, or not judged: none
+
+What the code checks before it keeps a streamed answer, and what drops did there:
+  nothing                     10 builds,  0 held drops: 01 03 05 07 09 n01 n03 n05 n07 n09
+  only MAX_TOKENS              0 builds,  0 held drops
+  STOP, or no reason at all   11 builds,  0 held drops: 02 04 06 08 c01 c03 c06 c07 c08 c09 n10
+  only STOP                    9 builds,  9 held drops: 10 c02 c04 c05 c10 n02 n04-again n06 n08
+
+What the second person got in the 183 tries that were a FAULT: half in 183
+Turned the safety filter's half away and asked the second model, so the first person got a whole answer too: 10 c02 c07 c08 c09
+The third person cost a new call or got another answer than the second: none, so every service does keep an answer

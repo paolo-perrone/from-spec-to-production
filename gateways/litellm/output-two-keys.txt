@@ -1,0 +1,36 @@
+LiteLLM, the same question on 2 API keys, 2026-12-30. config-two-keys.yaml as printed, and then with the scope changed to "team".
+The stand-in cuts the first call it gets and answers whole after that. Both keys came from LiteLLM's own /key/generate. Keys left out.
+
+LiteLLM 1.115.1 | exact_cache_scope: left out, so the default | not a stream
+request 1, key A: "First, open the", finish_reason "length"
+request 2, key A: "First, open the", finish_reason "length"
+request 3, key B: "First, open the console.", finish_reason "stop"
+request 4, key B: "First, open the console.", finish_reason "stop"
+Calls the stand-in got: 2
+  1. first-model, at 0.0 s: stopped halfway, $0.0020
+  2. first-model, at 4.4 s: answered whole, $0.0020
+
+LiteLLM 1.115.1 | exact_cache_scope: left out, so the default | stream
+request 1, key A: "First, open the", finish_reason "length"
+request 2, key A: "First, open the", finish_reason "length"
+request 3, key B: "First, open the console.", finish_reason "stop"
+request 4, key B: "First, open the console.", finish_reason "stop"
+Calls the stand-in got: 2
+  1. first-model, at 0.0 s: stopped halfway, $0.0020
+  2. first-model, at 4.7 s: answered whole, $0.0020
+
+LiteLLM 1.115.1 | exact_cache_scope: team in cache_params, both keys in one team | not a stream
+request 1, key A: "First, open the", finish_reason "length"
+request 2, key A: "First, open the", finish_reason "length"
+request 3, key B: "First, open the", finish_reason "length"
+request 4, key B: "First, open the", finish_reason "length"
+Calls the stand-in got: 1
+  1. first-model, at 0.0 s: stopped halfway, $0.0020
+
+LiteLLM 1.115.1 | exact_cache_scope: team in cache_params, both keys in one team | stream
+request 1, key A: "First, open the", finish_reason "length"
+request 2, key A: "First, open the", finish_reason "length"
+request 3, key B: "First, open the", finish_reason "length"
+request 4, key B: "First, open the", finish_reason "length"
+Calls the stand-in got: 1
+  1. first-model, at 0.0 s: stopped halfway, $0.0020

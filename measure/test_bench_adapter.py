@@ -93,3 +93,12 @@ def test_an_adapter_with_no_answer_function_is_refused(tmp_path):
         bench.main(["--adapter", str(broken), "--url", "http://127.0.0.1:9", "--out", str(tmp_path / "r.json")],
                    env={})
     assert stop.value.code == 2
+
+
+@pytest.mark.parametrize("reply", [{"answer": "  \n"}, {"answer": ""}, {"answer": None}])
+def test_a_blank_answer_counts_as_an_error_as_an_empty_one_does(tmp_path, service, reply):
+    _Service.replies = {"q3": reply, "capital of France?": {"answer": "Paris."}}
+    out = tmp_path / "r.json"
+    bench.main(["--adapter", str(TEMPLATE), "--url", service, "--out", str(out)] + _files(tmp_path), env={})
+    data = json.loads(out.read_text())
+    assert data["result"]["errors"] == 1 and data["rows"][3]["error"] == "the answer is empty"

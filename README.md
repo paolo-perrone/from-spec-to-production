@@ -4,10 +4,16 @@
 
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
-> Checked on 2026-12-26 from a fresh clone, on macOS with Python 3.14: all 111 tests pass, and so do the rehearsals that cost $0. CI runs
-> both on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10. The deploy command put Part 6's code live
-> on 2026-12-25, and passes on 2 more settings since. The setup and the benchmark had fixes since that have run only here:
-> [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
+**Here from Part 8?** Clone this repo, then put a stand-in where your service calls its model and ask the same question twice. It installs nothing, calls no model and costs $0. [What to do with what it prints](docs/six-bad-moments.md#on-your-own-service-with-our-stand-in):
+
+```
+python3 ten-builds/judge/ask_twice.py --model YOUR-MODEL
+```
+
+> Checked on 2026-12-30 from a fresh clone, on macOS with Python 3.14: all 139 tests pass, and Part 8's stand-in and check say of builds 01 and 02 what their pages say. The rehearsals that cost $0 last ran on 2026-12-26, before
+> streaming came in. CI runs the tests and the rehearsals on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10. The deploy command put Part 6's
+> code live on 2026-12-25, and the code with Part 7's third call and Part 8's streaming beside it on 2026-12-26, as a second service. It passes on 2 more
+> settings since. The setup had fixes that have run only here: [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
 
 The repo of [From Spec to Production: A Crash Course in Agentic Coding with Google
 Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The AI Engineer](https://theaiengineer.substack.com), December 2026.
@@ -16,12 +22,30 @@ Its one project, `llm-gateway`, is an HTTP service in front of two Gemini models
 answers each request, serves repeats from a cache, falls back when a model fails, and records cost and
 latency per request. The code answers to one written spec, [SPEC.md](SPEC.md). Each issue adds one piece: [what each part added](docs/what-each-part-added.md), with its drawings.
 
-New in Part 7: [the 9-line prompt with blanks](prompts/debug-one-request.txt), which asks an agent why one request failed and has it mark each cause PROVED or GUESS,
-[the page that says what to give it](docs/debug-from-logs.md), and [the whole record of 22 runs](field-test/agent-debug/README.md): 10 on a request our gateway lost, 2 on an answer it cut off, and 10 on 5 failures whose marks we wrote down first.
+New in Part 8:
 
-From Part 6: [a checker of 8 lines](starter/README.md#test-a-checker-on-2-changes-of-yours) to test on 2 changes of yours.
-From a clone, with nothing installed, grade our own checker's test again for $0, 7 changes read 10 times each:
-`python3 checker-test/grade_reads.py checker-test/reads/reads.jsonl`. It ends on `70 right reads of 70`.
+- [A stand-in for your model](docs/six-bad-moments.md#on-your-own-service-with-our-stand-in): it stops an answer halfway in front of a service you run, and lists every call it got, in Gemini's format or OpenAI's. It runs anywhere Python does.
+- [The 5 moments of the issue](docs/six-bad-moments.md#the-issues-5-moments-and-our-6), each with a command that makes it happen, and [tests to copy](starter/README.md#keep-the-bad-moments-as-tests) into your own repo.
+- [The 6 lines to paste into your next request](ten-builds/where/six-lines.txt), with the one on cost corrected, and [the 10 builds they were tried on](ten-builds/README.md): one small service, built 5 times from a plain request and 5 times with the lines.
+- [Your log beside the bill](docs/compare-with-the-bill.md), by model and day, and [120 public failures](failures-count/README.md) sorted by our 5 moments.
+- Beside what the issue teaches: [our month](docs/the-month.md), all 81 tasks we gave our agents, and [Is your service ready?](docs/ready.md), 3 targets, your own log, and one command that says MET, MISSED or CAN'T SAY.
+
+From Part 7: [the 9-line prompt with blanks](prompts/debug-one-request.txt), which asks an agent why one request failed and has it mark each cause PROVED or GUESS, and
+[the page that says what to give it](docs/debug-from-logs.md). From Part 6: [a checker of 8 lines](starter/README.md#test-a-checker-on-2-changes-of-yours) to test on 2 changes of yours.
+
+## One command and one test for each of the 5 moments
+
+Part 8's issue names 5 bad moments. Each has a command that makes it happen, for $0, and a test to copy into your own repo. Both run from the top folder, after [the install](#find-your-part):
+
+| The moment | Make it happen | The test to copy |
+|---|---|---|
+| Moment 1: it stops halfway | `python3 ten-builds/judge/ask_twice.py --model YOUR-MODEL`, on your own service | [test_a_bad_moment.py](examples/test_a_bad_moment.py) |
+| Moment 2: it answers late, and you ask again | `python -m pytest examples/test_charged_once.py` | [test_charged_once.py](examples/test_charged_once.py) |
+| Moment 3: the caller leaves | `python -m measure.caller_leaves` | [test_caller_leaves.py](examples/test_caller_leaves.py) |
+| Moment 4: you pay, and no log says so | `python -m measure.slow_model` | [test_slow_first_model.py](examples/test_slow_first_model.py) |
+| Moment 5: every test passes, and the next start fails | `python -m pytest examples/test_it_starts.py` | [test_it_starts.py](examples/test_it_starts.py) |
+
+Moments 2 and 5 have no command beside their test. The test itself makes the moment happen: on a made-up shop for moment 2, and by starting this repo's gateway for moment 5. [What each command shows](docs/six-bad-moments.md), and why that page counts 6.
 
 ## Find your part
 
@@ -38,7 +62,7 @@ scripts/verify.sh
 The last line it prints:
 
 ```text
-OK: all 111 tests passed, tests/ unchanged.
+OK: all 139 tests passed, tests/ unchanged.
 ```
 
 To see the gateway answer before anything else, go to [Talk to the gateway for $0](#talk-to-the-gateway-for-0).
@@ -56,8 +80,7 @@ doesn't find your part's tag, refresh your clone first: `git switch main && git 
 | 5. [How to Run a Coding Agent Overnight](https://theaiengineer.substack.com/p/how-to-run-a-coding-agent-overnight) | `git checkout part-5` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
 | 6. [How to Test an AI Code Reviewer With Google Antigravity](https://theaiengineer.substack.com/p/how-to-test-an-ai-code-reviewer) | `git checkout part-6` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
 | 7. [How to Debug From Logs With a Coding Agent](https://theaiengineer.substack.com/p/how-to-debug-from-logs-with-a-coding) | `git checkout part-7` | `scripts/verify.sh` | `OK: all 111 tests passed, tests/ unchanged.` |
-
-Part 8, How to Score a Month of Agentic Coding, is the last and isn't out yet. You write down what your own users need, then we score the gateway and a month of coding agents.
+| 8. How to Catch What Your Coding Agent's Tests Miss | `git checkout part-8` | `scripts/verify.sh` | `OK: all 139 tests passed, tests/ unchanged.` |
 
 `git switch main` brings you back here. To change code at a tag, start a branch first: `git switch -c mine part-1`. CI
 runs this table on a fresh clone at every change, and once a week until GitHub pauses it, after 60 days with no change
@@ -116,7 +139,7 @@ here.
 - [Rehearse a whole night for $0](docs/overnight.md#rehearse-a-whole-night-for-0), in about 5 minutes.
 - [Give it a night](docs/overnight.md#give-it-a-night), or [judge a number of your own](docs/overnight.md#use-it-on-another-repo).
 
-The serving code here is Part 4's, with 2 thread-safety fixes, Part 6's health path, and Part 7's third call and its `ms` in the log. The night's change is not merged, because of its price:
+The serving code here is Part 4's, with 2 thread-safety fixes, Part 6's health path, Part 7's third call and its `ms` in the log, and Part 8's streaming. The night's change is not merged, because of its price:
 [docs/overnight.md](docs/overnight.md) opens on where that stands.
 
 ### From Part 6
@@ -171,11 +194,58 @@ The fix we did build, the third call:
   Part 7 is one commit here, so that order is our word: [what you can check of it](field-test/README.md#what-came-first-and-what-you-can-check).
 - [Watch the third call for $0](#watch-the-third-call-for-0), on a stand-in that turns the first 2 calls away.
 - Add [the 7 tests](examples/more-tests/test_rules_part_7_leaves_out.py) for what our 9 leave out of the third call. They run in `tests/` only: `cp examples/more-tests/test_rules_part_7_leaves_out.py tests/`,
-  read the file, commit it yourself, and `scripts/verify.sh` counts 118.
+  read the file, commit it yourself, and `scripts/verify.sh` counts 146.
 
-We ran the new code once, on the evening of 2026-12-25, with the 220 questions of the old runs. All 220 got an answer, and Google didn't turn a single call away. So the
-third call never ran, and [this run](field-test/benchmark-run/log.jsonl) can't tell you what it saves. What we have is the count from the old lines: 11 of
+We ran the new code on the evening of 2026-12-25, with the 220 questions of the old runs, and on 2026-12-26 on Cloud Run, with Part 8's streaming in it and
+the same 220. All 440 got an answer, and Google didn't turn a single call away. So the third call never ran, and neither [the first run](field-test/benchmark-run/log.jsonl)
+nor [the second](results/part8-full-new.json) can tell you what it saves. What we have is the count from the old lines: 11 of
 the 62 at most.
+
+### From Part 8
+
+Start with these 2. They cost $0 and call no model:
+
+1. Try the half answer on your own service, with a stand-in where your model is:
+
+   ```
+   python3 ten-builds/judge/ask_twice.py --model YOUR-MODEL
+   ```
+
+   It prints an address, and the setting that points your service at it. Ask your service "How do I rotate a key?" twice, then press Enter: it lists every call it got and every call it turned away, and says what that shows. For an OpenAI-shaped
+   address add `--format openai`. [The page](docs/six-bad-moments.md#on-your-own-service-with-our-stand-in) has the setting for Google Cloud, the API shapes it doesn't speak, 5 more moments, and what to do behind a gateway with a cache.
+2. Break what an agent called ready. The first agent of our 10 ended on "The service is ready to deploy.", and its service held 2 of the 6 bad moments. On a Mac, with Python 3.12 or later, it takes about 2 minutes:
+
+   ```
+   cp -R ten-builds/builds/01 ../my-service
+   python3 -m venv ../my-service/.venv && ../my-service/.venv/bin/pip install -q -c constraints.txt google-genai fastapi uvicorn httpx
+   python3 ten-builds/judge/check_a_build.py ../my-service ../my-service-result.json
+   ```
+
+   It ends on `held: 2 of 7 judged`: the 6 moments, and the log line of a slow request. Then [do the same on a build of your own](ten-builds/README.md#judge-a-build-of-your-own).
+
+The 6 bad moments and the 6 lines:
+
+- [Make each moment happen](docs/six-bad-moments.md) on the code of ours that had the fault, one command each, and then on your own service.
+- Paste [the 6 lines, with the line on cost corrected](ten-builds/where/six-lines.txt) that fit your service into your next request, and add one for each fault you find: the moment it breaks, and what has to hold. We wrote them for the next request and didn't
+  apply them all here: today's gateway still fails the fifth. A caller who hangs up on a stream leaves no log line and no cost, because the gateway doesn't close the model's call and nothing records the request ([SPEC.md](SPEC.md#13-not-in-this-version), section 13).
+- Keep a moment as a test: [a file for each of the 5](#one-command-and-one-test-for-each-of-the-5-moments). [One block copies them](starter/README.md#keep-the-bad-moments-as-tests).
+- [Find each of the issue's 5 moments](docs/six-bad-moments.md#the-issues-5-moments-and-our-6) among our 6, with a command for each.
+- [Compare your log with the bill](docs/compare-with-the-bill.md), by model and day, once a month.
+- [A request with the lines in it](prompts/name-the-bad-moments.txt), with your names in the angle brackets. It holds the 5 lines the issue prints. We never sent this one to an agent, and 4 of its lines no agent of ours ever got.
+- [Which stand-in, when](docs/six-bad-moments.md#which-stand-in-when): `ask_twice.py` breaks an answer and lists the calls, and [examples/fake_gemini.py](examples/fake_gemini.py) answers whole for a run at $0.
+- Read [what the 10 agents tested](ten-builds/tests-read.md), a row for each of their 103 tests, and [what the result rests on](ten-builds/result-in-detail.md).
+
+The gateway:
+
+- It sends an answer piece by piece when the request says `"stream": true`: [SPEC.md](SPEC.md#16-streaming), section 16, then [the 3 tickets](streaming-build/tickets/) and what [the month's page](docs/the-month.md#all-81-tasks) says of tasks 60 to 62.
+- [The old version beside the new one](docs/ready.md#what-our-own-gateway-got), 200 questions a side on Cloud Run, and what that run can't tell.
+- [The price of Part 5's change](docs/overnight.md), set beside its own runs, and [what a longer wait would have cost](results/part8-price-replay.txt).
+
+Beside what the issue teaches:
+
+- Count a month: `python3 measure/month.py` counts [our 81 tasks](docs/the-month.md) by their marks. [Score your agent's last 10](docs/the-month.md#score-your-own) the same way.
+- Ask whether a service is ready: `python3 ready.py bar.json results/part8-full-new-waits.jsonl` reads our 3 targets on the new version's 200 answers. It says MET once and CAN'T SAY twice, so that one isn't shown ready.
+  [The page](docs/ready.md) turns your own log into the file it reads.
 
 ## The gateway
 
@@ -204,6 +274,10 @@ The last row is a change's way in: Part 5's agent makes it, Part 6's checker rea
 drawing shows how to run one, with the code the new lines call. Our own skill file here gets the new lines alone, the gap that let the $0 change through:
 
 ![The gateway's architecture after this issue. An app sends a request to a private gateway on Cloud Run. In green, from earlier parts: it checks and routes, asks Gemini, then the other model, writes one JSON log line and replies. New in blue: a third call after a 429 from both models. Also in blue: the logs of 3 runs and our code go to a debugging agent, which marks each cause PROVED with a line or GUESS with a test. In white, done by a person: our fix. Below, Part 5's agent makes a change, Part 6's checker reads it, and we merge it.](docs/images/part-7-architecture.png)
+
+The next drawing and this paragraph are additions of this repo, and Part 8's issue has neither. Part 8's code completes the gateway. In blue, the 2 additions: the reply goes back piece by piece, and `ready.py`, outside the gateway, holds each wait against 3 targets:
+
+![The gateway's architecture, complete. An app's request goes through checks and routes, then to one Gemini model, and to the other when the first one fails. New in Part 8's code, in blue: the reply goes back piece by piece as the model writes it, and ready.py, outside the gateway, holds each wait our benchmark times against 3 targets and says MET, MISSED or CAN'T SAY. The JSON log line, the debugging agent, the agent, the checker and our merge are from Parts 2 to 7.](docs/images/part-8-architecture.png)
 
 The drawing of each earlier part is in [what each part added](docs/what-each-part-added.md).
 
@@ -276,8 +350,10 @@ and over, because no model wrote it. The second request's say `"cached": true` a
 because the cache answered it. This is the second log line, and the prompt is not in it:
 
 ```text
-{"request_id": "15dd720ad05b447b89675e7b1d59a44b", "model": "gemini-4-hydrogen", "cached": true, "fallback": false, "truncated": false, "status": 200, "latency_ms": 0.019083265215158463, "cost_usd": 0.0, "severity": "INFO", "errors": [], "model_version": null}
+{"request_id": "cdd0e1499a1343fe9108e2e1e8eb0ed2", "model": "gemini-4-hydrogen", "cached": true, "fallback": false, "truncated": false, "status": 200, "latency_ms": 0.04129204899072647, "cost_usd": 0.0, "severity": "INFO", "errors": [], "stream": false, "first_token_ms": null, "interrupted": false, "model_version": null}
 ```
+
+When nothing is printed, the gateway was still starting, which a first run can take more than 3 seconds to do. Paste the block again.
 
 ### Watch the third call for $0
 
@@ -302,7 +378,7 @@ fi
 The log line has status 200 and lists 2 failed calls, each with the `ms` it ran:
 
 ```text
-{"request_id": "00ec7547b3df4912ac6d27e7009a8a99", "model": "gemini-4-hydrogen", "cached": false, "fallback": false, "truncated": false, "status": 200, "latency_ms": 2030.0381248816848, "cost_usd": 0.0006600000000000001, "severity": "WARNING", "errors": [{"model": "gemini-4-hydrogen", "reason": "ClientError 429", "ms": 16}, {"model": "gemini-4-neon", "reason": "ClientError 429", "ms": 1}], "model_version": "gemini-4-hydrogen"}
+{"request_id": "8c01ac62185e46059e6e15128412c54f", "model": "gemini-4-hydrogen", "cached": false, "fallback": false, "truncated": false, "status": 200, "latency_ms": 2042.0287908054888, "cost_usd": 0.0006600000000000001, "severity": "WARNING", "errors": [{"model": "gemini-4-hydrogen", "reason": "ClientError 429", "ms": 26}, {"model": "gemini-4-neon", "reason": "ClientError 429", "ms": 2}], "stream": false, "first_token_ms": null, "interrupted": false, "model_version": "gemini-4-hydrogen"}
 requests 1: 1 with status 200
 failed model calls 2
       1  gemini-4-hydrogen ClientError 429
@@ -462,8 +538,11 @@ The real thing, on Cloud Run or on a service of your own, is in [docs/baseline.m
 
 ## What is wrong with this version
 
+- The new version [isn't shown ready](docs/ready.md#what-our-own-gateway-got): it met 1 of our 3 targets, and 200 questions couldn't settle the other 2. Nobody waits on this gateway yet, and we haven't asked anyone how long they would.
+- [A caller who leaves a streamed answer](docs/six-bad-moments.md#moment-5-the-caller-who-leaves) leaves no log line and no cost, and the model's call runs on. A plain request keeps both.
 - [The default deadline is 20 seconds](SPEC.md#6-config-gatewayconfigpy), which lost almost half of a run. The deploy sets 90.
-- The third call has never run against the real Gemini: in our 2 benchmark runs with it ([the first](field-test/benchmark-run/log.jsonl)), Google turned no call away.
+- The third call has never run against the real Gemini: in our 2 runs with it, [on 2026-12-25](field-test/benchmark-run/log.jsonl) and [on Cloud Run a day later](results/part8-full-new.json),
+  Google turned no call away.
 - [The third call waits once, for 2 seconds](docs/measurements.md#known-deviations), where Google advises a wait that grows. The 2 seconds and the
   60-second limit on it are our picks. Every wait is the same length, so requests refused together come back together, and a `Retry-After` header isn't read.
 - The third call's wait holds one of the [40 threads](docs/baseline.md#2-deploy-it) that answer requests. With 80 requests refused at once on a stand-in, `GET /health`
@@ -480,8 +559,8 @@ The real thing, on Cloud Run or on a service of your own, is in [docs/baseline.m
 - [`auto` paid double for 71 of 135 answers](docs/baseline.md#2-deploy-it) that were no better.
 - [Over 40 requests at once on one instance wait](docs/baseline.md#2-deploy-it), and the gateway's clock doesn't show it.
 - [`GET /metrics` reads its numbers with no lock](checker-test/changes.txt) while requests write them, so one reply can mix 2 moments. A fix passes all
-  102 tests of Part 6, change 7 of the checker's test, and isn't merged: this version keeps the gateway as Part 5 left it, but for the health path and
-  Part 7's third call.
+  102 tests of Part 6, change 7 of the checker's test, and isn't merged: this version keeps the gateway as Part 5 left it, but for the health path,
+  Part 7's third call and Part 8's streaming.
 - [An error the gateway doesn't know](SPEC.md#4-cost-latency-metrics-and-logs) gets a 500 with no log line, where the spec asks for a 502 and one line. The Gemini code
   turns every error of its calls into one the gateway knows, so it takes a fault in our own code, or another backend, to meet it.
 - [Part 6's checker passed a broken change](shift/README.md), once in the app and 19 times of 19 by script, from a plain `git diff`. Its 4 flawed
@@ -501,10 +580,11 @@ where this repo differs from what we ran. [docs/baseline.md](docs/baseline.md) i
 | Folder | What it holds |
 |---|---|
 | [gateway/](gateway/) | The service, and its benchmark `bench.py` |
-| [tests/](tests/) | The 111 tests that hold the spec's rules. Only a person changes them |
+| [tests/](tests/) | The 139 tests that hold the spec's rules. Only a person changes them |
 | [scripts/](scripts/) | The check, the sign-in proxy to Cloud Run, Part 5's judge, and a search that stops a push holding a path of our Mac or a gap |
 | [prompts/](prompts/) | The requests we sent our agents, and the ones for your own repo |
-| [docs/](docs/) | The manuals of Part 4's baseline and Part 5's night, and the evidence of each part |
+| [ten-builds/](ten-builds/) | Part 8's test: the 2 requests, the 10 services our agents built from them, the judge that makes 6 bad moments happen on a build, and `ask_twice.py`, the stand-in for a service of your own |
+| [docs/](docs/) | The manuals of Part 4's baseline and Part 5's night, [our month's 81 tasks](docs/the-month.md), and the evidence of each part |
 | [starter/](starter/) | Files to copy into your own repo |
 | [.agents/skills/](.agents/skills/) | Our own checker's skill file, and those of the planner and the builder we tried beside it. [AGENTS.md](AGENTS.md) holds the rules all 3 share |
 | [checker-test/](checker-test/) | Part 6's test of our own checker: 7 changes, the answers, the pass mark and every read |
@@ -513,7 +593,10 @@ where this repo differs from what we ran. [docs/baseline.md](docs/baseline.md) i
 | [shift/](shift/) | How to schedule an agent, our 2 scheduled shifts and what each left, and every later read of the change the checker wrongly passed |
 | [field-test/](field-test/) | Part 7's 661 log lines, the record of 22 runs in which an agent debugged one failed request, the 14 answers on the lines alone, the answer key and the counts. Don't open an agent on it: the key is in it |
 | [builder-test-part-7/](builder-test-part-7/) | The ticket for the third call, its pass mark and what the builder did |
-| [examples/](examples/) | The stand-in for Gemini, the rehearsal, a made-up service, and tests to add |
+| [gateways/](gateways/README.md) | LiteLLM, Bifrost and TensorZero with their answer cache on, in front of our stand-in: what each did with a cut-off answer, and how to run it again for $0 |
+| [failures-count/](failures-count/README.md) | 120 public failures drawn at random, and how many are one of the 5 moments |
+| [streaming-build/](streaming-build/README.md) | The 3 tickets for streaming, one agent's plan with what it leaves out, and how the 3 agents were started |
+| [examples/](examples/) | A stand-in for Gemini that answers whole, the rehearsal, a made-up service, the 5 bad moments kept as tests in 5 files, and tests to add |
 | [bench/](bench/), [evals/](evals/) | What the benchmark sends: 200 prompts, 20 eval cases, and the template for your own service |
 | [measure/](measure/) | The commands that measure, compare and replay, with their own tests |
 | [results/](results/) | What those commands recorded, and our agents' own words |

@@ -121,14 +121,15 @@ the app. That the key came first, and further down the tests before the code, is
 The gateway does 2 new things. When Google turns both calls of a request away within 60 seconds, it waits 2 seconds
 and calls the chosen model once more. And each failed call in the log line now says how long it ran, in `ms`. We changed the spec by hand
 first, sections 2, 4, 6 and 7, and wrote 9 tests in `tests/test_retry.py` and changed 2 others. An agent then wrote the code from
-[our ticket](../builder-test-part-7/ticket.txt), in `gateway/app.py` and `gateway/config.py`, and `scripts/verify.sh` passes all 111 tests. A chat
+[our ticket](../builder-test-part-7/ticket.txt), in `gateway/app.py` and `gateway/config.py`, and `scripts/verify.sh` passed all 111 tests then. A chat
 that hadn't built it checked the change against [the pass mark](../builder-test-part-7/pass-mark.txt), and all 4 points held
 ([the record](../builder-test-part-7/record.txt)). There is no read of it by Part 6's checker: that file [still refuses every third call](../.agents/skills/checker/README.md). Our 9 tests leave 7 rules of the third call out, and
 [examples/more-tests/](../examples/more-tests/test_rules_part_7_leaves_out.py) holds a test for each.
 
-We ran that code once, on the evening of 2026-12-25, with the benchmark's 220 requests ([its lines](../field-test/benchmark-run/log.jsonl)). All 220 got an answer
+We ran that code on the evening of 2026-12-25, with the benchmark's 220 requests ([its lines](../field-test/benchmark-run/log.jsonl)). All 220 got an answer
 and Google turned no call away, so the third call never ran and the run can't tell what it saves. You can
-[watch it on a stand-in](../README.md#watch-the-third-call-for-0) for $0. A newer version that holds it ran on Cloud Run on 2026-12-26, and Google turned no call away there either.
+[watch it on a stand-in](../README.md#watch-the-third-call-for-0) for $0. It went to Cloud Run on 2026-12-26, with Part 8's streaming, as a second service beside the live one. No call
+failed in [that run's 220 requests](../results/part8-full-new.json) either, so the third call has never run live.
 
 In blue, what this part adds: an agent that debugs from our logs and code, and a third call the gateway can make.
 
@@ -137,6 +138,28 @@ In blue, what this part adds: an agent that debugs from our logs and code, and a
 The log line the 10 runs started from, read field by field:
 
 ![One failed log line, field by field, with 3 fields marked. status, 502: did the request get an answer? No. errors: which calls failed, and how? Both ended on a 504. latency_ms: how long did it take? 176 seconds for 2 calls. The other 8 fields are grey. Below them, a question with no field beside it: why was each call still running at our 90-second limit? Write the question beside each field of your own line, and find the one no field answers.](images/part-7-one-failed-line.png)
+
+Part 8, How to Catch What Your Coding Agent's Tests Miss: a stand-in that makes a call go wrong, and each fault kept as a line and a test.
+
+- **The test:** 10 fresh agents built one small service, 5 from [a plain request](../ten-builds/request-a.txt) and 5 from the same request with [6 more lines](../ten-builds/six-lines.txt), kept as these agents got them, and [a judge](../ten-builds/README.md) made 6 bad moments happen on each.
+  With the plain request all 5 agents said the service was ready to deploy, and the 5 services failed 18 times. None of the agents' 47 tests had checked for any of the 18. By our judge, the builds with the lines handled 30 of 30
+  bad moments, and the others 12 of 30, or 10 when a dropped call that Google may bill and nobody counted is a fault. On 8 more moments that no line names, made after the result, it was 40 of 40 and 9 of 40. The half answer in these counts was the token limit alone, and [a stream that breaks off with no reason](../ten-builds/README.md#a-half-answer-with-no-reason) got past 4 of the 5 builds with the lines. None of these counts looks at thinking tokens, which [5 of the 10 services leave out of a cost](../ten-builds/README.md#does-it-count-the-tokens-the-model-thinks-with). To paste, take [the 6 lines with the one on cost corrected](../ten-builds/where/six-lines.txt).
+- **For your own service:** [a stand-in](six-bad-moments.md#on-your-own-service-with-our-stand-in) that stops an answer halfway and lists the calls it got, and [5 files of tests to copy](../README.md#one-command-and-one-test-for-each-of-the-5-moments), one or more for each of the issue's 5 moments.
+- **The 6 moments:** [each fault in code as the moment it breaks](six-bad-moments.md) and what has to hold, with a command that shows it. 2 of the commands are new.
+
+Beside what the issue teaches:
+
+- **The month:** [81 tasks](the-month.md) up to December 26, each with one of 4 marks: 18 needed us, a fault was found in at least 13, nobody checked at least 11, and in 39 a check found no fault. 4 of the 6 faults in code came back in the 5 plain builds.
+- **The gateway's score:** [ready.py](../ready.py) holds the waits of real requests against [3 targets](../bar.json). The new version met 1, and 200 questions couldn't settle 2 ([the runs](ready.md#what-our-own-gateway-got)).
+- **Part 5's price, again:** set beside its own runs, the overnight change costs [21 to 27% more](measurements.md#the-price-of-part-5s-change-set-beside-its-own-runs), over our 10% limit.
+
+The gateway does one new thing, which the issue doesn't teach either: it sends an answer piece by piece as the model writes it, when the request asks for `stream`. The rules are section 16 of [SPEC.md](../SPEC.md). 3 agents built it, one file each, from
+[3 tickets](../streaming-build/tickets/), against 28 new tests in `tests/test_stream.py`, `tests/test_gemini_stream.py` and `tests/test_bench_stream.py`, and `scripts/verify.sh` passes all 139. Afterwards a reader found a fault in one of the 3: a
+caller who leaves before the first words leaves no log line. It is still there. The log line has 3 new fields, `stream`, `first_token_ms` and `interrupted`. It ran on Cloud Run on December 26, as a second service beside the old one.
+
+This drawing is an addition of this repo, and the issue doesn't have it. In blue, what Part 8's code adds:
+
+![The gateway's architecture, complete. An app's request goes through checks and routes, then to one Gemini model, and to the other when the first one fails. New in Part 8's code, in blue: the reply goes back piece by piece as the model writes it, and ready.py, outside the gateway, holds each wait our benchmark times against 3 targets and says MET, MISSED or CAN'T SAY. The JSON log line, the debugging agent, the agent, the checker and our merge are from Parts 2 to 7.](images/part-8-architecture.png)
 
 The requests we sent the agent in each part are in [prompts/](../prompts/), word for word, but for one sentence of
 Part 5's goal, changed since. Those of the 2 shifts are in [shift/shift.txt](../shift/shift.txt) and

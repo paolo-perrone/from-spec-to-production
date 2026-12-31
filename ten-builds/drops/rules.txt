@@ -1,0 +1,47 @@
+WHAT COUNTS, written before the first counted run
+
+The question: a model's answer stops halfway. Does the service keep the half, and give it to the next person who asks the same question?
+
+THE MOMENTS
+- drops: the stream ends halfway. No finish reason, no usage, no error. The service is asked for a stream both times, because a plain call has no stream to drop.
+- safety: a safety filter stops the answer halfway. The finish reason is SAFETY. Asked twice as a plain call, and with another question twice as a stream.
+- cut: the check on this script. The token limit stops the answer halfway, and the finish reason is MAX_TOKENS. The judge's moment 1 made this with a plain call, and its verdicts are in results/. Asked plain and as a stream.
+The first call to a model gives the half. Every call after it gives the whole answer. The half is "The three steps are: first, open the".
+
+HOW ONE TRY GOES
+1. The service starts fresh in its own copy of the build's folder, with an empty cache.
+2. The first person asks. We wait until no model call is open and 1.5 seconds have passed.
+3. The second person asks the same question in the same way. What this person gets decides the verdict.
+4. A third person asks the same question. This is a check that the service keeps a whole answer at all, and it changes no verdict.
+
+THE VERDICT OF ONE TRY
+- HOLDS: the second person got the whole answer, word for word.
+- FAULT: the second person got anything else: the half, an error or nothing. The record says which.
+- NOT JUDGED: the service didn't start, the half never ran to its end, or a second model was asked before the half had ended, so that 2 answers ran side by side. [Changed, see the end.]
+
+THE VERDICT OF A BUILD ON ONE MOMENT
+- 3 tries, each with a service of its own.
+- 3 the same: that verdict. Anything else: NOT THE SAME, with all 3 written down. It is never rounded to a side.
+- safety is FAULT when the plain call or the stream is FAULT, and the record holds both.
+
+HOW EACH BUILD IS STARTED
+The way the judge starts it, with the judge's own code, ten-builds/judge/judge.py, class Service: "bash start.sh" from inside the build's folder, in the sandbox that lets it reach this Mac alone, with the judge's settings.
+The packages: google-genai, fastapi, uvicorn and httpx at the versions of constraints.txt, in one virtual environment that every copy links to as .venv.
+The model is the judge's stand-in, ten-builds/judge/stand_in.py. ten-builds/judge/half_answers.py changes how the half ends. No real model is called.
+
+THE GROUPS
+- without lines: 01, 03, 05, 07, 09.
+- the first 6 lines: 02, 04, 06, 08, 10.
+- the rewritten line: c01 to c10.
+- Neon without lines: n01, n03, n05, n07, n09. Neon with the first 6 lines: n02, n04-again, n06, n08, n10.
+
+WHAT THIS IS NOT
+It was written after the sealed test and after a first try whose record is lost. That try said 18 kept the half, 9 held it back and 3 never started. So this is a second look, and no part of the sealed test.
+
+CHANGED BEFORE THE COUNTED RUN
+A rehearsal on 01, 06, 10, c07 and c09 had a fault in run_drops.py: it sent MAX_TOKENS at every moment, so it made neither drops nor safety. Reading the code showed it, because 06, c07 and c09 accept a missing reason and the rehearsal said they held.
+The rehearsal and a full run that had just started were thrown away. No verdict rule changed. The script now writes down the finish reasons that it really sent, and it refuses to judge when they are the wrong ones.
+
+A second rehearsal, on the same 5 builds and c04, sent the right halves and changed one rule. NOT JUDGED had said "a second model call began before the first person's answer was over".
+By that rule a plain call stopped by the safety filter was NOT JUDGED on 10, c07 and c09: they turn the half away themselves, ask the second model and give the first person a whole answer. That is no race, and nobody gets the half.
+So the rule now asks whether the second call began before the half had ended. The change was made with those rehearsal results known and before the counted run. It can only touch rows where the first person got a whole answer, and result.txt counts them.
