@@ -80,7 +80,7 @@ doesn't find your part's tag, refresh your clone first: `git switch main && git 
 | 5. [How to Run a Coding Agent Overnight](https://theaiengineer.substack.com/p/how-to-run-a-coding-agent-overnight) | `git checkout part-5` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
 | 6. [How to Test an AI Code Reviewer With Google Antigravity](https://theaiengineer.substack.com/p/how-to-test-an-ai-code-reviewer) | `git checkout part-6` | `scripts/verify.sh` | `OK: all 102 tests passed, tests/ unchanged.` |
 | 7. [How to Debug From Logs With a Coding Agent](https://theaiengineer.substack.com/p/how-to-debug-from-logs-with-a-coding) | `git checkout part-7` | `scripts/verify.sh` | `OK: all 111 tests passed, tests/ unchanged.` |
-| 8. How to Catch What Your Coding Agent's Tests Miss | `git checkout part-8` | `scripts/verify.sh` | `OK: all 139 tests passed, tests/ unchanged.` |
+| 8. [How to Catch What Your Coding Agent's Tests Miss](https://theaiengineer.substack.com/p/how-to-catch-what-your-coding-agents) | `git checkout part-8` | `scripts/verify.sh` | `OK: all 139 tests passed, tests/ unchanged.` |
 
 `git switch main` brings you back here. To change code at a tag, start a branch first: `git switch -c mine part-1`. CI
 runs this table on a fresh clone at every change, and once a week until GitHub pauses it, after 60 days with no change
