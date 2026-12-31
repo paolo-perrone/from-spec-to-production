@@ -1,6 +1,6 @@
 # Is your service ready?
 
-This page is the repo's own. It was built beside Part 8, How to Catch What Your Coding Agent's Tests Miss, and the issue doesn't teach it. Here "ready" is a command. It reads a bar you
+This page is the repo's own. It was built beside Part 8, [How to Catch What Your Coding Agent's Tests Miss](https://theaiengineer.substack.com/p/how-to-catch-what-your-coding-agents), and the issue doesn't teach it. Here "ready" is a command. It reads a bar you
 wrote and the waits of real requests, and it exits 0 only when every line of the bar is met. This page puts it on a service of yours.
 
 > Status: on 2026-12-25 we ran every command of steps 1 to 5 from this page in an empty folder, on macOS, except the Cloud Run ones.

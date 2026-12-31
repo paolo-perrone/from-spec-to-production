@@ -139,7 +139,7 @@ The log line the 10 runs started from, read field by field:
 
 ![One failed log line, field by field, with 3 fields marked. status, 502: did the request get an answer? No. errors: which calls failed, and how? Both ended on a 504. latency_ms: how long did it take? 176 seconds for 2 calls. The other 8 fields are grey. Below them, a question with no field beside it: why was each call still running at our 90-second limit? Write the question beside each field of your own line, and find the one no field answers.](images/part-7-one-failed-line.png)
 
-Part 8, How to Catch What Your Coding Agent's Tests Miss: a stand-in that makes a call go wrong, and each fault kept as a line and a test.
+Part 8, [How to Catch What Your Coding Agent's Tests Miss](https://theaiengineer.substack.com/p/how-to-catch-what-your-coding-agents): a stand-in that makes a call go wrong, and each fault kept as a line and a test.
 
 - **The test:** 10 fresh agents built one small service, 5 from [a plain request](../ten-builds/request-a.txt) and 5 from the same request with [6 more lines](../ten-builds/six-lines.txt), kept as these agents got them, and [a judge](../ten-builds/README.md) made 6 bad moments happen on each.
   With the plain request all 5 agents said the service was ready to deploy, and the 5 services failed 18 times. None of the agents' 47 tests had checked for any of the 18. By our judge, the builds with the lines handled 30 of 30
