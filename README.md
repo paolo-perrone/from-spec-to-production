@@ -6,7 +6,7 @@
 
 > **Status:** all 8 parts are out. Checked on 2026-12-31 from a fresh clone, on macOS with Python 3.14: all 139 tests pass. [What ran live, and what never did](#run-the-tests).
 
-An LLM gateway that coding agents built from a written spec, with the tests, stand-ins and prompts of each part. To run it, [install it once](#find-your-part).
+Build your own service with coding agents and take it to production. [A free 8-part course](https://theaiengineer.substack.com/p/from-spec-to-production) shows you how, and this repo holds the LLM gateway our agents built for it, with the tests and the prompts to copy. To run it, [install it once](#find-your-part).
 
 **Here from Part 8?** Clone this repo, then put a stand-in, a small program that answers in your model's place, where your service calls its model. Ask the same question twice, then press Enter. It installs nothing, calls no model and costs $0:
 
