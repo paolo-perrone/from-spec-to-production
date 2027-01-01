@@ -5,6 +5,8 @@
     python3 ask_twice.py --model YOUR-MODEL --format openai     OpenAI's chat completions
     python3 ask_twice.py --model YOUR-MODEL --thinking 2000     Gemini's format, with 2,000 thinking tokens in every answer
     python3 ask_twice.py --model YOUR-MODEL --ask "curl ..."    asks for you, reads both answers and gives a verdict, for CI too
+    python3 ask_twice.py --model YOUR-MODEL=IN,OUT --thinking 2000 --log YOUR-LOG.jsonl --cost-field cost_usd
+                                                                holds your log against the calls it got, thinking tokens included
 
 It prints an address and the setting to change, and waits. Ask your service the question twice, then press Enter: it lists every call it got
 and every call it turned away, and says what that shows. The address is the same at every start, so one setting serves every try. It needs Python 3.9 or later and nothing installed.

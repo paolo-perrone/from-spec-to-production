@@ -167,6 +167,6 @@ Part 5's goal, changed since. Those of the 2 shifts are in [shift/shift.txt](../
 plain `git diff`, the setting that let the broken change through. For a shift of your own, start from
 [starter/shift.txt](../starter/shift.txt), which saves the change with `-W`. Each part's
 code is tagged: `git checkout part-1`, `git checkout part-2`, `git checkout part-3`,
-`git checkout part-4`, `git checkout part-5`, `git checkout part-6` or `git checkout part-7` gives you the code as that issue left it. Part 4's commit
+`git checkout part-4`, `git checkout part-5`, `git checkout part-6`, `git checkout part-7` or `git checkout part-8` gives you the code as that issue left it. Part 4's commit
 also carries the tag `build-1`, the name Part 4's issue gives it, so `git checkout build-1` gives you the
 same code.

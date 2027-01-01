@@ -30,7 +30,7 @@ fetch it first: `git fetch --unshallow --tags`. 1, 2 and 6 were here before. 4 a
 | 4. You pay, and no log says so | 4 and 6 | `python -m measure.slow_model`, then `python shift/second/show_faults.py`, and `python -m pytest examples/test_slow_first_model.py`, a test to copy |
 | 5. Every test passes, and the next start fails | none: nothing of ours failed that way | `python -m pytest examples/test_it_starts.py` |
 
-Our 2 and 3 aren't in the issue: the second model's answer paid for again, and 2 requests on an answer that has just expired. They held in all 10 of [our first builds](../ten-builds/README.md), with the lines and without.
+Our 2 and 3 aren't among the issue's 5: the second model's answer paid for again, and 2 requests on an answer that has just expired. They held in all 10 of [our first builds](../ten-builds/README.md), with the lines and without.
 
 ## Moment 3, in 3 commands
 

@@ -12,7 +12,7 @@ python3 ten-builds/judge/ask_twice.py --model YOUR-MODEL
 
 > Checked on 2026-12-30 from a fresh clone, on macOS with Python 3.14: all 139 tests pass, and Part 8's stand-in and check say of builds 01 and 02 what their pages say. The rehearsals that cost $0 last ran on 2026-12-26, before
 > streaming came in. CI runs the tests and the rehearsals on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10. The deploy command put Part 6's
-> code live on 2026-12-25, and the code with Part 7's third call and Part 8's streaming beside it on 2026-12-26, as a second service. It passes on 2 more
+> code live on 2026-12-25, and the code with Part 7's third call and Part 8's streaming beside it on 2026-12-26, as a second service. The deploy script passes on 2 more
 > settings since. The setup had fixes that have run only here: [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
 
 The repo of [From Spec to Production: A Crash Course in Agentic Coding with Google
@@ -26,7 +26,7 @@ New in Part 8:
 
 - [A stand-in for your model](docs/six-bad-moments.md#on-your-own-service-with-our-stand-in): it stops an answer halfway in front of a service you run, and lists every call it got, in Gemini's format or OpenAI's. It runs anywhere Python does.
 - [The 5 moments of the issue](docs/six-bad-moments.md#the-issues-5-moments-and-our-6), each with a command that makes it happen, and [tests to copy](starter/README.md#keep-the-bad-moments-as-tests) into your own repo.
-- [The 6 lines to paste into your next request](ten-builds/where/six-lines.txt), with the one on cost corrected, and [the 10 builds they were tried on](ten-builds/README.md): one small service, built 5 times from a plain request and 5 times with the lines.
+- [The 6 lines to paste into your next request](ten-builds/where/six-lines.txt), with the one on cost corrected, and [the 10 builds they were tried on](ten-builds/README.md): one small service, built 5 times from a plain request and 5 times with the lines. They leave out 2 lines the issue prints, on finished answers and on thinking tokens: [the request with all 5 of the issue's lines](prompts/name-the-bad-moments.txt) has them.
 - [Your log beside the bill](docs/compare-with-the-bill.md), by model and day, and [120 public failures](failures-count/README.md) sorted by our 5 moments.
 - Beside what the issue teaches: [our month](docs/the-month.md), all 81 tasks we gave our agents, and [Is your service ready?](docs/ready.md), 3 targets, your own log, and one command that says MET, MISSED or CAN'T SAY.
 
@@ -64,6 +64,8 @@ The last line it prints:
 ```text
 OK: all 139 tests passed, tests/ unchanged.
 ```
+
+Part 8's test, `python -m pytest examples/test_a_bad_moment.py`, ends on `3 passed`. In a new terminal, run `. .venv/bin/activate` first.
 
 To see the gateway answer before anything else, go to [Talk to the gateway for $0](#talk-to-the-gateway-for-0).
 
@@ -226,7 +228,7 @@ Start with these 2. They cost $0 and call no model:
 The 6 bad moments and the 6 lines:
 
 - [Make each moment happen](docs/six-bad-moments.md) on the code of ours that had the fault, one command each, and then on your own service.
-- Paste [the 6 lines, with the line on cost corrected](ten-builds/where/six-lines.txt) that fit your service into your next request, and add one for each fault you find: the moment it breaks, and what has to hold. We wrote them for the next request and didn't
+- Paste [the 6 lines, with the line on cost corrected](ten-builds/where/six-lines.txt) that fit your service into your next request, and add one for each fault you find: the moment it breaks, and what has to hold. They leave out 2 lines the issue prints, on finished answers and on thinking tokens: [the request with all 5 of the issue's lines](prompts/name-the-bad-moments.txt) has them. We wrote them for the next request and didn't
   apply them all here: today's gateway still fails the fifth. A caller who hangs up on a stream leaves no log line and no cost, because the gateway doesn't close the model's call and nothing records the request ([SPEC.md](SPEC.md#13-not-in-this-version), section 13).
 - Keep a moment as a test: [a file for each of the 5](#one-command-and-one-test-for-each-of-the-5-moments). [One block copies them](starter/README.md#keep-the-bad-moments-as-tests).
 - [Find each of the issue's 5 moments](docs/six-bad-moments.md#the-issues-5-moments-and-our-6) among our 6, with a command for each.

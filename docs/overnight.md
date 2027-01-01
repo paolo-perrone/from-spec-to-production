@@ -1,8 +1,8 @@
 # Let an agent work overnight
 
 > Status, Part 5: the 3-of-3 rule kept the night's change after we paid for its third run, and we haven't merged it,
-> because of its price: with every call counted, an answer costs an estimated 11 to 17% more, over our 10% limit. That sets it beside
-> older runs. Set beside its own runs, the same estimate is 21 to 27% ([Part 8's count](measurements.md#the-price-of-part-5s-change-set-beside-its-own-runs)). So
+> because of its price: with every call counted, an answer costs an estimated 21 to 27% more beside its own runs
+> ([the count](measurements.md#the-price-of-part-5s-change-set-beside-its-own-runs)), over our 10% limit. Beside older runs, Part 5's first figure, it is 11 to 17%. So
 > the serving code at `part-5` is Part 4's, with 2 thread-safety fixes, in the cache and the request counters. The judge shipped here has run only offline: on the Dec 11 change, in
 > its tests and against a stand-in for Gemini. 102 tests pass on Python 3.12 to 3.15, checked on 2026-12-21 before
 > the push, and CI runs them on 3.11 to 3.15; a real run needs Gemini access.
@@ -56,7 +56,7 @@ winning runs of the agent's third try. We paid for the third run
 which we haven't merged, because of its price: [examples/night-change.patch](../examples/night-change.patch) asks the
 second model when the first is slow, and the answer it throws away is billed by Google and never counted by
 the gateway's meter, the only count that night's judge read. With every call counted, an answer costs an estimated
-$0.0343 to $0.0360 against the old code's $0.0309, 11 to 17% more, over the 10% limit we wrote into the goal. The
+$0.0343 to $0.0360 against the old code's $0.0309, 11 to 17% more (21 to 27% beside its own runs), over the 10% limit we wrote into the goal. The
 `measure.sh` shipped here has the check we found missing: it counts every call itself. The patch also breaks a rule of
 [SPEC.md](../SPEC.md), section 1, that a blocked prompt is never retried on the other model: when the first model is slow
 and then blocks, the second model's answer can go out as a 200. No test and no check of the judge catches it.
@@ -65,9 +65,10 @@ and then blocks, the second model's answer can go out as a 200. No test and no c
 
 [examples/dec-11-change.patch](../examples/dec-11-change.patch) is what our agent changed in one hour on Dec 11: less
 thinking, and an instruction to keep answers short. The median request took 8.8 seconds where the old code took
-26.6, and all 101 tests we had then passed. After [Run the tests](../README.md#run-the-tests), run these from the repo's
+26.6, and all 101 tests we had then passed. After [the install](../README.md#find-your-part), run these from the repo's
 folder. The first command must print nothing: commit, move or ignore what it prints. The fourth puts you
-on Part 5's code, which the change was written for. `git switch main` brings you back.
+on Part 5's code, which the change was written for. When you're done, `git switch main && git branch -D dec-11` brings you back
+and lets you run the block again. The `git cherry-pick` line it prints works on Part 5's code: on `main` it stops on a conflict.
 
 ```
 git status --short

@@ -41,7 +41,7 @@ Read "at least" in front of the 13 and the 11. More looking has only raised the 
 
 ## What the count can't carry
 
-- **No rate and no share.** Nobody wrote down before the month what counts as a fault, so 13 measures our looking as much as the agents' work.
+- **No rate and no share.** Nobody wrote down before the month what counts as a fault, so 13 measures our looking as much as the agents' work. The issue's "about 1 task in 6" is 13 of 81: what we found.
 - **27 of the 63 were tests of a role,** such as a checker's trial on a change whose answer we held. Nobody used their output as work. Without them it is 9 faults in 36 tasks. They are marked "test" below.
 - **The tasks aren't separate.** The 3 endpoints were built 4 times, a wrong test was tried 4 times, and tasks 74 to 81 are one question asked 8 times.
 - **3 tasks are open on one judgment each.** 42 said its job "cannot be done inside the spec", and a reader found one way that stays inside. 47 and 48 don't save an answer that came from the second

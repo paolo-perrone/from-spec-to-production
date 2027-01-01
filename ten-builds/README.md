@@ -4,7 +4,7 @@ Do coding agents handle [the 6 bad moments](../docs/six-bad-moments.md) when nob
 got [request A](request-a.txt). 5 got [request B](request-b.txt), which is A, an empty line and [the 6 lines as these agents got them](six-lines.txt). A script judged each build.
 
 **Our agents handled 30 of 30 bad moments when 6 lines of the request named them and 12 of 30 when nobody did, so paste the lines.** Chance alone gives a gap
-this wide in 0.8% of the ways to deal the 10 builds. Both come from `python3 ten-builds/compare.py`, and so does the table below. Paste [the corrected 6 lines](where/six-lines.txt): line 4 as these agents got it never said where to
+this wide in 0.8% of the ways to deal the 10 builds. Both come from `python3 ten-builds/compare.py`, and so does the table below. Paste [the corrected 6 lines](where/six-lines.txt), with the 2 lines of [the issue's request](../prompts/name-the-bad-moments.txt) they leave out, on finished answers and on thinking tokens: line 4 as these agents got it never said where to
 count, and 3 of the 5 left a call out of a log line.
 
 Read 3 more counts beside that one:
