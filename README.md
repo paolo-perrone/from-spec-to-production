@@ -4,16 +4,27 @@
 
 [![check](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml/badge.svg)](https://github.com/paolo-perrone/from-spec-to-production/actions/workflows/check.yml)
 
-**Here from Part 8?** Clone this repo, then put a stand-in where your service calls its model and ask the same question twice. It installs nothing, calls no model and costs $0. [What to do with what it prints](docs/six-bad-moments.md#on-your-own-service-with-our-stand-in):
+> **Status:** all 8 parts are out. Checked on 2026-12-31 from a fresh clone, on macOS with Python 3.14: all 139 tests pass. [What ran live, and what never did](#run-the-tests).
+
+An LLM gateway that coding agents built from a written spec, with the tests, stand-ins and prompts of each part. To run it, [install it once](#find-your-part).
+
+**Here from Part 8?** Clone this repo, then put a stand-in, a small program that answers in your model's place, where your service calls its model. Ask the same question twice, then press Enter. It installs nothing, calls no model and costs $0:
 
 ```
 python3 ten-builds/judge/ask_twice.py --model YOUR-MODEL
 ```
 
-> Checked on 2026-12-30 from a fresh clone, on macOS with Python 3.14: all 139 tests pass, and Part 8's stand-in and check say of builds 01 and 02 what their pages say. The rehearsals that cost $0 last ran on 2026-12-26, before
-> streaming came in. CI runs the tests and the rehearsals on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10. The deploy command put Part 6's
-> code live on 2026-12-25, and the code with Part 7's third call and Part 8's streaming beside it on 2026-12-26, as a second service. The deploy script passes on 2 more
-> settings since. The setup had fixes that have run only here: [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
+On a service one of our agents called ready to deploy, it printed this (shortened):
+
+```text
+Calls the stand-in got: 1
+  1. first-model, at 0.0 s: stopped halfway, $0.0020
+...
+LOOK AT THE SECOND ANSWER: 1 call for 2 questions, so your service answered the second one from what it kept, and a half was all it had.
+  If it stops at 'First, open the', your cache hands out half answers. Read why the model stopped before you keep an answer.
+```
+
+[What to do with what it prints](docs/six-bad-moments.md#on-your-own-service-with-our-stand-in).
 
 The repo of [From Spec to Production: A Crash Course in Agentic Coding with Google
 Antigravity](https://theaiengineer.substack.com/p/from-spec-to-production), [The AI Engineer](https://theaiengineer.substack.com), December 2026.
@@ -284,6 +295,8 @@ The next drawing and this paragraph are additions of this repo, and Part 8's iss
 The drawing of each earlier part is in [what each part added](docs/what-each-part-added.md).
 
 ## Run the tests
+
+Part 8's stand-in and check say of builds 01 and 02 what their pages say, on 2026-12-31. The rehearsals that cost $0 last ran on 2026-12-26, before streaming came in. CI runs the tests and the rehearsals on Python 3.11 to 3.15. Part 4's deploy and baseline ran on Google Cloud on 2026-12-10. The deploy command put Part 6's code live on 2026-12-25, and the code with Part 7's third call and Part 8's streaming beside it on 2026-12-26, as a second service. The deploy script passes on 2 more settings since. The setup had fixes that have run only here: [docs/baseline.md](docs/baseline.md) marks the steps that never ran live.
 
 [Find your part](#find-your-part) has the install, the check and what it prints, for today's code and for each part.
 
