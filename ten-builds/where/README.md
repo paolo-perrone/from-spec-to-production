@@ -9,7 +9,7 @@ to count, and our judge had read only the total. So we wrote the line again and 
 **10 of 10 services logged both calls, against 2 of 5 with our old line.** If the line changed nothing, chance would deal the builds this way 2.2% of the time. On [the 6 moments](../../docs/six-bad-moments.md), the same 10 services held 60 of 60.
 
 **Both calls are there, and 2 of the 10 have the wrong cost.** 2 of these 10, c01 and c02, leave out the tokens the model thinks with, which [Google bills as output](https://ai.google.dev/gemini-api/docs/generate-content/thinking). On a call that costs $0.006 they
-report $0.002. Our stand-in never sent such tokens, so neither check here could see it, and no line we wrote names them. [The check that does](../README.md#does-it-count-the-tokens-the-model-thinks-with) came after this result.
+report $0.002. Our stand-in never sent such tokens, so neither check here could see it, and no line these agents got names them. [The check that does](../README.md#does-it-count-the-tokens-the-model-thinks-with) came after this result.
 
 - **Made on** 2026-12-29, in Antigravity 2.43.1, with `gemini-4-hydrogen-medium` in all 10, each build in a new conversation, with nobody at the screen. None was thrown away.
 - **[What counts](what-counts.txt)** was written after we'd seen the gap and before the first of these builds. That it came first is our word.
